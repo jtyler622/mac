@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import FavoriteStar from "@/components/FavoriteStar";
 import { redirect } from "next/navigation";
 import Hearts from "@/components/Hearts";
 import SiteHeader from "@/components/SiteHeader";
@@ -47,7 +48,7 @@ type Entry = {
   smells: string[];
   hearts: number | null;
   notes: string | null;
-  strains: { name: string } | null;
+  strains: { id: number; name: string } | null;
   log_tags: Tag[];
 };
 
@@ -71,7 +72,7 @@ async function Journal() {
   const { data } = await supabase
     .from("strain_logs")
     .select(
-      "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, strains (name), " +
+      "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, strains (id, name), " +
         "log_tags (kind, terpenes (name, color), effects (name), activities (name))",
     )
     .eq("user_id", auth.claims.sub)
@@ -79,6 +80,8 @@ async function Journal() {
     .order("id", { ascending: false })
     .limit(200);
   const entries = (data ?? []) as unknown as Entry[];
+  const { data: favIds } = await supabase.rpc("my_favorite_strain_ids");
+  const favorites = new Set(((favIds ?? []) as number[]).map(Number));
 
   if (entries.length === 0) {
     return (
@@ -103,7 +106,10 @@ async function Journal() {
           <article key={e.id} className="card entry">
             <header>
               <div>
-                <h3>{e.strains?.name ?? "Unknown strain"}</h3>
+                <h3>
+                  {e.strains?.name ?? "Unknown strain"}{" "}
+                  {e.strains && <FavoriteStar strainId={e.strains.id} starred={favorites.has(e.strains.id)} />}
+                </h3>
                 <p className="muted small">
                   {formatDate(e.logged_on)}
                   {e.brand ? ` · ${e.brand}` : ""}

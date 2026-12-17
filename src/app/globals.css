@@ -506,3 +506,10 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 /* Favorite strains as small bubbles under the username */
 .fav-bubbles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; list-style: none; margin: 8px 0 4px; padding: 0; }
 .fav-bubble { padding: 4px 12px; border-radius: 999px; background: var(--white); border: 1.5px solid #e4dccb; box-shadow: 0 2px 6px rgba(81, 75, 43, 0.08); font-size: 0.78rem; font-weight: 600; color: var(--olive-dark); }
+
+/* Favorite star */
+.fav-star-wrap { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fav-star { border: 1.5px solid #e4dccb; background: var(--white); color: var(--orange); border-radius: 999px; padding: 3px 12px; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.fav-star.on { background: #fdf0e1; border-color: var(--orange); }
+.fav-star:disabled { opacity: 0.6; cursor: default; }
+.fav-star-note { font-size: 0.8rem; color: var(--muted); }

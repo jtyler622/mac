@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { splitBrand } from "@/lib/brands";
+import FavoriteStar from "@/components/FavoriteStar";
 
 export type Strain = { id: number; name: string };
 
@@ -69,6 +70,7 @@ export default function StrainPicker({
     return (
       <div className="picked-strain">
         <strong>{value.name}</strong>
+        <FavoriteStar strainId={value.id} withLabel />
         <button type="button" className="link-button" onClick={() => onChange(null)}>Change</button>
       </div>
     );

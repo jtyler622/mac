@@ -3,6 +3,7 @@ import Link from "next/link";
 import Hearts from "@/components/Hearts";
 import { terpeneColor } from "@/lib/colors";
 import { JointIcon } from "@/components/JointPointButton";
+import FavoriteStar from "@/components/FavoriteStar";
 import { activityLabel } from "@/lib/activities";
 
 export type Terpene = { terpene_id: number; name: string; color: string | null; effects: string[]; five_heart_logs: number; source: string };
@@ -132,6 +133,7 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
               <article key={f.strain_id} className="card strain-card">
                 <header>
                   <h3>{f.name}</h3>
+                  {own && <FavoriteStar strainId={f.strain_id} starred={f.source === "picked"} />}
                   {f.type && <span className={`type type-${f.type}`}>{TYPE_LABELS[f.type] ?? f.type}</span>}
                 </header>
                 {f.log_id ? (

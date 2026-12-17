@@ -152,10 +152,11 @@ if (terps.map((t) => t.name).join(",") !== "Linalool,Limonene,Myrcene" || terps[
   fail(`profile terpenes should put learned Linalool first: ${JSON.stringify(terps)}`);
 } else console.log(`ok  Terpene Profile learns from 5-heart logs: ${terps.map((t) => t.name).join(", ")}`);
 const favs = (await db.query(`select strain_id, source, notes, terpenes from public.profile_favorite_strains('${b}')`)).rows;
-if (favs.map((f) => `${f.strain_id}:${f.source}`).join(",") !== "5:earned,3:picked,4:picked" || favs[0].notes !== "so good"
-  || favs[0].terpenes[0] !== "Linalool") {
-  fail(`favorite strains should be earned first, then picks: ${JSON.stringify(favs)}`);
-} else console.log("ok  favorite strains: earned first with latest log, then sign-up picks");
+// Starred (picked) favorites come first, then ones earned from repeated 5-heart logs.
+if (favs.map((f) => `${f.strain_id}:${f.source}`).join(",") !== "3:picked,4:picked,5:earned" || favs[2].notes !== "so good"
+  || favs[2].terpenes[0] !== "Linalool") {
+  fail(`favorite strains should be starred first, then earned: ${JSON.stringify(favs)}`);
+} else console.log("ok  favorite strains: starred first, then earned (with latest log)");
 await db.exec(`update public.profiles set display_name = 'New Name', username = 'friend.2' where id = '${b}'`);
 await db.exec(`update public.profiles set display_name = 'Hacked' where id = '${a}'`);
 const names = (await db.query(`select display_name from public.profiles order by username`)).rows.map((r) => r.display_name);
@@ -390,6 +391,23 @@ const og = (await db.query(`select name from public.search_strains('og', 3)`)).r
 await db.exec(`reset role;`);
 if (wc[0] === "Wedding Cake" && og.length === 3) console.log(`ok  strain search: ${wc.slice(0, 3).join(", ")} / ${og.join(", ")}`);
 else fail(`strain search order wrong: ${JSON.stringify({ wc, og })}`);
+
+// Favorite star: up to 3, removing closes the gap, starred favorites come first on the profile.
+await db.exec(`reset role;`);
+await db.exec(`delete from public.profile_picks where user_id = '${a}' and kind = 'favorite_strain'`);
+const fourStrains = (await db.query(`select id from public.strains order by id limit 4`)).rows.map((r) => r.id);
+await as(a);
+const results = [];
+for (const id of fourStrains) results.push(await one(`select public.toggle_favorite_strain(${id})`));
+const removed = await one(`select public.toggle_favorite_strain(${fourStrains[0]})`);
+const ids = (await one(`select public.my_favorite_strain_ids()`)).map(Number);
+const firstFav = await one(`select strain_id from public.profile_favorite_strains('${a}') order by rank limit 1`);
+await db.exec(`reset role;`);
+const ranks = (await db.query(`select rank from public.profile_picks where user_id = '${a}' and kind = 'favorite_strain' order by rank`)).rows.map((r) => r.rank);
+if (results.join() === "added,added,added,full" && removed === "removed" && ids.join() === [fourStrains[1], fourStrains[2]].join()
+    && ranks.join() === "1,2" && Number(firstFav) === Number(fourStrains[1]))
+  console.log("ok  favorite star: up to 3, unstarring closes the gap, starred ones first on the profile");
+else fail(`favorite star wrong: ${JSON.stringify({ results, removed, ids, ranks, firstFav })}`);
 
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
