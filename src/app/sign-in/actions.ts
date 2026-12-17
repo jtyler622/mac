@@ -1,5 +1,7 @@
 "use server";
 
+import { HOME_PATH } from "@/lib/home";
+
 import { redirect } from "next/navigation";
 import { safeNextPath } from "@/lib/age";
 import { createClient } from "@/lib/supabase/server";
@@ -31,5 +33,5 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
     .select("onboarded_at")
     .eq("id", data.user.id)
     .single();
-  redirect(profile?.onboarded_at ? safeNextPath(text(form, "next") || "/profile") : "/onboarding");
+  redirect(profile?.onboarded_at ? safeNextPath(text(form, "next") || HOME_PATH) : "/onboarding");
 }

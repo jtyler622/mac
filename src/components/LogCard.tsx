@@ -1,7 +1,6 @@
 import Link from "next/link";
-import Hearts from "@/components/Hearts";
+import StrainCloud from "@/components/StrainCloud";
 import JointPointButton from "@/components/JointPointButton";
-import { activityLabel } from "@/lib/activities";
 
 export type LogCardData = {
   log_id: number;
@@ -25,9 +24,9 @@ export type LogCardData = {
   activities: string[];
   joint_points: number;
   given_by_me: boolean;
+  /** Added by the strain-clouds SQL; missing until it has run. */
+  terpene_details?: { name: string; color: string | null; percent: number | null }[];
 };
-
-const TYPE_LABELS: Record<string, string> = { indica: "Indica", sativa: "Sativa", hybrid: "Hybrid" };
 
 export function formatShortDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
@@ -43,41 +42,37 @@ export function Face({ path, name, size }: { path: string | null; name: string; 
   );
 }
 
-/** A strain log as shown in the Feed and My Circle: who logged it first, then the strain and everything entered. */
+/** A strain log as shown in the Feed and My Circle: who logged it, then the strain cloud. */
 export default function LogCard({ log, matching = [], myId }: { log: LogCardData; matching?: string[]; myId: string }) {
-  const where = [log.dispensary_name, [log.dispensary_city, log.dispensary_state].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+  const terpenes = log.terpene_details ?? log.terpenes.map((name) => ({ name, color: null, percent: null }));
   return (
-    <article className="card circle-log">
-      <Link href={log.user_id === myId ? "/profile" : `/u/${log.username}`} className="circle-who">
-        <Face path={log.avatar_path} name={log.display_name} size={56} />
-        <span>
-          <strong>{log.display_name}</strong>
-          <span className="muted small">@{log.username} · {formatShortDate(log.logged_on)}</span>
-        </span>
-      </Link>
-      <header>
-        <h3>{log.strain_name}</h3>
-        {log.type && <span className={`type type-${log.type}`}>{TYPE_LABELS[log.type] ?? log.type}</span>}
-      </header>
-      <Hearts value={log.hearts} />
-      {log.brand && <p className="small">Brand: <strong>{log.brand}</strong></p>}
-      {where && <p className="muted small">{where}</p>}
-      {log.terpenes.length > 0 && (
-        <div className="tags">
-          {log.terpenes.map((t) => (
-            <span key={t} className={`tag small ${matching.includes(t) ? "glow" : ""}`} title={matching.includes(t) ? "In your Terpene Profile" : undefined}>
-              {t}
-            </span>
-          ))}
-        </div>
-      )}
-      {log.effects.length > 0 && <p className="small">Felt <strong>{log.effects.join(", ")}</strong></p>}
-      {log.activities.length > 0 && <p className="small">While <strong>{log.activities.map(activityLabel).join(", ")}</strong></p>}
-      {log.smells.length > 0 && <p className="small">Smelled <strong>{log.smells.join(", ")}</strong></p>}
-      {log.notes && <p className="notes">“{log.notes}”</p>}
-      <div className="card-foot">
-        <JointPointButton logId={log.log_id} count={log.joint_points} given={log.given_by_me} own={log.user_id === myId} />
-      </div>
-    </article>
+    <StrainCloud
+      matching={matching}
+      top={
+        <Link href={log.user_id === myId ? "/profile" : `/u/${log.username}`} className="circle-who sc-who">
+          <Face path={log.avatar_path} name={log.display_name} size={40} />
+          <span>
+            <strong>{log.display_name}</strong>
+            <span className="muted small">@{log.username}</span>
+          </span>
+        </Link>
+      }
+      data={{
+        strainName: log.strain_name,
+        brand: log.brand,
+        dispensaryName: log.dispensary_name,
+        city: log.dispensary_city,
+        state: log.dispensary_state,
+        loggedOn: log.logged_on,
+        type: log.type,
+        hearts: log.hearts,
+        notes: log.notes,
+        terpenes,
+        effects: log.effects,
+        smells: log.smells ?? [],
+        activities: log.activities,
+      }}
+      footer={<JointPointButton logId={log.log_id} count={log.joint_points} given={log.given_by_me} own={log.user_id === myId} />}
+    />
   );
 }

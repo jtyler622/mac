@@ -5,6 +5,7 @@ import SiteHeader from "@/components/SiteHeader";
 import AddFriendButton from "@/components/AddFriendButton";
 import ProfileView, { type Avatar, type Favorite, type Terpene } from "@/app/profile/ProfileView";
 import { createClient } from "@/lib/supabase/server";
+import { fetchRecentStrains } from "@/lib/recent";
 
 type PickRow = { kind: string; rank: number; effects: { name: string } | null; activities: { name: string } | null };
 
@@ -37,7 +38,7 @@ async function UserProfile({ params }: { params: PageProps<"/u/[username]">["par
   if (!profile) notFound();
   if (profile.id === auth.claims.sub) redirect("/profile");
 
-  const [{ data: terpenes }, { data: favorites }, { data: picks }, { data: tally }, { data: relation }] = await Promise.all([
+  const [{ data: terpenes }, { data: favorites }, { data: picks }, { data: tally }, { data: relation }, recent] = await Promise.all([
     supabase.rpc("profile_terpenes", { profile_id: profile.id }),
     supabase.rpc("profile_favorite_strains", { profile_id: profile.id }),
     supabase
@@ -48,6 +49,7 @@ async function UserProfile({ params }: { params: PageProps<"/u/[username]">["par
       .order("rank"),
     supabase.rpc("joint_point_tally", { profile_id: profile.id }),
     supabase.rpc("friendship_with", { other_id: profile.id }),
+    fetchRecentStrains(supabase, profile.id),
   ]);
 
   const pickRows = (picks ?? []) as unknown as PickRow[];
@@ -63,6 +65,7 @@ async function UserProfile({ params }: { params: PageProps<"/u/[username]">["par
       terpenes={(terpenes ?? []) as Terpene[]}
       favorites={(favorites ?? []) as Favorite[]}
       jointPoints={(tally as { sent: number; received: number }[] | null)?.[0] ?? null}
+      recent={recent}
     />
   );
 }

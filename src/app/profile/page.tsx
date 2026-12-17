@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
+import { fetchRecentStrains } from "@/lib/recent";
 import ProfileView, { type Avatar, type Favorite, type Terpene } from "./ProfileView";
 
 type PickRow = { kind: string; rank: number; effects: { name: string } | null; activities: { name: string } | null };
@@ -36,7 +37,7 @@ async function Profile() {
   if (!profile) redirect("/sign-in?next=/profile");
   if (!profile.onboarded_at) redirect("/onboarding");
 
-  const [{ data: terpenes }, { data: favorites }, { data: picks }, { data: tally }] = await Promise.all([
+  const [{ data: terpenes }, { data: favorites }, { data: picks }, { data: tally }, recent] = await Promise.all([
     supabase.rpc("profile_terpenes", { profile_id: userId }),
     supabase.rpc("profile_favorite_strains", { profile_id: userId }),
     supabase
@@ -46,6 +47,7 @@ async function Profile() {
       .in("kind", ["effect", "activity"])
       .order("rank"),
     supabase.rpc("joint_point_tally", { profile_id: userId }),
+    fetchRecentStrains(supabase, userId),
   ]);
 
   const pickRows = (picks ?? []) as unknown as PickRow[];
@@ -59,6 +61,7 @@ async function Profile() {
       terpenes={(terpenes ?? []) as Terpene[]}
       favorites={(favorites ?? []) as Favorite[]}
       jointPoints={(tally as { sent: number; received: number }[] | null)?.[0] ?? null}
+      recent={recent}
     />
   );
 }

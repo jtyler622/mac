@@ -448,6 +448,20 @@ if (emptyOk === 0 && kept.some((r) => r.kind === "effect") && kept.some((r) => r
   console.log(`ok  profile creation: all skippable, keeps feelings/activities, ${fromStrains.length} terpenes from favorite strains`);
 else fail(`profile creation wrong: ${JSON.stringify({ emptyOk, kept, expectTop })}`);
 
+// Brand guess: a strain with lab results suggests its makers; a shop's own logs rank first.
+await db.exec(`reset role;`);
+const brandStrain = await one(`select strain_id from public.terpene_observations where brand is not null group by strain_id order by count(distinct brand) desc limit 1`);
+const shopRow = (await db.query(`select id, name from public.dispensaries order by id limit 1`)).rows[0];
+await db.exec(`insert into public.terpene_observations (strain_id, brand, dispensary_id, terpene_id, source, source_note)
+  values (${brandStrain}, 'Zz Test Brand', ${shopRow.id}, 1, 'team', 'check')`);
+await as(a);
+const guesses = (await db.query(`select brand, basis from public.suggest_brands(${brandStrain}, '${shopRow.name.replace(/'/g, "''")}')`)).rows;
+const brandAnywhere = (await db.query(`select brand, basis from public.suggest_brands(${brandStrain})`)).rows;
+await db.exec(`reset role; delete from public.terpene_observations where source_note = 'check';`);
+if (guesses[0]?.brand === "Zz Test Brand" && guesses[0].basis === "logged here before" && brandAnywhere.length > 0 && brandAnywhere.every((g) => g.basis === "makes this strain"))
+  console.log(`ok  brand guess: ${guesses.map((g) => `${g.brand} (${g.basis})`).join(", ")}`);
+else fail(`brand guess wrong: ${JSON.stringify({ guesses, brandAnywhere })}`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

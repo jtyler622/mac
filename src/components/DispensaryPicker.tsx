@@ -23,7 +23,9 @@ export default function DispensaryPicker({
   onChange,
   onPick,
   state,
+  placeholder = "Start typing, e.g. Buzzy",
 }: {
+  placeholder?: string;
   value: string;
   onChange: (name: string) => void;
   onPick: (shop: { name: string; city: string; state: string }) => void;
@@ -105,7 +107,8 @@ export default function DispensaryPicker({
           }, 150);
         }}
         maxLength={80}
-        placeholder="Start typing, e.g. Buzzy"
+        placeholder={placeholder}
+        aria-label="Dispensary"
         autoComplete="off"
         role="combobox"
         aria-expanded={open && shown.length > 0}

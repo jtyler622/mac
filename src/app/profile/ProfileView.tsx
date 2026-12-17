@@ -5,6 +5,8 @@ import { terpeneColor } from "@/lib/colors";
 import { JointIcon } from "@/components/JointPointButton";
 import FavoriteStar from "@/components/FavoriteStar";
 import { activityLabel } from "@/lib/activities";
+import RecentStrains from "@/components/RecentStrains";
+import type { RecentStrain } from "@/lib/recent";
 
 export type Terpene = { terpene_id: number; name: string; color: string | null; effects: string[]; five_heart_logs: number; source: string };
 export type Favorite = {
@@ -43,10 +45,12 @@ export type ProfileViewProps = {
   action?: ReactNode;
   /** Joint Points given and received. */
   jointPoints?: { sent: number; received: number } | null;
+  /** The last few different strains they logged. */
+  recent?: RecentStrain[];
 };
 
 /** The profile layout: profile and Terpene Profile side by side, Favorite Strains below. */
-export default function ProfileView({ displayName, username, avatar, feelings, activities, terpenes: terps, favorites: favs, own = true, action, jointPoints }: ProfileViewProps) {
+export default function ProfileView({ displayName, username, avatar, feelings, activities, terpenes: terps, favorites: favs, own = true, action, jointPoints, recent = [] }: ProfileViewProps) {
   return (
     <div className="profile">
       <section className="profile-top">
@@ -114,6 +118,8 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
           {own && <p className="muted small">Terpenes on strains you rate 5 hearts more than once move to the top.</p>}
         </div>
       </section>
+
+      <RecentStrains items={recent} own={own} />
 
       <section className="favorites">
         <h2>Favorite Strains</h2>

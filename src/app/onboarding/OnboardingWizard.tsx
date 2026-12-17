@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { terpeneColor } from "@/lib/colors";
 import { saveOnboarding } from "./actions";
 import { activityLabel } from "@/lib/activities";
+import { HOME_PATH } from "@/lib/home";
 
 type Terpene = { id: number; name: string; effect_words: string; smells: string[]; color: string | null; onboarding: boolean };
 type Named = { id: number; name: string };
@@ -91,7 +92,7 @@ export default function OnboardingWizard({ data }: { data: OnboardingData }) {
   function enter() {
     setPhase("entering");
     setTimeout(() => {
-      router.push("/profile");
+      router.push(data.redo ? "/profile" : HOME_PATH);
       router.refresh();
     }, 1800);
   }

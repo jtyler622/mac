@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { HOME_PATH } from "@/lib/home";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
 
@@ -41,14 +43,12 @@ async function AccountActions() {
     .select("display_name, onboarded_at")
     .eq("id", data.claims.sub)
     .single();
+  // Signed-in people go straight into the site.
+  if (profile?.onboarded_at) redirect(HOME_PATH);
   return (
     <div className="actions">
       <p>Welcome{profile?.display_name ? `, ${profile.display_name}` : ""}!</p>
-      {profile?.onboarded_at ? (
-        <Link className="button-primary" href="/profile">Go to your profile</Link>
-      ) : (
-        <Link className="button-primary" href="/onboarding">Finish your Terpene Profile</Link>
-      )}
+      <Link className="button-primary" href="/onboarding">Finish your Terpene Profile</Link>
       <form action="/auth/sign-out" method="post">
         <button type="submit" className="button-ghost">Sign out</button>
       </form>
