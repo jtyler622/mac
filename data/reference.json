@@ -39,7 +39,7 @@
   "terpenes": [
     {
       "name": "Myrcene",
-      "effects": "Relaxing, Sleepy",
+      "effects": "Relaxing, Sleepy, Sedative",
       "smells": [
         "Earthy",
         "Clove",
@@ -51,7 +51,7 @@
     },
     {
       "name": "Limonene",
-      "effects": "Euphoric, Energetic",
+      "effects": "Euphoric, Energetic, Uplifted, Happy",
       "smells": [
         "Citrus"
       ],
@@ -89,7 +89,7 @@
     },
     {
       "name": "Terpinolene",
-      "effects": "Uplifting, Focused",
+      "effects": "Uplifting, Focused, Energetic",
       "smells": [
         "Floral",
         "Woody"
@@ -99,7 +99,7 @@
     },
     {
       "name": "Beta-Caryophyllene",
-      "effects": "Anti-pain, Anti-anxiety",
+      "effects": "Anti-pain, Anti-anxiety, Relief",
       "smells": [
         "Cloves"
       ],
@@ -108,7 +108,7 @@
     },
     {
       "name": "Humulene",
-      "effects": "Grounding, Anti-appetite",
+      "effects": "Grounding, Anti-appetite, Focused",
       "smells": [
         "Woody",
         "Herbal"
@@ -118,7 +118,7 @@
     },
     {
       "name": "Ocimene",
-      "effects": "Clarity, Calming",
+      "effects": "Clarity, Calming, Uplifted, Euphoric",
       "smells": [
         "Fruity"
       ],
