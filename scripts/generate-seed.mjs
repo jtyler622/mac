@@ -68,6 +68,15 @@ out.push(
     .join(",\n")}\non conflict (name) do update set effect_words = excluded.effect_words, smells = excluded.smells, color = excluded.color, onboarding = excluded.onboarding;`,
 );
 
+// Plain-language facts for the Terpene Library (data/terpene-facts.tsv).
+const facts = readFileSync(path.join(root, "data/terpene-facts.tsv"), "utf8").trim().split("\n").slice(1).map((l) => l.split("\t"));
+out.push("\n-- Terpene facts (Terpene Library)");
+out.push(
+  `update public.terpenes t set about = v.about, found_in = v.found_in\nfrom (values\n${facts
+    .map(([name, about, found]) => `  (${q(name)}, ${q(about)}, ${arr(found.split("|"))})`)
+    .join(",\n")}\n) as v(name, about, found_in)\nwhere t.name = v.name;`,
+);
+
 out.push("\n-- Which effects each terpene gives");
 const te = [];
 for (const t of ref.terpenes) {

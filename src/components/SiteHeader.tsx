@@ -9,6 +9,7 @@ export default function SiteHeader() {
       <nav>
         <Link href="/feed">Feed</Link>
         <Link href="/journal">Journal</Link>
+        <Link href="/terpenes">Terpenes</Link>
         <Link href="/try">To Try</Link>
         <Link href="/friends">Friends</Link>
         <Link href="/profile">Profile</Link>

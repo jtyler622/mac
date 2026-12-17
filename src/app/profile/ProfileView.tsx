@@ -6,6 +6,7 @@ import { JointIcon } from "@/components/JointPointButton";
 import FavoriteStar from "@/components/FavoriteStar";
 import { activityLabel } from "@/lib/activities";
 import RecentStrains from "@/components/RecentStrains";
+import { terpeneHref } from "@/lib/terpenes";
 import type { RecentStrain } from "@/lib/recent";
 
 export type Terpene = { terpene_id: number; name: string; color: string | null; effects: string[]; five_heart_logs: number; source: string };
@@ -102,7 +103,7 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
                   <span className="terpene-dot" style={{ background: terpeneColor(t.color) }} aria-hidden="true" />
                   <div>
                     <p className="terpene-name">
-                      {t.name}
+                      <Link href={terpeneHref(t.name)}>{t.name}</Link>
                       {t.source === "learned" && (
                         <span className="learned" title={`On ${t.five_heart_logs} of your 5-heart logs`}>
                           {own ? "from your 5-heart logs" : "from 5-heart logs"}
@@ -116,6 +117,7 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
             </ol>
           )}
           {own && <p className="muted small">Terpenes on strains you rate 5 hearts more than once move to the top.</p>}
+          <Link href="/terpenes" className="button-ghost terp-library-cta">Explore the Terpene Library →</Link>
         </div>
       </section>
 

@@ -104,6 +104,38 @@ insert into public.terpenes (name, effect_words, smells, color, onboarding) valu
   ('Terpineol', 'Uplifting, Calming', array['Lilac', 'Citrus']::text[], 'lavender', false)
 on conflict (name) do update set effect_words = excluded.effect_words, smells = excluded.smells, color = excluded.color, onboarding = excluded.onboarding;
 
+-- Terpene facts (Terpene Library)
+update public.terpenes t set about = v.about, found_in = v.found_in
+from (values
+  ('Myrcene', 'One of the most common terpenes in cannabis. Earthy and musky, it''s the one most often linked to a relaxed, heavy-bodied, couch-friendly feel.', array['Mango', 'Hops', 'Lemongrass', 'Thyme']::text[]),
+  ('Limonene', 'The bright citrus terpene. Common in strains people describe as upbeat and mood-lifting.', array['Lemon and orange peels', 'Juniper', 'Peppermint']::text[]),
+  ('Linalool', 'The floral lavender terpene. Often found in strains people reach for to unwind.', array['Lavender', 'Coriander', 'Birch bark']::text[]),
+  ('Alpha-Pinene', 'The most common terpene in nature, with a sharp pine scent. Often linked to a clear-headed, alert feel.', array['Pine needles', 'Rosemary', 'Basil']::text[]),
+  ('Beta-Pinene', 'Pinene''s softer, herbal twin. Smells more like fresh garden herbs than pine.', array['Dill', 'Parsley', 'Hops']::text[]),
+  ('Terpinolene', 'A fresh, floral-woody terpene that shows up most in energetic, sativa-leaning strains.', array['Lilac', 'Apples', 'Nutmeg', 'Tea tree']::text[]),
+  ('Beta-Caryophyllene', 'The peppery, spicy terpene. It''s unusual because it can also act directly on the body''s CB2 receptors, part of the endocannabinoid system.', array['Black pepper', 'Cloves', 'Cinnamon']::text[]),
+  ('Humulene', 'An earthy, woody terpene that gives beer its hoppy aroma.', array['Hops', 'Sage', 'Ginseng']::text[]),
+  ('Ocimene', 'A sweet, fruity-herbal terpene that plants use to fend off pests.', array['Mint', 'Parsley', 'Basil', 'Orchids']::text[]),
+  ('Bisabolol', 'A gentle, floral terpene best known from chamomile.', array['Chamomile', 'Candeia tree']::text[]),
+  ('Borneol', 'A minty, camphor-like terpene used for centuries in traditional remedies.', array['Camphor', 'Rosemary', 'Mint']::text[]),
+  ('Phytol', 'A grassy, floral compound that forms as chlorophyll breaks down.', array['Green tea', 'Leafy greens']::text[]),
+  ('Eucalyptol', 'A cool, minty terpene that brings a fresh, clearing scent.', array['Eucalyptus', 'Bay leaves', 'Tea tree']::text[]),
+  ('Sabinene', 'A warm, spicy-woody terpene with a peppery bite.', array['Black pepper', 'Nutmeg', 'Norway spruce', 'Carrot seed']::text[]),
+  ('Camphene', 'An earthy, damp-woods terpene often found alongside pinene.', array['Fir needles', 'Camphor', 'Nutmeg', 'Cypress']::text[]),
+  ('Cedrene', 'A dry, woody terpene that smells like a cedar chest.', array['Cedarwood', 'Cypress']::text[]),
+  ('Delta-3-Carene', 'A sweet, piney-cedar terpene.', array['Rosemary', 'Pine', 'Cedar', 'Bell pepper']::text[]),
+  ('Elemene', 'A woody, herbal terpene found in many kitchen spices.', array['Ginger', 'Turmeric', 'Celery', 'Mint']::text[]),
+  ('Fenchol', 'A sweet, herbal terpene close to basil.', array['Basil', 'Fennel']::text[]),
+  ('Geraniol', 'A sweet, rosy terpene common in perfumes.', array['Roses', 'Geraniums', 'Lemongrass']::text[]),
+  ('Guaiol', 'A piney, woody terpene that comes from tree resin.', array['Guaiacum wood', 'Cypress pine']::text[]),
+  ('Nerolidol', 'A sweet, floral-woody terpene with a soft, calming scent.', array['Jasmine', 'Ginger', 'Lemongrass', 'Tea tree']::text[]),
+  ('Phellandrene', 'A peppery-minty terpene with a hint of citrus.', array['Dill', 'Fennel', 'Eucalyptus', 'Black pepper']::text[]),
+  ('Pulegone', 'A sharp, minty terpene, like peppermint candy.', array['Pennyroyal', 'Peppermint', 'Catnip']::text[]),
+  ('Selinene', 'An earthy, spicy terpene found in seeds and roots.', array['Celery seed', 'Pepper']::text[]),
+  ('Terpineol', 'A gentle, floral terpene with lilac and citrus notes, often found with pinene.', array['Lilac', 'Pine', 'Lime blossom']::text[])
+) as v(name, about, found_in)
+where t.name = v.name;
+
 -- Which effects each terpene gives
 delete from public.terpene_effects;
 insert into public.terpene_effects (terpene_id, effect_id)
