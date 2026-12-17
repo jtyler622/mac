@@ -73,7 +73,6 @@ Alien Dawg #3
 Alien Dawg Auto
 Alien Escape
 Alien Fruit Cake
-Alien Genetics
 Alien Gorilla Glue
 Alien Headband
 Alien Jack
@@ -848,6 +847,7 @@ Buttermilk Biscuit
 Butterscotch
 Buzzkill
 C-99
+C99
 Cactus
 Cactus Breath
 Cactus Cooler
@@ -1334,7 +1334,6 @@ Cookiee Crasher
 Cookies and Cream
 Cookies and Cream CBD
 Cookies Auto CBD
-Cookies Gelato
 Cookies N' Chem
 Cookies OG
 Cool Runnings
@@ -1431,7 +1430,6 @@ Critical White Kush
 Critical+2.0 CBD
 Crocodile
 Crocodile Rock
-Cross Genetics Harlequin
 Crown Royale
 Crumble
 Crunch Berries
@@ -1819,8 +1817,6 @@ Enigma
 Erin's Sky
 Eskimo Cookies
 Ethiopian
-Ethos Genetics Mandarin Cookies
-Ethos Genetics Project 4516
 Eugenius OG
 Euphoria
 Euphoria CBD
@@ -1867,7 +1863,6 @@ Father's Day
 Fatty
 Feeling Good
 Feline
-Female Seeds C99
 Feral Hog
 Festival Kush
 Fettuccine
@@ -3044,25 +3039,6 @@ Juicy Jay
 Jujubee
 Jujubes
 Julius Caesar
-Jungle Boys Banana Punch
-Jungle Boys Dosidos
-Jungle Boys Fruity Pebbles OG
-Jungle Boys Gelato
-Jungle Boys Ice Cream Cake
-Jungle Boys Jealousy
-Jungle Boys Kush Mints
-Jungle Boys Mac Stomper
-Jungle Boys Mimosa
-Jungle Boys Papaya
-Jungle Boys Platinum
-Jungle Boys Purple Punch
-Jungle Boys Slurricane
-Jungle Boys Strawberry Fields
-Jungle Boys Strawberry Gelato
-Jungle Boys Triangle Mints
-Jungle Boys Wedding Cake
-Jungle Boys Wifi OG
-Jungle Boys Zkittlez
 Jungle Cake
 Jungle Diamonds
 Jungle Fuel
@@ -3556,6 +3532,7 @@ Malawi
 Malawi Gold
 Malawi x Kush
 Mamba
+Mandarin Cookies
 Mango
 Mango Bango
 Mango Bayou
@@ -4802,7 +4779,6 @@ Purple Candy Kush
 Purple Chem
 Purple Cherry
 Purple Chip Cookies
-Purple City Genetics OG
 Purple Cookies
 Purple Cotton Candy
 Purple Crack
@@ -5326,7 +5302,6 @@ Scorpion Hammer
 Scott's OG
 Scrooge OG
 Sea Dragon
-Sea of Seeds Shark Attack
 Sea Stars
 Seabiscuit
 Seattle Fire

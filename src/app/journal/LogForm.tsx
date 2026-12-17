@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import StrainPicker, { type Strain } from "@/components/StrainPicker";
 import DispensaryPicker from "@/components/DispensaryPicker";
+import ChipBox, { type ChipOption } from "@/components/ChipBox";
 import { terpeneColor } from "@/lib/colors";
 import { deleteLog, saveLog, type LogInput } from "./actions";
 import { activityLabel } from "@/lib/activities";
@@ -39,7 +40,11 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   const [effectIds, setEffectIds] = useState(initial.effectIds);
   const [activityIds, setActivityIds] = useState(initial.activityIds);
   const [smells, setSmells] = useState<string[]>(initial.smells);
-  const [smellText, setSmellText] = useState("");
+  // Smells filled in from terpenes (not typed), so they can come off again with the terpene.
+  const [autoSmells, setAutoSmells] = useState<string[]>([]);
+  const [terpPercents, setTerpPercents] = useState<Record<number, string>>(() =>
+    Object.fromEntries(initial.terpeneIds.map((id, i) => [id, initial.terpenePercents[i] == null ? "" : String(initial.terpenePercents[i])])),
+  );
   // Feelings filled in from terpenes (not picked by hand), so they can come off again with the terpene.
   const [autoEffects, setAutoEffects] = useState<number[]>([]);
   // Terpenes filled in from what others logged (and lab tests), until the person changes them.
@@ -58,32 +63,30 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     setLoggedOn(new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10));
   }, [loggedOn]);
 
-  const pickedTerpenes = options.terpenes.filter((t) => terpeneIds.includes(t.id));
-  const suggestedSmells = [...new Set(pickedTerpenes.flatMap((t) => t.smells))].filter(
-    (sm) => !smells.some((x) => x.toLowerCase() === sm.toLowerCase()),
-  );
-
-  function addSmell(raw: string) {
-    const sm = raw.trim().replace(/,$/, "").slice(0, 30);
-    setSmellText("");
-    if (!sm) return;
-    setSmells((l) => (l.length >= 10 || l.some((x) => x.toLowerCase() === sm.toLowerCase()) ? l : [...l, sm]));
-  }
-
-  // Sets the terpenes and keeps the feelings in step: adds the feelings the new terpenes bring
-  // and takes back ones that were only there because of terpenes that are gone.
-  function applyTerpenes(next: number[], effects = effectIds, auto = autoEffects) {
+  // Sets the terpenes and keeps feelings and smells in step: adds what the new terpenes bring
+  // and takes back what was only there because of terpenes that are gone. Hand-picked ones stay.
+  function applyTerpenes(next: number[]) {
     setTerpeneIds(next);
-    const suggested = new Set(options.terpenes.filter((t) => next.includes(t.id)).flatMap((t) => t.effectIds));
-    const drop = auto.filter((e) => !suggested.has(e));
-    const kept = effects.filter((e) => !drop.includes(e));
-    const added = [...suggested].filter((e) => !kept.includes(e)).slice(0, Math.max(0, 10 - kept.length));
-    setEffectIds([...kept, ...added]);
-    setAutoEffects([...auto.filter((e) => suggested.has(e)), ...added]);
+    const picked = options.terpenes.filter((t) => next.includes(t.id));
+
+    const wantEffects = new Set(picked.flatMap((t) => t.effectIds));
+    const keptEffects = effectIds.filter((e) => !autoEffects.includes(e) || wantEffects.has(e));
+    const addEffects = [...wantEffects].filter((e) => !keptEffects.includes(e)).slice(0, Math.max(0, 10 - keptEffects.length));
+    setEffectIds([...keptEffects, ...addEffects]);
+    setAutoEffects([...autoEffects.filter((e) => wantEffects.has(e)), ...addEffects]);
+
+    const lower = (x: string) => x.toLowerCase();
+    const wantSmells = [...new Set(picked.flatMap((t) => t.smells))];
+    const wantLower = new Set(wantSmells.map(lower));
+    const autoLower = new Set(autoSmells.map(lower));
+    const keptSmells = smells.filter((x) => !autoLower.has(lower(x)) || wantLower.has(lower(x)));
+    const addSmells = wantSmells.filter((x) => !keptSmells.some((k) => lower(k) === lower(x))).slice(0, Math.max(0, 12 - keptSmells.length));
+    setSmells([...keptSmells, ...addSmells]);
+    setAutoSmells([...autoSmells.filter((x) => wantLower.has(lower(x))), ...addSmells]);
   }
 
-  // Once a strain is picked (and again when the brand or shop changes), fill in its terpenes
-  // from the terpene log, unless the person has picked terpenes themselves.
+  // Once a strain is picked (and again when the brand or shop changes), fill in its top 4 terpenes
+  // from the terpene log, unless the person has changed the terpenes themselves.
   const sameSet = (a: number[], b: number[]) => a.length === b.length && a.every((x) => b.includes(x));
   const untouched = sameSet(terpeneIds, autoTerps);
   useEffect(() => {
@@ -96,7 +99,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
         shop_name: dispensary || null,
       });
       if (stale) return;
-      const rows = (data ?? []) as { terpene_id: number; reports: number; basis: string; lab_tests: boolean }[];
+      const rows = ((data ?? []) as { terpene_id: number; reports: number; basis: string; lab_tests: boolean }[]).slice(0, 4);
       const ids = rows.map((r) => r.terpene_id);
       const reports = rows.reduce((n, r) => Math.max(n, r.reports), 0);
       setTerpBasis(rows.length ? `${rows[0].basis} (${reports} report${reports === 1 ? "" : "s"}${rows.some((r) => r.lab_tests) ? ", including lab tests from Cannlytics" : ""})` : null);
@@ -111,25 +114,18 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [strain?.id, brand, dispensary]);
 
-  // Picking a terpene fills in its feelings; removing it takes back the ones it filled in.
-  function toggleTerpene(id: number) {
-    const next = toggle(terpeneIds, id);
-    if (next === terpeneIds) return;
+  function addTerpene(id: number) {
+    if (terpeneIds.includes(id) || terpeneIds.length >= 6) return;
     setTerpBasis(null);
-    setTerpeneIds(next);
-    const suggested = new Set(options.terpenes.filter((t) => next.includes(t.id)).flatMap((t) => t.effectIds));
-    if (next.includes(id)) {
-      const add = (options.terpenes.find((t) => t.id === id)?.effectIds ?? []).filter((e) => !effectIds.includes(e));
-      const room = Math.max(0, 10 - effectIds.length);
-      const added = add.slice(0, room);
-      setEffectIds([...effectIds, ...added]);
-      setAutoEffects([...autoEffects, ...added]);
-    } else {
-      const drop = autoEffects.filter((e) => !suggested.has(e));
-      setEffectIds(effectIds.filter((e) => !drop.includes(e)));
-      setAutoEffects(autoEffects.filter((e) => suggested.has(e)));
-    }
+    applyTerpenes([...terpeneIds, id]);
   }
+  function removeTerpene(id: number) {
+    setTerpBasis(null);
+    applyTerpenes(terpeneIds.filter((x) => x !== id));
+  }
+
+  const terpOption = (t: Terpene): ChipOption => ({ key: String(t.id), label: t.name, color: terpeneColor(t.color) });
+  const effectName = new Map(options.effects.map((e) => [e.id, e.name]));
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -151,6 +147,10 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
         hearts,
         notes,
         terpeneIds,
+        terpenePercents: terpeneIds.map((id) => {
+          const v = parseFloat(terpPercents[id] ?? "");
+          return Number.isFinite(v) && v > 0 && v <= 100 ? v : null;
+        }),
         effectIds,
         activityIds,
         smells,
@@ -171,7 +171,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     <form className="log-form" onSubmit={submit}>
       <section className="log-section">
         <h2>Strain</h2>
-        <StrainPicker value={strain} onChange={setStrain} />
+        <StrainPicker value={strain} onChange={setStrain} onBrand={setBrand} />
       </section>
 
       <section className="log-section">
@@ -248,82 +248,70 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
       <section className="log-section">
         <h2>Terpenes</h2>
         <p className="muted small">
-          {terpBasis && untouched ? `Filled in from ${terpBasis}. Tap to change. Up to 5.` : "From the label, if it lists them. Up to 5."}
+          {terpBasis && untouched
+            ? `Top terpenes filled in from ${terpBasis}. Add others from the label, up to 6.`
+            : "From the label, if it lists them. Up to 6. Percentages are optional."}
         </p>
-        <div className="chips">
-          {options.terpenes.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`chip terpene-chip ${terpeneIds.includes(t.id) ? "selected" : ""}`}
-              style={{ "--dot": terpeneColor(t.color) } as React.CSSProperties}
-              aria-pressed={terpeneIds.includes(t.id)}
-              onClick={() => toggleTerpene(t.id)}
-            >
-              {t.name}
-            </button>
-          ))}
-        </div>
+        <ChipBox
+          label="Terpenes"
+          max={6}
+          placeholder="Search terpenes"
+          selected={terpeneIds.flatMap((id) => {
+            const t = options.terpenes.find((x) => x.id === id);
+            return t ? [terpOption(t)] : [];
+          })}
+          options={options.terpenes.map(terpOption)}
+          onAdd={(key) => addTerpene(Number(key))}
+          onRemove={(key) => removeTerpene(Number(key))}
+          renderExtra={(key) => (
+            <input
+              className="chip-percent"
+              inputMode="decimal"
+              value={terpPercents[Number(key)] ?? ""}
+              onChange={(e) => setTerpPercents((p) => ({ ...p, [Number(key)]: e.target.value.replace(/[^0-9.]/g, "").slice(0, 5) }))}
+              placeholder="%"
+              aria-label="Percentage (optional)"
+            />
+          )}
+        />
       </section>
 
       <section className="log-section">
         <h2>Choose how it made you feel</h2>
-        <p className="muted small">Filled in from the terpenes you picked. Tap to change. Up to 10.</p>
-        <div className="chips">
-          {options.effects.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              className={`chip ${effectIds.includes(x.id) ? "selected" : ""}`}
-              aria-pressed={effectIds.includes(x.id)}
-              onClick={() => {
-                setAutoEffects((a) => a.filter((id) => id !== x.id));
-                setEffectIds((l) => toggle(l, x.id, 10));
-              }}
-            >
-              {x.name}
-            </button>
-          ))}
-        </div>
-        <p className="count">{effectIds.length} of 10 picked</p>
+        <p className="muted small">Filled in from your terpenes. Remove any that don&apos;t fit, or add more. Up to 10.</p>
+        <ChipBox
+          label="Feelings"
+          max={10}
+          placeholder="Search feelings"
+          selected={effectIds.map((id) => ({ key: String(id), label: effectName.get(id) ?? "" }))}
+          options={options.effects.map((e) => ({ key: String(e.id), label: e.name }))}
+          onAdd={(key) => setEffectIds((l) => (l.length >= 10 || l.includes(Number(key)) ? l : [...l, Number(key)]))}
+          onRemove={(key) => {
+            setAutoEffects((a) => a.filter((id) => id !== Number(key)));
+            setEffectIds((l) => l.filter((id) => id !== Number(key)));
+          }}
+        />
       </section>
 
       <section className="log-section">
         <h2>Smells</h2>
-        <p className="muted small">Grey ones come from your terpenes. Tap one (or press Tab) to add it, or type your own.</p>
-        <div className="chips">
-          {smells.map((sm) => (
-            <button key={`s-${sm}`} type="button" className="chip selected" onClick={() => setSmells((l) => l.filter((x) => x !== sm))} aria-label={`Remove ${sm}`}>
-              {sm} ×
-            </button>
-          ))}
-          {smells.length < 10 &&
-            suggestedSmells.map((sm) => (
-              <button key={`g-${sm}`} type="button" className="chip ghost" onClick={() => addSmell(sm)} aria-label={`Add ${sm}`}>
-                + {sm}
-              </button>
-            ))}
-        </div>
-        {smells.length < 10 && (
-          <input
-            className="smell-input"
-            value={smellText}
-            onChange={(e) => setSmellText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Tab" && !e.shiftKey && !smellText.trim() && suggestedSmells.length > 0) {
-                e.preventDefault();
-                addSmell(suggestedSmells[0]);
-              } else if (e.key === "Enter" || e.key === ",") {
-                e.preventDefault();
-                addSmell(smellText);
-              }
-            }}
-            onBlur={() => smellText.trim() && addSmell(smellText)}
-            maxLength={30}
-            placeholder={suggestedSmells.length > 0 ? `${suggestedSmells[0]} (press Tab to add)` : "Type a smell and press Enter"}
-            aria-label="Add a smell"
-          />
-        )}
+        <p className="muted small">Filled in from your terpenes. Remove any, or type your own and press Enter. Up to 12.</p>
+        <ChipBox
+          label="Smells"
+          max={12}
+          allowFree
+          placeholder="Type a smell"
+          selected={smells.map((x) => ({ key: x, label: x }))}
+          options={[...new Set(options.terpenes.flatMap((t) => t.smells))].sort().map((x) => ({ key: x, label: x }))}
+          onAdd={(raw) => {
+            const x = raw.trim().slice(0, 30);
+            if (x) setSmells((l) => (l.length >= 12 || l.some((y) => y.toLowerCase() === x.toLowerCase()) ? l : [...l, x]));
+          }}
+          onRemove={(x) => {
+            setAutoSmells((a) => a.filter((y) => y !== x));
+            setSmells((l) => l.filter((y) => y !== x));
+          }}
+        />
       </section>
 
       <section className="log-section">

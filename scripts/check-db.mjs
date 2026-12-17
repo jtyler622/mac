@@ -356,6 +356,22 @@ await db.exec(`insert into public.joint_points (giver_id, log_id) values ('${a}'
 console.log("ok  admins can give a Joint Point to their own log");
 await db.exec(`reset role;`);
 
+// Up to 6 terpenes with optional percentages, and 12 smells.
+const sixTerps = (await db.query(`select array_agg(id) as a from (select id from public.terpenes order by id limit 7) t`)).rows[0].a;
+await as(a);
+const pctLog = await one(`select public.save_strain_log(null, ${blueDream}, null, null, null, null, null, null, 4::smallint, null,
+  '{${sixTerps.slice(0, 6).join(",")}}', '{}', '{}', array['a','b','c','d','e','f','g','h','i','j','k','l'], array[0.85, null, 0, 120]::numeric[])`);
+await db.exec(`reset role;`);
+const pcts = (await db.query(`select percent from public.log_tags where log_id = ${pctLog} and kind = 'terpene' order by id`)).rows.map((r) => r.percent === null ? null : Number(r.percent));
+const obsPct = await one(`select count(*)::int from public.terpene_observations where log_id = ${pctLog} and percent = 0.85`);
+const smellCount = await one(`select cardinality(smells) from public.strain_logs where id = ${pctLog}`);
+if (JSON.stringify(pcts) === "[0.85,null,null,null,null,null]" && obsPct === 1 && smellCount === 12)
+  console.log("ok  6 terpenes with optional percentages (bad ones dropped), 12 smells");
+else fail(`terpene percentages wrong: ${JSON.stringify({ pcts, obsPct, smellCount })}`);
+await as(a);
+await expectError(`select public.save_strain_log(null, ${blueDream}, null, null, null, null, null, null, 4::smallint, null, '{${sixTerps.join(",")}}', '{}', '{}')`, "7 terpenes");
+await db.exec(`reset role;`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

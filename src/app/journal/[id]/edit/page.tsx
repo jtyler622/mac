@@ -36,7 +36,7 @@ type Row = {
   notes: string | null;
   smells: string[] | null;
   strains: { id: number; name: string } | null;
-  log_tags: { kind: string; terpene_id: number | null; effect_id: number | null; activity_id: number | null }[];
+  log_tags: { kind: string; terpene_id: number | null; percent: number | null; effect_id: number | null; activity_id: number | null }[];
 };
 
 async function EditLog({ params }: { params: PageProps<"/journal/[id]/edit">["params"] }) {
@@ -54,10 +54,11 @@ async function EditLog({ params }: { params: PageProps<"/journal/[id]/edit">["pa
       .from("strain_logs")
       .select(
         "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, " +
-          "strains (id, name), log_tags (kind, terpene_id, effect_id, activity_id)",
+          "strains (id, name), log_tags (id, kind, terpene_id, percent, effect_id, activity_id)",
       )
       .eq("id", entryId)
       .eq("user_id", auth.claims.sub)
+      .order("id", { referencedTable: "log_tags" })
       .maybeSingle(),
   ]);
   const row = data as unknown as Row | null;
@@ -81,6 +82,7 @@ async function EditLog({ params }: { params: PageProps<"/journal/[id]/edit">["pa
         hearts: row.hearts,
         notes: row.notes ?? "",
         terpeneIds: tagIds("terpene", "terpene_id"),
+        terpenePercents: row.log_tags.filter((t) => t.kind === "terpene" && t.terpene_id !== null).map((t) => (t.percent === null ? null : Number(t.percent))),
         effectIds: tagIds("effect", "effect_id"),
         activityIds: tagIds("activity", "activity_id"),
         smells: row.smells ?? [],

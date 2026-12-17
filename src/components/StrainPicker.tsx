@@ -2,43 +2,68 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { splitBrand } from "@/lib/brands";
 
 export type Strain = { id: number; name: string };
 
-/** Search the strain list, or add a new strain name if it isn't there. */
-export default function StrainPicker({ value, onChange }: { value: Strain | null; onChange: (s: Strain | null) => void }) {
+/**
+ * Search the strain list, or add a new strain name if it isn't there.
+ * A brand typed in front ("Jungle Boys Wedding Cake") is passed to onBrand and left out of the strain name.
+ */
+export default function StrainPicker({
+  value,
+  onChange,
+  onBrand,
+}: {
+  value: Strain | null;
+  onChange: (s: Strain | null) => void;
+  onBrand?: (brand: string) => void;
+}) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Strain[]>([]);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const full = query.trim();
+  const split = splitBrand(query);
+  const strainText = split ? split.rest : full;
+  // A strain whose own name starts with a brand word ("Cookies and Cream") keeps its full name.
+  const isWholeName = (s: Strain) => s.name.toLowerCase().includes(full.toLowerCase());
+  function choose(s: Strain) {
+    if (split && !isWholeName(s)) onBrand?.(split.brand);
+    onChange(s);
+  }
+
   useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) return;
+    if (strainText.length < 2) return;
     const timer = setTimeout(async () => {
-      const escaped = q.replace(/[\\%_]/g, (c) => `\\${c}`);
-      const { data } = await createClient()
-        .from("strains")
-        .select("id, name")
-        .ilike("name", `%${escaped}%`)
-        .order("name")
-        .limit(8);
-      setResults(data ?? []);
+      const search = (text: string) =>
+        createClient()
+          .from("strains")
+          .select("id, name")
+          .ilike("name", `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
+          .order("name")
+          .limit(8);
+      const [whole, rest] = await Promise.all([split ? search(full) : null, search(strainText)]);
+      const seen = new Set<number>();
+      setResults([...(whole?.data ?? []), ...(rest.data ?? [])].filter((s) => !seen.has(s.id) && seen.add(s.id)).slice(0, 8));
     }, 250);
     return () => clearTimeout(timer);
-  }, [query]);
+    // split and full follow from strainText and query.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [strainText, full]);
 
   async function addNew() {
     setAdding(true);
     setError(null);
-    const name = query.trim().replace(/\s+/g, " ");
+    const name = strainText.replace(/\s+/g, " ");
     const { data, error: rpcError } = await createClient().rpc("add_strain", { strain_name: name });
     setAdding(false);
     if (rpcError || !data) {
       setError("We couldn't add that strain. Names are 2 to 60 characters.");
       return;
     }
-    onChange({ id: Number(data), name });
+    choose({ id: Number(data), name });
     setQuery("");
   }
 
@@ -51,7 +76,7 @@ export default function StrainPicker({ value, onChange }: { value: Strain | null
     );
   }
 
-  const q = query.trim();
+  const q = strainText;
   const shown = q.length >= 2 ? results : [];
   const exact = shown.some((s) => s.name.toLowerCase() === q.toLowerCase());
   return (
@@ -69,7 +94,10 @@ export default function StrainPicker({ value, onChange }: { value: Strain | null
         <ul className="results">
           {shown.map((s) => (
             <li key={s.id}>
-              <button type="button" onClick={() => onChange(s)}>{s.name}</button>
+              <button type="button" onClick={() => choose(s)}>
+                {s.name}
+                {split && !isWholeName(s) && <span className="muted"> · brand: {split.brand}</span>}
+              </button>
             </li>
           ))}
           {!exact && (
