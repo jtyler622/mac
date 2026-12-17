@@ -114,6 +114,22 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [strain?.id, brand, dispensary]);
 
+  // Brand guess: brands this strain likely came from, given the shop picked.
+  const [brandGuesses, setBrandGuesses] = useState<{ brand: string; basis: string }[]>([]);
+  const strainId = strain?.id ?? null;
+  useEffect(() => {
+    if (!strainId || brand) return;
+    let stale = false;
+    const timer = setTimeout(async () => {
+      const { data } = await createClient().rpc("suggest_brands", { strain: strainId, shop_name: dispensary || null });
+      if (!stale) setBrandGuesses(((data ?? []) as { brand: string; basis: string }[]) ?? []);
+    }, 350);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [strainId, brand, dispensary]);
+
   function addTerpene(id: number) {
     if (terpeneIds.includes(id) || terpeneIds.length >= 6) return;
     setTerpBasis(null);
@@ -228,6 +244,16 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
             placeholder="by brand?"
             aria-label="Brand"
           />
+          {!brand && strain && brandGuesses.length > 0 && (
+            <p className="brand-guess">
+              <span className="muted small">maybe:</span>
+              {brandGuesses.map((g) => (
+                <button key={g.brand} type="button" className="chip cloud-chip" title={g.basis} onClick={() => setBrand(g.brand)}>
+                  {g.brand}
+                </button>
+              ))}
+            </p>
+          )}
           <div className="chips tight log-types">
             {TYPES.map((t) => (
               <button

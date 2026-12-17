@@ -684,3 +684,6 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .log-cloud .sc-head .heart-picker { margin-top: 0; }
 .log-cloud .sc-head .heart-picker button { font-size: 1.4rem; }
 .heart-picker.empty button { animation: none; }
+.brand-guess { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 6px; }
+.brand-guess .chip { font-size: 0.78rem; padding: 3px 10px; border-style: dashed; color: var(--muted); }
+.brand-guess .chip:hover { border-style: solid; color: var(--olive-dark); }
