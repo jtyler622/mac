@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import OnboardingWizard, { type OnboardingData } from "./OnboardingWizard";
 
-export const metadata: Metadata = { title: "Set up your Terpene Profile | Let's Sesh" };
+export const metadata: Metadata = { title: "Create your profile | Let's Sesh" };
 
 export default function OnboardingPage() {
   return (
@@ -16,27 +16,52 @@ export default function OnboardingPage() {
   );
 }
 
+type Pick = { kind: string; terpene_id: number | null; effect_id: number | null; activity_id: number | null; source: string; strains: { id: number; name: string } | null };
+
 async function Onboarding() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims) redirect("/sign-in?next=/onboarding");
+  const uid = auth.claims.sub;
 
-  const [terpenes, effects, activities, avatars, popular, profile] = await Promise.all([
-    supabase.from("terpenes").select("id, name, effect_words, smells, color").eq("onboarding", true).order("id"),
+  const [terpenes, effects, activities, avatars, buddies, popular, profile, picks] = await Promise.all([
+    supabase.from("terpenes").select("id, name, effect_words, smells, color, onboarding").order("id"),
     supabase.from("effects").select("id, name").order("id"),
-    supabase.from("activities").select("id, name").eq("onboarding", true).order("id"),
+    supabase.from("activities").select("id, name").order("onboarding", { ascending: false }).order("id"),
     supabase.from("avatars").select("id, name, image_path").order("id"),
+    supabase.from("buddies").select("id, name, blurb, image_path").order("id"),
     supabase.rpc("popular_strains", { max_count: 6 }),
-    supabase.from("profiles").select("display_name").eq("id", auth.claims.sub).single(),
+    supabase.from("profiles").select("display_name, username, avatar_id, buddy_id, onboarded_at").eq("id", uid).single(),
+    supabase
+      .from("profile_picks")
+      .select("kind, terpene_id, effect_id, activity_id, source, strains(id, name)")
+      .eq("user_id", uid)
+      .order("rank"),
   ]);
+
+  const mine = (picks.data ?? []) as unknown as Pick[];
+  const of = (kind: string) => mine.filter((p) => p.kind === kind);
 
   const data: OnboardingData = {
     displayName: profile.data?.display_name ?? "",
+    username: profile.data?.username ?? "",
+    redo: Boolean(profile.data?.onboarded_at),
     terpenes: terpenes.data ?? [],
     effects: effects.data ?? [],
     activities: activities.data ?? [],
     avatars: avatars.data ?? [],
+    // Before the buddies SQL has run, the table is missing: just skip the step.
+    buddies: buddies.error ? [] : buddies.data ?? [],
     popularStrains: popular.data ?? [],
+    current: {
+      // Only terpenes the person picked themselves; learned ones are rebuilt on save.
+      terpeneIds: of("terpene").filter((p) => p.source === "picked").map((p) => p.terpene_id!),
+      effectIds: of("effect").map((p) => p.effect_id!),
+      activityIds: of("activity").map((p) => p.activity_id!),
+      strains: of("favorite_strain").flatMap((p) => (p.strains ? [p.strains] : [])),
+      avatarId: profile.data?.avatar_id ?? null,
+      buddyId: profile.data?.buddy_id ?? null,
+    },
   };
   return <OnboardingWizard data={data} />;
 }

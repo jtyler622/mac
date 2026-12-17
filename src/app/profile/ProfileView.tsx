@@ -84,7 +84,7 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
               <div className="tags">{activities.map((a) => <span key={a} className="tag">{activityLabel(a)}</span>)}</div>
             </div>
           )}
-          {own ? <Link href="/profile/edit" className="button-ghost">Edit profile</Link> : action}
+          {own ? <Link href="/profile/edit" className="button-ghost">⚙️ Settings</Link> : action}
         </div>
 
         <div className="card terpene-card">

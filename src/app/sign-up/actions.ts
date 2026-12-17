@@ -32,6 +32,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
 
   const problem = checkSignUp({ ...values, password, year, month, day });
   if (problem) return { error: problem, values };
+  if (password !== String(form.get("confirmPassword") ?? "")) return { error: "Those passwords don't match.", values };
   if (!supabaseConfigured) return { error: "Sign-up isn't switched on yet.", values };
 
   const supabase = await createClient();
