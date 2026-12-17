@@ -18,7 +18,12 @@ insert into public.effects (name) values
   ('Relief'),
   ('Focused'),
   ('Stimulating'),
-  ('Sedative')
+  ('Sedative'),
+  ('Uplifted'),
+  ('Aroused'),
+  ('Happy'),
+  ('Giggly'),
+  ('Hungry')
 on conflict (name) do nothing;
 
 -- Activities
@@ -80,7 +85,7 @@ insert into public.terpenes (name, effect_words, smells, color, onboarding) valu
   ('Beta-Caryophyllene', 'Anti-pain, Anti-anxiety', array['Cloves']::text[], 'light brown', true),
   ('Humulene', 'Grounding, Anti-appetite', array['Woody', 'Herbal']::text[], 'light green', false),
   ('Ocimene', 'Clarity, Calming', array['Fruity']::text[], 'light blue', false),
-  ('Bisabolol', 'Relief, Soothing', array['Chamomile']::text[], 'white and gold', true),
+  ('Bisabolol', 'Relief, Soothing, Aroused', array['Chamomile']::text[], 'white and gold', true),
   ('Borneol', 'Calming, Pain relief', array['Minty']::text[], 'teal', false),
   ('Phytol', 'Relaxing, Anti-anxiety, Sleepy', array['Flowers', 'Matcha']::text[], 'light green', true),
   ('Eucalyptol', 'Clarity, Soothing', array['Menthol', 'Eucalyptus']::text[], 'teal', false),
@@ -100,6 +105,7 @@ insert into public.terpenes (name, effect_words, smells, color, onboarding) valu
 on conflict (name) do update set effect_words = excluded.effect_words, smells = excluded.smells, color = excluded.color, onboarding = excluded.onboarding;
 
 -- Which effects each terpene gives
+delete from public.terpene_effects;
 insert into public.terpene_effects (terpene_id, effect_id)
 select t.id, e.id from (values
   ('Myrcene', 'Relax'),
@@ -112,7 +118,7 @@ select t.id, e.id from (values
   ('Alpha-Pinene', 'Creative'),
   ('Beta-Pinene', 'Relax'),
   ('Beta-Pinene', 'Anti-Anxiety'),
-  ('Terpinolene', 'Euphoric'),
+  ('Terpinolene', 'Uplifted'),
   ('Terpinolene', 'Focused'),
   ('Beta-Caryophyllene', 'Anti-Pain'),
   ('Beta-Caryophyllene', 'Anti-Anxiety'),
@@ -121,6 +127,7 @@ select t.id, e.id from (values
   ('Ocimene', 'Clarity'),
   ('Ocimene', 'Calming'),
   ('Bisabolol', 'Relief'),
+  ('Bisabolol', 'Aroused'),
   ('Borneol', 'Calming'),
   ('Borneol', 'Anti-Pain'),
   ('Phytol', 'Relax'),
@@ -139,20 +146,20 @@ select t.id, e.id from (values
   ('Elemene', 'Relax'),
   ('Fenchol', 'Calming'),
   ('Fenchol', 'Relax'),
-  ('Geraniol', 'Euphoric'),
+  ('Geraniol', 'Uplifted'),
   ('Geraniol', 'Calming'),
   ('Guaiol', 'Relief'),
   ('Guaiol', 'Calming'),
   ('Nerolidol', 'Relief'),
   ('Nerolidol', 'Calming'),
   ('Phellandrene', 'Stimulating'),
-  ('Phellandrene', 'Euphoric'),
+  ('Phellandrene', 'Uplifted'),
   ('Phellandrene', 'Anti-Pain'),
   ('Pulegone', 'Energetic'),
   ('Pulegone', 'Clarity'),
   ('Selinene', 'Calming'),
   ('Selinene', 'Sedative'),
-  ('Terpineol', 'Euphoric'),
+  ('Terpineol', 'Uplifted'),
   ('Terpineol', 'Calming')
 ) as v(terpene, effect)
 join public.terpenes t on t.name = v.terpene
@@ -160,6 +167,7 @@ join public.effects e on e.name = v.effect
 on conflict do nothing;
 
 -- Which activities suit each effect
+delete from public.effect_activities;
 insert into public.effect_activities (effect_id, activity_id)
 select e.id, a.id from (values
   ('Relax', 'Stretch'),
@@ -226,13 +234,39 @@ select e.id, a.id from (values
   ('Sedative', 'Cloudgazing'),
   ('Sedative', 'Meditate'),
   ('Sedative', 'Read'),
-  ('Sedative', 'Chill')
+  ('Sedative', 'Chill'),
+  ('Uplifted', 'Have Fun'),
+  ('Uplifted', 'Chat'),
+  ('Uplifted', 'Music'),
+  ('Uplifted', 'Dance'),
+  ('Uplifted', 'Walk'),
+  ('Aroused', 'Have Fun'),
+  ('Aroused', 'Music'),
+  ('Aroused', 'Dance'),
+  ('Aroused', 'Chill'),
+  ('Happy', 'Have Fun'),
+  ('Happy', 'Chat'),
+  ('Happy', 'Music'),
+  ('Happy', 'Dance'),
+  ('Giggly', 'Have Fun'),
+  ('Giggly', 'Chat'),
+  ('Giggly', 'Movies'),
+  ('Giggly', 'TV'),
+  ('Giggly', 'Video Games'),
+  ('Hungry', 'Chill'),
+  ('Hungry', 'Movies'),
+  ('Hungry', 'TV')
 ) as v(effect, activity)
 join public.effects e on e.name = v.effect
 join public.activities a on a.name = v.activity
 on conflict do nothing;
 
--- Strains (7418 names, no terpenes yet)
+-- Strain names taken out of the list (kept if someone has logged them)
+delete from public.strains s
+where lower(s.name) in ('gg4 original', 'gorilla glue original', 'original glue', 'original gorilla glue', 'original haze', 'original sour diesel', 'auto haze', 'auto northern lights', 'auto skunk', 'auto sour diesel', 'auto white widow', 'cbd blue dream', 'cbd critical cure', 'cbd critical mass', 'cbd durban poison', 'cbd harlequin', 'cbd remedy', 'cbd white widow')
+  and not exists (select 1 from public.strain_logs l where l.strain_id = s.id);
+
+-- Strains (7401 names, no terpenes yet)
 insert into public.strains (name) values
   ('24K Gold'),
   ('3 Kings'),
@@ -485,17 +519,12 @@ insert into public.strains (name) values
   ('Auto Duck'),
   ('Auto Girl Scout Cookies'),
   ('Auto Gorilla'),
-  ('Auto Haze'),
   ('Auto Jack'),
   ('Auto Lemon'),
-  ('Auto Northern Lights'),
   ('Auto OG Kush'),
   ('Auto Purple'),
-  ('Auto Skunk'),
-  ('Auto Sour Diesel'),
   ('Auto Sweet Seeds'),
   ('Auto Think Different'),
-  ('Auto White Widow'),
   ('Autoflower Headband'),
   ('Autumn'),
   ('Avalanche'),
@@ -1204,24 +1233,19 @@ insert into public.strains (name) values
   ('CB Dutch Treat'),
   ('CBD ACDC'),
   ('CBD Berry Blossom'),
-  ('CBD Blue Dream'),
   ('CBD Charlotte''s Angel'),
   ('CBD Charlotte''s Web'),
   ('CBD Cheese'),
   ('CBD Crack'),
   ('CBD Crew Critical Mass'),
-  ('CBD Critical Cure'),
   ('CBD Critical Mango'),
-  ('CBD Critical Mass'),
   ('CBD Diesel'),
   ('CBD Durban'),
-  ('CBD Durban Poison'),
   ('CBD Elixir'),
   ('CBD Fix'),
   ('CBD Gelato'),
   ('CBD GG4'),
   ('CBD God'),
-  ('CBD Harlequin'),
   ('CBD Hashplant'),
   ('CBD Jam'),
   ('CBD Kush'),
@@ -1233,10 +1257,7 @@ insert into public.strains (name) values
   ('CBD Pineapple Express'),
   ('CBD Plus'),
   ('CBD Power Flower'),
-  ('CBD Purple')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
-  ('CBD Remedy'),
+  ('CBD Purple'),
   ('CBD Shark'),
   ('CBD Skunk Haze'),
   ('CBD Sour Tangie'),
@@ -1244,10 +1265,11 @@ insert into public.strains (name) values
   ('CBD Sweet Dream'),
   ('CBD Tangie'),
   ('CBD Therapy'),
-  ('CBD White Widow'),
   ('Cellar Door'),
   ('Cereal Kush'),
-  ('Cereal Milk'),
+  ('Cereal Milk')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Cereal Milk #1'),
   ('Cereal Milk #5'),
   ('Cereal Milk Cake'),
@@ -2235,9 +2257,7 @@ insert into public.strains (name) values
   ('French Kiss'),
   ('French Macaron'),
   ('French Toast'),
-  ('Fresh Coast Kush')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Fresh Coast Kush'),
   ('Fresh Haze'),
   ('Fresh Prince'),
   ('Fresh Prince OG'),
@@ -2249,7 +2269,9 @@ insert into public.strains (name) values
   ('Frosted Cookies'),
   ('Frosted Donuts'),
   ('Frosted Gelato'),
-  ('Frosted Kush'),
+  ('Frosted Kush')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Frosted Mintz'),
   ('Frosted Runtz'),
   ('Frosty'),
@@ -2457,7 +2479,6 @@ insert into public.strains (name) values
   ('GG #1'),
   ('GG #4'),
   ('GG #5'),
-  ('GG4 Original'),
   ('Ghost'),
   ('Ghost Breath'),
   ('Ghost Cake'),
@@ -2610,7 +2631,6 @@ insert into public.strains (name) values
   ('Gorilla Glue'),
   ('Gorilla Glue #4'),
   ('Gorilla Glue CBD Auto'),
-  ('Gorilla Glue Original'),
   ('Gorilla Grapes'),
   ('Gorilla Gum'),
   ('Gorilla Haze'),
@@ -3237,9 +3257,7 @@ insert into public.strains (name) values
   ('Jelly Cake'),
   ('Jelly Cookies'),
   ('Jelly Donut'),
-  ('Jelly Fuel')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Jelly Fuel'),
   ('Jelly Rancher'),
   ('Jelly Roll'),
   ('Jelly Runtz'),
@@ -3253,7 +3271,9 @@ insert into public.strains (name) values
   ('Jet Fuel Gelato #1'),
   ('Jet Fuel Gelato #10'),
   ('Jet Fuel Gelato #15'),
-  ('Jet Fuel Gelato #33'),
+  ('Jet Fuel Gelato #33')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Jet Fuel Gelato #41'),
   ('Jet Fuel Gelato #5'),
   ('Jet Fuel Mintz'),
@@ -4239,9 +4259,7 @@ insert into public.strains (name) values
   ('Nookie Cookies'),
   ('North Star'),
   ('Northern Berry'),
-  ('Northern Cheese Haze')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Northern Cheese Haze'),
   ('Northern Light CBD Auto'),
   ('Northern Lights'),
   ('Northern Lights #1'),
@@ -4255,7 +4273,9 @@ insert into public.strains (name) values
   ('Northern Lights CBD'),
   ('Northern Lights Kush'),
   ('Northern Lights x Afghan'),
-  ('Northern Lights x AK-47'),
+  ('Northern Lights x AK-47')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Northern Lights x Big Bud'),
   ('Northern Lights x Haze'),
   ('Northern Lights x Shiva'),
@@ -4478,10 +4498,6 @@ insert into public.strains (name) values
   ('Oreo Runtz'),
   ('Organic Bubba Kush'),
   ('Orgasmatron'),
-  ('Original Glue'),
-  ('Original Gorilla Glue'),
-  ('Original Haze'),
-  ('Original Sour Diesel'),
   ('Orion'),
   ('Orion F1'),
   ('Ounce OG'),
@@ -5241,9 +5257,7 @@ insert into public.strains (name) values
   ('Queensbury'),
   ('Querkle'),
   ('Quicksilver'),
-  ('R&B OG')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('R&B OG'),
   ('Rainbow'),
   ('Rainbow Belts'),
   ('Rainbow Cake'),
@@ -5261,7 +5275,9 @@ insert into public.strains (name) values
   ('Rainbow Kush'),
   ('Rainbow Larry'),
   ('Rainbow MAC'),
-  ('Rainbow Mints'),
+  ('Rainbow Mints')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Rainbow OG'),
   ('Rainbow Pebbles'),
   ('Rainbow Pie'),
@@ -5735,6 +5751,7 @@ insert into public.strains (name) values
   ('Silverback'),
   ('Siren'),
   ('Sista Glue'),
+  ('Skunk'),
   ('Skunk #1'),
   ('Skunk #1 CBD'),
   ('Skunk #1 x Northern Lights'),
@@ -6243,9 +6260,7 @@ insert into public.strains (name) values
   ('Strawberry Sour Diesel'),
   ('Strawberry Splash'),
   ('Strawberry Star'),
-  ('Strawberry Star Cookies')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Strawberry Star Cookies'),
   ('Strawberry Starburst'),
   ('Strawberry Stardawg'),
   ('Strawberry Sugar'),
@@ -6262,7 +6277,9 @@ insert into public.strains (name) values
   ('Strawberry Twist'),
   ('Strawberry Vanilla'),
   ('Strawberry Velvet'),
-  ('Strawberry Waffle'),
+  ('Strawberry Waffle')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Strawberry Walker'),
   ('Strawberry Watermelon'),
   ('Strawberry Wave'),
@@ -7245,9 +7262,7 @@ insert into public.strains (name) values
   ('Wedding Mints #41'),
   ('Wedding Mintz'),
   ('Wedding Moon'),
-  ('Wedding Nectarine')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Wedding Nectarine'),
   ('Wedding OG'),
   ('Wedding Peach'),
   ('Wedding Pear'),
@@ -7264,7 +7279,9 @@ insert into public.strains (name) values
   ('Wedding Sherbet'),
   ('Wedding Slushee'),
   ('Wedding Sorbet'),
-  ('Wedding Star'),
+  ('Wedding Star')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Wedding Stardawg'),
   ('Wedding Strawberry'),
   ('Wedding Sugar'),

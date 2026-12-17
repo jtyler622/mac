@@ -1,0 +1,20 @@
+# Strain names taken out of the list. The seed deletes them from the database
+# unless someone has already logged them.
+GG4 Original
+Gorilla Glue Original
+Original Glue
+Original Gorilla Glue
+Original Haze
+Original Sour Diesel
+Auto Haze
+Auto Northern Lights
+Auto Skunk
+Auto Sour Diesel
+Auto White Widow
+CBD Blue Dream
+CBD Critical Cure
+CBD Critical Mass
+CBD Durban Poison
+CBD Harlequin
+CBD Remedy
+CBD White Widow
