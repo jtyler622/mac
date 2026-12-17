@@ -50,7 +50,7 @@ export async function saveLog(input: LogInput): Promise<{ error?: string }> {
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims) return { error: "Please sign in again." };
 
-  const { error } = await supabase.rpc("save_strain_log", {
+  const { data: savedId, error } = await supabase.rpc("save_strain_log", {
     entry_id: input.entryId,
     strain: input.strainId,
     logged: input.loggedOn,
@@ -73,7 +73,54 @@ export async function saveLog(input: LogInput): Promise<{ error?: string }> {
     // Show the database's reason too, so a setup problem (e.g. a missing SQL step) is easy to spot.
     return { error: `We couldn't save that entry. Please try again. (${error.message})` };
   }
-  redirect("/journal");
+  redirect(await afterSave(supabase, Number(savedId), auth.claims.sub, input.strainId, input.hearts));
+}
+
+/**
+ * "Which do you like more?": a rated log that has no place yet among the person's other logs
+ * with the same hearts gets the pop-up on the journal. With nothing to compare to, it is simply placed.
+ */
+async function afterSave(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  logId: number,
+  userId: string,
+  strainId: number,
+  hearts: number | null,
+) {
+  if (!hearts || !Number.isInteger(logId)) return "/journal";
+  const { data: saved } = await supabase.from("strain_logs").select("rank_score").eq("id", logId).maybeSingle();
+  if (!saved || saved.rank_score !== null) return "/journal";
+  const { count } = await supabase
+    .from("strain_logs")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("hearts", hearts)
+    .neq("id", logId)
+    .neq("strain_id", strainId)
+    .not("rank_score", "is", null);
+  if (!count) {
+    await supabase.rpc("place_log_rank", { log: logId });
+    return "/journal";
+  }
+  return `/journal?rank=${logId}`;
+}
+
+/** Saves the answer to "Which do you like more?": the log goes between above and below, or level with tiedWith. */
+export async function placeRank(
+  logId: number,
+  place: { above: number | null; below: number | null; tiedWith: number | null },
+): Promise<{ error?: string }> {
+  const ok = (v: unknown) => v === null || Number.isInteger(v);
+  if (!Number.isInteger(logId) || !ok(place.above) || !ok(place.below) || !ok(place.tiedWith)) return { error: "Entry not found." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("place_log_rank", {
+    log: logId,
+    above: place.above,
+    below: place.below,
+    tied_with: place.tiedWith,
+  });
+  if (error) return { error: "We couldn't save your pick. Please try again." };
+  return {};
 }
 
 export async function deleteLog(entryId: number): Promise<{ error?: string }> {

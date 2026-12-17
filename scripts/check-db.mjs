@@ -265,7 +265,7 @@ await as(a);
 const sotw = (await db.query(`select name, users, logs from public.strain_of_the_week()`)).rows[0];
 if (sotw?.name === "Blue Dream" && sotw.logs >= 2) console.log(`ok  Strain of the Week: ${sotw.name} (${sotw.logs} logs this week)`);
 else fail(`Strain of the Week should be Blue Dream, got ${JSON.stringify(sotw)}`);
-const bLog = (await db.query(`select id from public.strain_logs where user_id = '${b}' and notes = 'so good'`)).rows[0].id;
+const bLog = (await db.query(`select id from public.strain_logs where user_id = '${b}' and notes = 'so good' order by id desc limit 1`)).rows[0].id;
 const aLog = (await db.query(`select id from public.strain_logs where user_id = '${a}' limit 1`)).rows[0].id;
 await db.exec(`insert into public.joint_points (giver_id, log_id) values ('${a}', ${bLog})`);
 await expectError(`insert into public.joint_points (giver_id, log_id) values ('${a}', ${aLog})`, "a Joint Point on your own log");
@@ -408,6 +408,27 @@ if (results.join() === "added,added,added,full" && removed === "removed" && ids.
     && ranks.join() === "1,2" && Number(firstFav) === Number(fourStrains[1]))
   console.log("ok  favorite star: up to 3, unstarring closes the gap, starred ones first on the profile");
 else fail(`favorite star wrong: ${JSON.stringify({ results, removed, ids, ranks, firstFav })}`);
+
+// "Which do you like more?": place between neighbors, tie, and a new heart rating clears the place.
+await db.exec(`reset role;`);
+const rankStrains = (await db.query(`select id from public.strains order by id limit 3 offset 10`)).rows.map((r) => r.id);
+await as(a);
+const mk = (s) => one(`select public.save_strain_log(null, ${s}, null, null, null, null, null, null, 3::smallint, null, '{}', '{}', '{}')`);
+const r1 = await mk(rankStrains[0]);
+const firstScore = await one(`select public.place_log_rank(${r1})`);
+const r2 = await mk(rankStrains[1]);
+await one(`select public.place_log_rank(${r2}, null, ${r1})`);
+const r3 = await mk(rankStrains[2]);
+await one(`select public.place_log_rank(${r3}, ${r2}, ${r1})`);
+const order = (await db.query(`select id from public.strain_logs where id in (${r1}, ${r2}, ${r3}) order by rank_score desc`)).rows.map((r) => Number(r.id));
+await one(`select public.place_log_rank(${r3}, null, null, ${r1})`);
+const tied = await one(`select (select rank_score from public.strain_logs where id = ${r3}) = (select rank_score from public.strain_logs where id = ${r1})`);
+await one(`select public.save_strain_log(${r3}, ${rankStrains[2]}, null, null, null, null, null, null, 4::smallint, null, '{}', '{}', '{}')`);
+const cleared = await one(`select rank_score is null from public.strain_logs where id = ${r3}`);
+await db.exec(`reset role;`);
+if (firstScore === 0 && order.join() === [r2, r3, r1].map(Number).join() && tied && cleared)
+  console.log("ok  which-do-you-like-more ranking: placed between, tied, cleared on new hearts");
+else fail(`ranking wrong: ${JSON.stringify({ firstScore, order, tied, cleared })}`);
 
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
