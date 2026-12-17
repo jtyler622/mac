@@ -3,8 +3,8 @@
 A 21+ strain journal and social website built around each user's Terpene Profile
 (their top 3 terpenes). Let's Sesh does not sell cannabis.
 
-This is Phase 1, milestone 1: the site foundation, the database structure, the
-reference data, and the 21+ age gate. See the Phase 1 build plan for the full roadmap.
+Phase 1 so far: milestone 1 (site foundation, database, reference data, 21+ age gate)
+and milestone 2 (sign-up, email confirmation, sign-in and onboarding). See the Phase 1 build plan for the full roadmap.
 
 ## Stack
 
@@ -18,7 +18,10 @@ reference data, and the 21+ age gate. See the Phase 1 build plan for the full ro
 
 | Path | What it is |
 | --- | --- |
-| `src/proxy.ts` | Sends every visitor to the age gate until they confirm they're 21+ |
+| `src/proxy.ts` | Sends every visitor to the age gate until they confirm they're 21+, keeps sign-ins fresh, and protects signed-in pages |
+| `src/app/sign-up/`, `src/app/sign-in/` | Account creation and sign-in |
+| `src/app/auth/` | The confirm-email link and sign-out |
+| `src/app/onboarding/` | The 5-step setup: terpenes, feelings, activities, top strains, avatar |
 | `src/app/age-check/` | The age gate page and the "come back when you're 21" page |
 | `src/app/api/age-check/route.ts` | Checks the birthday and remembers the answer for 30 days |
 | `src/lib/supabase/` | Ready-made Supabase connections for later milestones |
@@ -39,11 +42,26 @@ npm run seed:generate  # rebuild supabase/seed.sql after editing data/
 
 ## Set up Supabase (one time)
 
-1. Create a free project at supabase.com.
-2. In the SQL editor, run the two files in `supabase/migrations/` in order, then `supabase/seed.sql`.
-   Or, with the Supabase CLI: `supabase link` then `supabase db push` and run the seed.
-3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key
-   from Project Settings > API Keys. Add the same two values to Amplify's environment variables.
+1. Create a project at supabase.com.
+2. **Database:** in SQL Editor, run each file in `supabase/migrations/` in order, then `supabase/seed.sql`.
+   (Or, with the Supabase CLI: `supabase link`, `supabase db push`, then run the seed.)
+3. **Keys:** copy `.env.example` to `.env.local` and fill in the project URL and the
+   publishable key from Project Settings > API Keys. Add the same values to Amplify's
+   environment variables. Never put the secret key in the site.
+4. **Auth > URL Configuration:** set Site URL to the live address, and add
+   `http://localhost:3000/**` and the Amplify address under Redirect URLs.
+5. **Confirm-email link:** works with Supabase's default email, as long as the site's address is
+   in Redirect URLs (step 4). Editing email templates needs custom SMTP (step 8). Once that's set up,
+   the Confirm signup link can be changed to
+   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/onboarding`
+   so the link also works when opened in a different browser.
+6. **Auth > Sign In / Providers > Email:** keep "Confirm email" on. Set the minimum password length to 8.
+7. **Robot check (optional until launch):** create a free Cloudflare Turnstile widget. Put its
+   site key in `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, and its secret key in Supabase under
+   Auth > Attack Protection > CAPTCHA (provider: Turnstile).
+8. **Emails at launch:** Supabase's built-in email only sends a few messages an hour and its
+   templates can't be edited. Before launch, connect Amazon SES (or another email sender) under
+   Auth > SMTP Settings.
 
 ## Deploy on AWS Amplify
 

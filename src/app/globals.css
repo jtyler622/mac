@@ -79,3 +79,122 @@ h1 { font-size: 1.6rem; line-height: 1.25; color: var(--olive-dark); font-weight
 }
 .button-primary:hover { background: var(--olive-dark); }
 .button-primary:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* Shared buttons and links ------------------------------------------------- */
+a { color: var(--mauve); }
+.button-primary { display: inline-block; text-align: center; text-decoration: none; }
+.button-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.button-ghost {
+  font: inherit;
+  font-weight: 500;
+  color: var(--olive-dark);
+  background: transparent;
+  border: 1.5px solid #d9d2bd;
+  border-radius: 999px;
+  padding: 11px 20px;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+}
+.button-ghost:hover { border-color: var(--olive); }
+.actions { display: grid; gap: 10px; }
+.small { font-size: 0.9rem; }
+.gate-card.wide { max-width: 640px; }
+
+/* Sign-up and sign-in forms ----------------------------------------------- */
+.auth-form { display: grid; gap: 14px; text-align: left; }
+.field { display: grid; gap: 6px; border: 0; }
+.field > span, .field > legend { font-weight: 500; font-size: 0.95rem; margin-bottom: 2px; }
+.field input {
+  font: inherit;
+  padding: 11px 12px;
+  border: 1.5px solid #d9d2bd;
+  border-radius: 12px;
+  background: var(--white);
+}
+.field input:focus { outline: 2px solid var(--orange); outline-offset: 1px; border-color: var(--orange); }
+.form-error { color: var(--error); font-size: 0.95rem; }
+.auth-form .muted { text-align: center; }
+.robot-check { display: flex; justify-content: center; }
+
+/* Onboarding --------------------------------------------------------------- */
+.onboarding { text-align: left; }
+.onboarding h1 { font-size: 1.4rem; margin-bottom: 4px; }
+.steps { display: flex; gap: 6px; list-style: none; }
+.steps li { flex: 1; height: 6px; border-radius: 3px; background: #ece4d4; }
+.steps li.done { background: var(--olive); }
+.steps li.active { background: var(--orange); }
+.count, .label { font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
+.label { font-weight: 500; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+.tile {
+  font: inherit;
+  text-align: left;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-height: 108px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  background: color-mix(in srgb, var(--tile) 22%, white);
+  color: var(--text);
+  cursor: pointer;
+}
+.tile strong { font-weight: 600; }
+.tile span { font-size: 0.8rem; color: var(--muted); }
+.tile .tile-sub { font-style: italic; }
+.tile.selected {
+  border-color: var(--tile);
+  background: color-mix(in srgb, var(--tile) 45%, white);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tile) 35%, transparent);
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #d9d2bd;
+  background: var(--white);
+  color: var(--text);
+  cursor: pointer;
+}
+.chip.selected { background: var(--olive); border-color: var(--olive); color: var(--white); }
+
+.search {
+  font: inherit;
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px 14px;
+  border: 1.5px solid #d9d2bd;
+  border-radius: 999px;
+}
+.results { list-style: none; margin-top: 6px; border: 1.5px solid #ece4d4; border-radius: 12px; overflow: hidden; }
+.results button {
+  font: inherit;
+  width: 100%;
+  text-align: left;
+  padding: 10px 14px;
+  border: 0;
+  background: var(--white);
+  cursor: pointer;
+}
+.results li + li button { border-top: 1px solid #f1ebdf; }
+.results button:hover { background: #fbf6ee; }
+.picked { margin-top: 6px; padding-left: 20px; display: grid; gap: 6px; }
+.picked button { margin-left: 8px; border: 0; background: none; font-size: 1.1rem; cursor: pointer; color: var(--muted); }
+
+.avatars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px; }
+.avatar { border: 3px solid transparent; border-radius: 50%; padding: 2px; background: none; cursor: pointer; }
+.avatar img { width: 100%; height: auto; display: block; }
+.avatar.selected { border-color: var(--orange); }
+
+.wizard-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.wizard-nav-right { display: flex; gap: 8px; }
+@media (max-width: 480px) {
+  .avatars { grid-template-columns: repeat(4, 1fr); }
+  .gate-card { padding: 28px 20px; }
+}

@@ -44,6 +44,13 @@ out.push(
     .join(",\n")}\non conflict (name) do update set onboarding = excluded.onboarding;`,
 );
 
+out.push("\n-- Avatars");
+out.push(
+  `insert into public.avatars (name, image_path) values\n${ref.avatars
+    .map((a) => `  (${q(a.name)}, ${q(a.image)})`)
+    .join(",\n")}\non conflict (name) do update set image_path = excluded.image_path;`,
+);
+
 out.push("\n-- Terpenes");
 out.push(
   `insert into public.terpenes (name, effect_words, smells, color, onboarding) values\n${ref.terpenes
@@ -97,6 +104,6 @@ out.push("\ncommit;\n");
 writeFileSync(path.join(root, "supabase/seed.sql"), out.join("\n"));
 console.log(
   `Wrote supabase/seed.sql: ${ref.effects.length} effects, ${activities.length} activities, ` +
-    `${ref.terpenes.length} terpenes, ${te.length} terpene-effect links, ${ea.length} effect-activity links, ` +
+    `${ref.avatars.length} avatars, ${ref.terpenes.length} terpenes, ${te.length} terpene-effect links, ${ea.length} effect-activity links, ` +
     `${unique.length} strains.`,
 );
