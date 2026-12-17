@@ -64,6 +64,8 @@ for (const t of ref.terpenes) {
   const mapped = [...new Set(t.effects.split(",").map(toEffect))];
   for (const e of mapped) te.push([t.name, e]);
 }
+// Rebuilt each run, so a changed map replaces the old links.
+out.push("delete from public.terpene_effects;");
 out.push(
   `insert into public.terpene_effects (terpene_id, effect_id)\nselect t.id, e.id from (values\n${te
     .map(([t, e]) => `  (${q(t)}, ${q(e)})`)
@@ -79,6 +81,7 @@ for (const [effect, acts] of Object.entries(ref.effectActivities)) {
     ea.push([effect, a]);
   }
 }
+out.push("delete from public.effect_activities;");
 out.push(
   `insert into public.effect_activities (effect_id, activity_id)\nselect e.id, a.id from (values\n${ea
     .map(([e, a]) => `  (${q(e)}, ${q(a)})`)

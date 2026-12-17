@@ -16,10 +16,12 @@
     "Relief",
     "Focused",
     "Stimulating",
-    "Sedative"
+    "Sedative",
+    "Uplifted",
+    "Aroused"
   ],
   "effectSynonyms": {
-    "_about": "The terpene map uses extra words. Each one is matched to one of the 16 effects above.",
+    "_about": "The terpene map uses extra words. Each one is matched to one of the effects above.",
     "Relaxing": "Relax",
     "Relaxation": "Relax",
     "Calm": "Calming",
@@ -28,7 +30,7 @@
     "Energizing": "Energetic",
     "Sedative/Stoned": "Sedative",
     "Anti-stress": "Anti-Anxiety",
-    "Uplifting": "Euphoric",
+    "Uplifting": "Uplifted",
     "Soothing": "Relief"
   },
   "terpenes": [
@@ -424,6 +426,19 @@
       "Cloudgazing",
       "Meditate",
       "Read",
+      "Chill"
+    ],
+    "Uplifted": [
+      "Have Fun",
+      "Chat",
+      "Music",
+      "Dance",
+      "Walk"
+    ],
+    "Aroused": [
+      "Have Fun",
+      "Music",
+      "Dance",
       "Chill"
     ]
   },

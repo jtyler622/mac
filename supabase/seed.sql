@@ -18,7 +18,9 @@ insert into public.effects (name) values
   ('Relief'),
   ('Focused'),
   ('Stimulating'),
-  ('Sedative')
+  ('Sedative'),
+  ('Uplifted'),
+  ('Aroused')
 on conflict (name) do nothing;
 
 -- Activities
@@ -100,6 +102,7 @@ insert into public.terpenes (name, effect_words, smells, color, onboarding) valu
 on conflict (name) do update set effect_words = excluded.effect_words, smells = excluded.smells, color = excluded.color, onboarding = excluded.onboarding;
 
 -- Which effects each terpene gives
+delete from public.terpene_effects;
 insert into public.terpene_effects (terpene_id, effect_id)
 select t.id, e.id from (values
   ('Myrcene', 'Relax'),
@@ -112,7 +115,7 @@ select t.id, e.id from (values
   ('Alpha-Pinene', 'Creative'),
   ('Beta-Pinene', 'Relax'),
   ('Beta-Pinene', 'Anti-Anxiety'),
-  ('Terpinolene', 'Euphoric'),
+  ('Terpinolene', 'Uplifted'),
   ('Terpinolene', 'Focused'),
   ('Beta-Caryophyllene', 'Anti-Pain'),
   ('Beta-Caryophyllene', 'Anti-Anxiety'),
@@ -139,20 +142,20 @@ select t.id, e.id from (values
   ('Elemene', 'Relax'),
   ('Fenchol', 'Calming'),
   ('Fenchol', 'Relax'),
-  ('Geraniol', 'Euphoric'),
+  ('Geraniol', 'Uplifted'),
   ('Geraniol', 'Calming'),
   ('Guaiol', 'Relief'),
   ('Guaiol', 'Calming'),
   ('Nerolidol', 'Relief'),
   ('Nerolidol', 'Calming'),
   ('Phellandrene', 'Stimulating'),
-  ('Phellandrene', 'Euphoric'),
+  ('Phellandrene', 'Uplifted'),
   ('Phellandrene', 'Anti-Pain'),
   ('Pulegone', 'Energetic'),
   ('Pulegone', 'Clarity'),
   ('Selinene', 'Calming'),
   ('Selinene', 'Sedative'),
-  ('Terpineol', 'Euphoric'),
+  ('Terpineol', 'Uplifted'),
   ('Terpineol', 'Calming')
 ) as v(terpene, effect)
 join public.terpenes t on t.name = v.terpene
@@ -160,6 +163,7 @@ join public.effects e on e.name = v.effect
 on conflict do nothing;
 
 -- Which activities suit each effect
+delete from public.effect_activities;
 insert into public.effect_activities (effect_id, activity_id)
 select e.id, a.id from (values
   ('Relax', 'Stretch'),
@@ -226,7 +230,16 @@ select e.id, a.id from (values
   ('Sedative', 'Cloudgazing'),
   ('Sedative', 'Meditate'),
   ('Sedative', 'Read'),
-  ('Sedative', 'Chill')
+  ('Sedative', 'Chill'),
+  ('Uplifted', 'Have Fun'),
+  ('Uplifted', 'Chat'),
+  ('Uplifted', 'Music'),
+  ('Uplifted', 'Dance'),
+  ('Uplifted', 'Walk'),
+  ('Aroused', 'Have Fun'),
+  ('Aroused', 'Music'),
+  ('Aroused', 'Dance'),
+  ('Aroused', 'Chill')
 ) as v(effect, activity)
 join public.effects e on e.name = v.effect
 join public.activities a on a.name = v.activity
