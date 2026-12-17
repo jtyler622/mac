@@ -44,6 +44,7 @@ type Tag = {
 };
 type Entry = {
   id: number;
+  coa_url: string | null;
   logged_on: string;
   type: string | null;
   brand: string | null;
@@ -68,19 +69,18 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   const top = first(params.sort) === "top";
   const rankId = Number(first(params.rank));
 
-  let query = supabase
-    .from("strain_logs")
-    .select(
-      "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, strains (id, name), " +
-        "log_tags (id, kind, percent, terpenes (name, color), effects (name), activities (name)), joint_points (count)",
-    )
-    .eq("user_id", auth.claims.sub);
-  // Top rated: most hearts first, then the order picked in "Which do you like more?".
-  if (top) query = query.order("hearts", { ascending: false, nullsFirst: false }).order("rank_score", { ascending: false, nullsFirst: false });
-  const { data } = await query
-    .order("logged_on", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(200);
+  const COLUMNS =
+    "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, strains (id, name), " +
+    "log_tags (id, kind, percent, terpenes (name, color), effects (name), activities (name)), joint_points (count)";
+  const load = (columns: string) => {
+    let query = supabase.from("strain_logs").select(columns).eq("user_id", auth.claims.sub);
+    // Top rated: most hearts first, then the order picked in "Which do you like more?".
+    if (top) query = query.order("hearts", { ascending: false, nullsFirst: false }).order("rank_score", { ascending: false, nullsFirst: false });
+    return query.order("logged_on", { ascending: false }).order("id", { ascending: false }).limit(200);
+  };
+  // The lab report link needs supabase-m7-package-scan.sql; without it, load the journal anyway.
+  const withLab = await load("coa_url, " + COLUMNS);
+  const { data } = withLab.error ? await load(COLUMNS) : withLab;
   const entries = (data ?? []) as unknown as Entry[];
   const [{ data: favIds }, { data: favRows }, recent] = await Promise.all([
     supabase.rpc("my_favorite_strain_ids"),
@@ -147,6 +147,11 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
             actions={
               <>
                 {e.strains && <FavoriteStar strainId={e.strains.id} starred={favorites.has(e.strains.id)} />}
+                {e.coa_url && (
+                  <a href={e.coa_url} target="_blank" rel="noopener noreferrer nofollow" className="link-button" title="Lab report from the package">
+                    🔬 Lab report
+                  </a>
+                )}
                 <Link href={`/journal/${e.id}/edit`} className="link-button">Edit</Link>
               </>
             }

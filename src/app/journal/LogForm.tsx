@@ -9,6 +9,8 @@ import ChipBox, { type ChipOption } from "@/components/ChipBox";
 import { terpeneColor } from "@/lib/colors";
 import { deleteLog, saveLog, type LogInput } from "./actions";
 import { activityLabel } from "@/lib/activities";
+import PackageScan from "@/components/PackageScan";
+import type { ScanResult } from "@/lib/scan/coa";
 
 type Named = { id: number; name: string };
 type Terpene = Named & { color: string | null; smells: string[]; effectIds: number[] };
@@ -54,6 +56,9 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const editing = initial.entryId !== null;
+  // What the package scan found: kept so the lab report link and test date are saved with the entry.
+  const [scan, setScan] = useState<ScanResult | null>(null);
+  const [scanNote, setScanNote] = useState<string | null>(null);
 
   // New entries default to today in the visitor's own time zone.
   useEffect(() => {
@@ -140,6 +145,43 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     applyTerpenes(terpeneIds.filter((x) => x !== id));
   }
 
+  async function applyScan(r: ScanResult) {
+    setScan(r);
+    const found: string[] = [];
+    const byName = new Map(options.terpenes.map((t) => [t.name.toLowerCase(), t]));
+    const terps = r.terpenes.flatMap((x) => {
+      const t = byName.get(x.name.toLowerCase());
+      return t ? [{ id: t.id, percent: x.percent }] : [];
+    }).slice(0, 6);
+    if (terps.length) {
+      setAutoTerps([]);
+      setTerpBasis(null);
+      applyTerpenes(terps.map((t) => t.id));
+      setTerpPercents(Object.fromEntries(terps.map((t) => [t.id, t.percent == null ? "" : String(t.percent)])));
+      found.push(`${terps.length} terpene${terps.length === 1 ? "" : "s"}`);
+    }
+    if (r.brand && !brand) {
+      setBrand(r.brand);
+      found.push("brand");
+    }
+    if (r.strain && !strain) {
+      const clean = r.strain.replace(/\b(\d+(\.\d+)?\s*(g|mg|oz)|flower|pre-?rolls?|vape|cart(ridge)?|whole|ground|smalls|eighth|half|ounce|indica|sativa|hybrid)\b/gi, " ").replace(/[|()[\]-]+/g, " ").replace(/\s+/g, " ").trim();
+      const { data } = await createClient().rpc("search_strains", { query: clean, max_results: 8 });
+      const hit = ((data ?? []) as Strain[])
+        .filter((s) => clean.toLowerCase().includes(s.name.toLowerCase()))
+        .sort((a, b) => b.name.length - a.name.length)[0];
+      if (hit) {
+        setStrain(hit);
+        found.push("strain");
+      } else found.push(`strain name "${r.strain}" (pick it above)`);
+    }
+    const tested = r.testedOn ? ` Lab tested ${r.testedOn.slice(5, 7)}/${r.testedOn.slice(8, 10)}/${r.testedOn.slice(2, 4)}.` : "";
+    setScanNote(
+      (found.length ? `Filled in from the package: ${found.join(", ")}.` : "The package scan didn't find anything to fill in.") +
+        tested + (r.note ? ` ${r.note}` : ""),
+    );
+  }
+
   const terpOption = (t: Terpene): ChipOption => ({ key: String(t.id), label: t.name, color: terpeneColor(t.color) });
   const effectName = new Map(options.effects.map((e) => [e.id, e.name]));
 
@@ -170,6 +212,18 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
         effectIds,
         activityIds,
         smells,
+        scan: scan?.coaUrl
+          ? {
+              coaUrl: scan.coaUrl,
+              testedOn: scan.testedOn,
+              batch: scan.batch,
+              terpenes: terpeneIds.flatMap((id) => {
+                const t = options.terpenes.find((x) => x.id === id);
+                const hit = t && scan.terpenes.find((x) => x.name.toLowerCase() === t.name.toLowerCase());
+                return hit ? [{ terpeneId: id, percent: hit.percent }] : [];
+              }),
+            }
+          : null,
       });
       if (result?.error) setError(result.error);
     });
@@ -203,6 +257,13 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
 
   return (
     <form className="log-form" onSubmit={submit}>
+      <PackageScan onResult={applyScan} />
+      {scanNote && (
+        <p className="log-hint scan-note" role="status">
+          {scanNote}{" "}
+          {scan?.coaUrl && <a href={scan.coaUrl} target="_blank" rel="noopener noreferrer nofollow">See the lab report</a>}
+        </p>
+      )}
       <div className="strain-cloud log-cloud">
         <span className="sc-shape" aria-hidden="true" />
         <div className="sc-corners">

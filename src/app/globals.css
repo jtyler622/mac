@@ -777,3 +777,15 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .pp-swatch.pp-border { border: 5px double var(--orange); border-radius: 18px; }
 .pp-merch .button-primary, .pp-merch-soon { display: inline-block; margin-top: 8px; text-decoration: none; }
 .pp-merch-soon { opacity: 0.7; cursor: default; }
+
+/* ---------- Package scan (Log a strain) ---------- */
+.pkg-scan { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 auto 12px; max-width: 520px; }
+.pkg-scan-buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.pkg-scan-btn { font-weight: 600; padding: 8px 16px; }
+.pkg-scan-camera { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pkg-scan-camera video { width: 100%; max-height: 60vh; object-fit: cover; border-radius: 28px; background: #222; }
+.pkg-scan-frame {
+  position: absolute; top: 50%; left: 50%; width: 56%; aspect-ratio: 1; translate: -50% -70%;
+  border: 3px dashed rgba(255, 255, 255, 0.85); border-radius: 22px; pointer-events: none;
+}
+.scan-note { text-align: center; max-width: 620px; margin: 0 auto 10px; }

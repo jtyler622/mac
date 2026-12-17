@@ -20,6 +20,8 @@ export type LogInput = {
   effectIds: number[];
   activityIds: number[];
   smells: string[];
+  /** From a package scan: the lab report link, test date, batch and the terpenes it showed. */
+  scan?: { coaUrl: string; testedOn: string | null; batch: string | null; terpenes: { terpeneId: number; percent: number | null }[] } | null;
 };
 
 const ids = (v: unknown, max = 5) =>
@@ -72,6 +74,21 @@ export async function saveLog(input: LogInput): Promise<{ error?: string }> {
     console.error("save_strain_log failed", error);
     // Show the database's reason too, so a setup problem (e.g. a missing SQL step) is easy to spot.
     return { error: `We couldn't save that entry. Please try again. (${error.message})` };
+  }
+  const scan = input.scan;
+  if (scan && typeof scan.coaUrl === "string" && /^https?:\/\//i.test(scan.coaUrl) && scan.coaUrl.length <= 500) {
+    const { error: scanError } = await supabase.rpc("record_package_scan", {
+      log: Number(savedId),
+      coa: scan.coaUrl,
+      tested: typeof scan.testedOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(scan.testedOn) ? scan.testedOn : null,
+      lot: typeof scan.batch === "string" ? scan.batch.slice(0, 60) : null,
+      terps: (Array.isArray(scan.terpenes) ? scan.terpenes : [])
+        .filter((t) => Number.isInteger(t?.terpeneId))
+        .slice(0, 12)
+        .map((t) => ({ terpene_id: t.terpeneId, percent: typeof t.percent === "number" ? t.percent : null })),
+    });
+    // The entry itself is saved; a missing SQL step only loses the lab link, so don't block on it.
+    if (scanError) console.error("record_package_scan failed", scanError);
   }
   redirect(await afterSave(supabase, Number(savedId), auth.claims.sub, input.strainId, input.hearts));
 }

@@ -500,6 +500,24 @@ if (ppBlocked && ppShort === "short" && ppSoon === "unavailable" && ppBought ===
   console.log(`ok  Points Place: locked until bought, ${ppRoyal.price} points spent, teasers can't be bought (balance ${ppBefore.balance} -> ${ptsAfter.balance})`);
 else fail(`Points Place wrong: ${JSON.stringify({ ppBlocked, ppShort, ppSoon, ppBought, boughtAgain, ppBefore, ptsAfter })}`);
 
+// Package scan: the lab report link and lab terpenes are saved on your own entry only.
+const scanLog = await one(`select id from public.strain_logs where user_id = '${a}' limit 1`);
+const scanMyrcene = await one(`select id from public.terpenes where name = 'Myrcene'`);
+await as(b);
+const scanOthers = await db.query(`select public.record_package_scan(${scanLog}, 'https://lab.example/coa.pdf')`).then(() => false, () => true);
+await as(a);
+await db.exec(`select public.record_package_scan(${scanLog}, 'https://lab.example/coa.pdf', '2026-10-03', 'JH-2207',
+  '[{"terpene_id": ${scanMyrcene}, "percent": 0.612}]'::jsonb)`);
+await db.exec(`select public.record_package_scan(${scanLog}, 'https://lab.example/coa.pdf', '2026-10-03', 'JH-2207',
+  '[{"terpene_id": ${scanMyrcene}, "percent": 0.612}]'::jsonb)`);
+const scanBadLink = await db.query(`select public.record_package_scan(${scanLog}, 'javascript:alert(1)')`).then(() => false, () => true);
+await db.exec(`reset role;`);
+const scanRow = (await db.query(`select coa_url, lab_tested_on::text as tested, lab_batch from public.strain_logs where id = ${scanLog}`)).rows[0];
+const scanObs = (await db.query(`select count(*)::int as n, max(percent)::float as p from public.terpene_observations where log_id = ${scanLog} and source = 'scan'`)).rows[0];
+if (scanOthers && scanBadLink && scanRow.coa_url === "https://lab.example/coa.pdf" && scanRow.tested === "2026-10-03" && scanRow.lab_batch === "JH-2207" && scanObs.n === 1 && scanObs.p === 0.612)
+  console.log("ok  package scan: lab link, test date, batch and lab terpenes saved once, only by the owner");
+else fail(`package scan wrong: ${JSON.stringify({ scanOthers, scanBadLink, scanRow, scanObs })}`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");
