@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { cookies } from "next/headers";
+import { BIRTHDAY_COOKIE, parseBirthday } from "@/lib/age";
 import SignUpForm from "./SignUpForm";
 
 export const metadata: Metadata = { title: "Sign up | Let's Sesh" };
@@ -9,8 +12,16 @@ export default function SignUpPage() {
       <div className="gate-card wide">
         <p className="brand">Let&apos;s Sesh</p>
         <h1>Create your account</h1>
-        <SignUpForm />
+        <Suspense fallback={<p className="muted">Loading…</p>}>
+          <SignUpWithBirthday />
+        </Suspense>
       </div>
     </main>
   );
+}
+
+/** Fills in the birthday the visitor gave at the age check. */
+async function SignUpWithBirthday() {
+  const birthday = parseBirthday((await cookies()).get(BIRTHDAY_COOKIE)?.value);
+  return <SignUpForm rememberedBirthday={birthday} />;
 }

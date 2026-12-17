@@ -198,3 +198,17 @@ a { color: var(--mauve); }
   .avatars { grid-template-columns: repeat(4, 1fr); }
   .gate-card { padding: 28px 20px; }
 }
+
+.remembered {
+  margin: 0.25rem 0 0;
+}
+
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--mauve);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
