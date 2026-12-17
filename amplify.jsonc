@@ -1,0 +1,9 @@
+// AWS Amplify build settings. The app lives at the root of this repo.
+{
+  "name": "lets-sesh",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify",
+  },
+}
