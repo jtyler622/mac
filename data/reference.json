@@ -251,7 +251,7 @@
         "Sweet",
         "Floral"
       ],
-      "color": "yellow",
+      "color": "pink",
       "onboarding": false
     },
     {
@@ -261,7 +261,7 @@
         "Woody",
         "Peppermint"
       ],
-      "color": "red and white",
+      "color": "orange",
       "onboarding": false
     },
     {
@@ -271,7 +271,7 @@
         "Minty",
         "Sweet"
       ],
-      "color": "mint green",
+      "color": "blue",
       "onboarding": false
     },
     {
@@ -292,7 +292,7 @@
         "Lilac",
         "Citrus"
       ],
-      "color": "lilac purple",
+      "color": "lavender",
       "onboarding": false
     }
   ],

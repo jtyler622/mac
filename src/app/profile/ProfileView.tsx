@@ -90,8 +90,12 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
 
       <section className="favorites">
         <h2>Favorite Strains</h2>
+        <p className="small"><Link href="/journal">See your full Strain Journal</Link></p>
         {favs.length === 0 ? (
-          <p className="muted">Log strains you love with 5 hearts and they&apos;ll show up here.</p>
+          <p className="muted">
+            Log strains you love with 5 hearts and they&apos;ll show up here.{" "}
+            <Link href="/journal/new">Log a strain</Link>
+          </p>
         ) : (
           <div className="favorite-grid">
             {favs.map((f) => (

@@ -345,3 +345,15 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 @media (max-width: 600px) {
   .row-2 { grid-template-columns: 1fr; }
 }
+
+/* List To Try ---------------------------------------------------------------- */
+.try { display: grid; gap: 18px; }
+.try-intro { margin: -10px 0 18px; }
+.try-add { display: grid; gap: 12px; }
+.try-items { list-style: none; display: grid; gap: 12px; }
+.try-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 24px; }
+.try-actions { display: flex; gap: 14px; align-items: center; }
+.small-button { padding: 8px 16px; font-size: 0.9rem; text-decoration: none; }
+.center { text-align: center; }
+.title-actions { display: flex; gap: 10px; }
+.title-actions a { text-decoration: none; }

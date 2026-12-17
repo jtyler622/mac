@@ -16,7 +16,10 @@ export default function JournalPage() {
       <main className="page">
         <div className="page-title">
           <h1>Strain Journal</h1>
-          <Link href="/journal/new" className="button-primary">+ Log a strain</Link>
+          <div className="title-actions">
+            <Link href="/try" className="button-ghost">List To Try</Link>
+            <Link href="/journal/new" className="button-primary">+ Log a strain</Link>
+          </div>
         </div>
         <Suspense fallback={<p className="muted">Loading your journal…</p>}>
           <Journal />

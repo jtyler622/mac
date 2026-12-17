@@ -97,11 +97,11 @@ insert into public.terpenes (name, effect_words, smells, color, onboarding) valu
   ('Fenchol', 'Calm, Relaxing', array['Sweet', 'Herbal']::text[], 'light grey', false),
   ('Geraniol', 'Uplifting, Calming', array['Rose']::text[], 'rose', false),
   ('Guaiol', 'Soothing, Calming', array['Woody', 'Pine']::text[], 'grey', true),
-  ('Nerolidol', 'Soothing, Calming', array['Sweet', 'Floral']::text[], 'yellow', false),
-  ('Phellandrene', 'Stimulating, Uplifting, Anti-pain', array['Woody', 'Peppermint']::text[], 'red and white', false),
-  ('Pulegone', 'Energizing, Clarity', array['Minty', 'Sweet']::text[], 'mint green', false),
+  ('Nerolidol', 'Soothing, Calming', array['Sweet', 'Floral']::text[], 'pink', false),
+  ('Phellandrene', 'Stimulating, Uplifting, Anti-pain', array['Woody', 'Peppermint']::text[], 'orange', false),
+  ('Pulegone', 'Energizing, Clarity', array['Minty', 'Sweet']::text[], 'blue', false),
   ('Selinene', 'Calming, Sedative/Stoned', array['Sweet', 'Earthy', 'Spice']::text[], 'rust red', false),
-  ('Terpineol', 'Uplifting, Calming', array['Lilac', 'Citrus']::text[], 'lilac purple', false)
+  ('Terpineol', 'Uplifting, Calming', array['Lilac', 'Citrus']::text[], 'lavender', false)
 on conflict (name) do update set effect_words = excluded.effect_words, smells = excluded.smells, color = excluded.color, onboarding = excluded.onboarding;
 
 -- Which effects each terpene gives
