@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import StrainPicker, { type Strain } from "@/components/StrainPicker";
+import DispensaryPicker from "@/components/DispensaryPicker";
 import { terpeneColor } from "@/lib/colors";
 import { deleteLog, saveLog, type LogInput } from "./actions";
 import { activityLabel } from "@/lib/activities";
@@ -192,10 +193,18 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
             <span>Brand</span>
             <input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={80} placeholder="e.g. Cookies" />
           </label>
-          <label className="field">
+          <div className="field">
             <span>Dispensary</span>
-            <input value={dispensary} onChange={(e) => setDispensary(e.target.value)} maxLength={80} />
-          </label>
+            <DispensaryPicker
+              value={dispensary}
+              onChange={setDispensary}
+              state={state}
+              onPick={(shop) => {
+                setCity(shop.city);
+                setState(shop.state);
+              }}
+            />
+          </div>
           <label className="field">
             <span>City</span>
             <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} />

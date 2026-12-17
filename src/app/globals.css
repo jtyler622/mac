@@ -357,3 +357,14 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 .center { text-align: center; }
 .title-actions { display: flex; gap: 10px; }
 .title-actions a { text-decoration: none; }
+
+/* Dispensary auto-fill */
+.shop-picker { position: relative; }
+.shop-picker input { width: 100%; }
+.shop-picker .results {
+  position: absolute; z-index: 20; left: 0; right: 0; top: 100%;
+  background: #fff; box-shadow: 0 8px 24px rgba(81, 75, 43, 0.12);
+}
+.shop-picker .results button { display: grid; gap: 2px; text-align: left; }
+.shop-picker .results .muted { font-size: 0.8rem; }
+.shop-picker .hint { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }

@@ -49,7 +49,7 @@ if (terpinolene !== "Focused, Uplifted") {
 }
 
 const count = async (t) => (await db.query(`select count(*)::int as n from ${t}`)).rows[0].n;
-for (const t of ["terpenes", "effects", "activities", "avatars", "terpene_effects", "effect_activities", "strains"]) {
+for (const t of ["terpenes", "effects", "activities", "avatars", "terpene_effects", "effect_activities", "strains", "dispensaries"]) {
   console.log(`    ${t}: ${await count(`public.${t}`)}`);
 }
 
@@ -185,6 +185,22 @@ await db.exec(`reset role; select set_config('request.jwt.claim.sub', '${a}', fa
 const other = (await db.query(`select id from public.strain_logs where user_id = '${b}' limit 1`)).rows[0].id;
 await expectError(`select public.save_strain_log(${other}, ${blueDream}, null, null, null, null, null, null, 5::smallint, null, '{}', '{}', '{}')`, "editing someone else's entry");
 await expectError(`insert into public.strain_terpenes (strain_id, terpene_id) values (${blueDream}, 1)`, "writing strain terpenes directly");
+
+// Dispensaries: picking a licensed shop links to it; a new shop is added once and reused.
+const shopLog = (name, city) => db.query(
+  `select public.save_strain_log(null, ${blueDream}, null, null, null, '${name}', '${city}', 'NY', 4::smallint, null, '{}', '{}', '{}') as id`);
+const linked = async (id) => (await db.query(`select d.name, d.source_id from public.strain_logs l
+  join public.dispensaries d on d.id = l.dispensary_id where l.id = ${id}`)).rows[0];
+const buzzy = await linked((await shopLog("Buzzy NY", "Brooklyn")).rows[0].id);
+if (buzzy?.source_id?.startsWith("ny-ocm:")) console.log("ok  logging Buzzy NY links to the licensed shop");
+else fail(`logging Buzzy NY should link to the licensed shop, got ${JSON.stringify(buzzy)}`);
+const n1 = await linked((await shopLog("Corner Weed Spot", "Albany")).rows[0].id);
+const n2 = await linked((await shopLog("corner weed spot", "albany")).rows[0].id);
+const added2 = (await db.query(`select count(*)::int as n from public.dispensaries where lower(name) = 'corner weed spot'`)).rows[0].n;
+if (n1 && !n1.source_id && n2 && added2 === 1) console.log("ok  a shop people type in is added once and reused");
+else fail(`new shops should be added once, got ${added2}`);
+await expectError(`insert into public.dispensaries (name) values ('Fake Shop')`, "adding dispensaries directly");
+if ((await db.query(`select count(*)::int as n from public.dispensaries`)).rows[0].n < 700) fail("signed-in users should see the dispensary list");
 await db.exec(`reset role;`);
 
 await db.close();
