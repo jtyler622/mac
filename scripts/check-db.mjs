@@ -212,6 +212,53 @@ await expectError(`insert into public.dispensaries (name) values ('Fake Shop')`,
 if ((await db.query(`select count(*)::int as n from public.dispensaries`)).rows[0].n < 700) fail("signed-in users should see the dispensary list");
 await db.exec(`reset role;`);
 
+// Friends.
+const c = "00000000-0000-0000-0000-00000000000c";
+await db.exec(`reset role;`);
+await db.exec(signUp(c, "pal", "1992-02-02"));
+const as = (id) => db.exec(`reset role; select set_config('request.jwt.claim.sub', '${id}', false); set role authenticated;`);
+const one = async (sql) => Object.values((await db.query(sql)).rows[0])[0];
+const uname = async (id) => (await db.query(`select username from public.profiles where id = '${id}'`)).rows[0].username;
+const [aName, bName, cName] = [await uname(a), await uname(b), await uname(c)];
+await db.exec(`delete from public.friendships`);
+await as(a);
+const sent = await one(`select public.send_friend_request('${bName}')`);
+const again = await one(`select public.send_friend_request('${bName}')`);
+if (sent === "sent" && again === "already_sent") console.log("ok  friend requests send once");
+else fail(`friend request should send once, got ${sent}, ${again}`);
+await db.exec(`update public.friendships set status = 'accepted' where requester_id = '${a}'`);
+if ((await one(`select status::text from public.friendships where requester_id = '${a}'`)) !== "pending") fail("a request should stay pending until the other person accepts");
+await as(b);
+const incoming = (await db.query(`select relation from public.my_friends()`)).rows.map((r) => r.relation).join();
+const accepted = await one(`select public.send_friend_request('${aName.toUpperCase()}')`);
+if (incoming === "incoming" && accepted === "accepted") console.log("ok  asking someone who asked you accepts their request");
+else fail(`expected incoming then accepted, got ${incoming}, ${accepted}`);
+await db.exec(`select public.touch_presence()`);
+await db.query(`select public.save_strain_log(null, ${blueDream}, current_date, 'hybrid', null, null, null, null, 5::smallint, 'so good',
+  '{${myrcene}}', '{}', '{}')`);
+await as(a);
+const fr = (await db.query(`select username, relation, online from public.my_friends()`)).rows[0];
+if (fr?.relation === "friend" && fr.online === true) console.log("ok  friends list shows friends and who is online");
+else fail(`friends list wrong: ${JSON.stringify(fr)}`);
+const circle = (await db.query(`select username, strain_name, notes from public.my_circle()`)).rows;
+if (circle.some((r) => r.username === bName && r.notes === "so good")) console.log("ok  My Circle shows friends' recent logs");
+else fail(`My Circle should show friend's log, got ${JSON.stringify(circle)}`);
+await as(c);
+await db.exec(`select public.send_friend_request('${bName}')`);
+if ((await db.query(`select 1 from public.user_presence where user_id = '${b}'`)).rows.length) fail("non-friends should not see when you were online");
+else console.log("ok  only friends see online status");
+await as(b);
+await db.exec(`select public.send_friend_request('${cName}')`);
+await as(a);
+const sug = (await db.query(`select username, mutual_friend, reason from public.suggested_friends()`)).rows;
+const bDisplay = (await db.query(`select display_name from public.profiles where id = '${b}'`)).rows[0].display_name;
+if (sug[0]?.username === cName && sug[0].mutual_friend === bDisplay && !sug.some((r) => r.username === bName))
+  console.log("ok  suggested friends start with friends of friends, never current friends");
+else fail(`suggested friends wrong: ${JSON.stringify(sug)}`);
+if ((await one(`select public.friendship_with('${c}')`)) !== "none" || (await one(`select public.friendship_with('${b}')`)) !== "friend")
+  fail("friendship_with should report none / friend");
+await db.exec(`reset role;`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

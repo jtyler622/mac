@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import Hearts from "@/components/Hearts";
 import { terpeneColor } from "@/lib/colors";
@@ -34,10 +35,14 @@ export type ProfileViewProps = {
   activities: string[];
   terpenes: Terpene[];
   favorites: Favorite[];
+  /** false when showing someone else's profile. */
+  own?: boolean;
+  /** Shown in place of "Edit profile" on someone else's profile (e.g. Add friend). */
+  action?: ReactNode;
 };
 
 /** The profile layout: profile and Terpene Profile side by side, Favorite Strains below. */
-export default function ProfileView({ displayName, username, avatar, feelings, activities, terpenes: terps, favorites: favs }: ProfileViewProps) {
+export default function ProfileView({ displayName, username, avatar, feelings, activities, terpenes: terps, favorites: favs, own = true, action }: ProfileViewProps) {
   return (
     <div className="profile">
       <section className="profile-top">
@@ -58,13 +63,13 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
               <div className="tags">{activities.map((a) => <span key={a} className="tag">{activityLabel(a)}</span>)}</div>
             </div>
           )}
-          <Link href="/profile/edit" className="button-ghost">Edit profile</Link>
+          {own ? <Link href="/profile/edit" className="button-ghost">Edit profile</Link> : action}
         </div>
 
         <div className="card terpene-card">
           <h2>Terpene Profile</h2>
           {terps.length === 0 ? (
-            <p className="muted">Pick your terpenes to build your Terpene Profile.</p>
+            <p className="muted">{own ? "Pick your terpenes to build your Terpene Profile." : "No Terpene Profile yet."}</p>
           ) : (
             <ol className="terpene-list">
               {terps.map((t) => (
@@ -75,7 +80,7 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
                       {t.name}
                       {t.source === "learned" && (
                         <span className="learned" title={`On ${t.five_heart_logs} of your 5-heart logs`}>
-                          from your 5-heart logs
+                          {own ? "from your 5-heart logs" : "from 5-heart logs"}
                         </span>
                       )}
                     </p>
@@ -85,18 +90,22 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
               ))}
             </ol>
           )}
-          <p className="muted small">Terpenes on strains you rate 5 hearts more than once move to the top.</p>
+          {own && <p className="muted small">Terpenes on strains you rate 5 hearts more than once move to the top.</p>}
         </div>
       </section>
 
       <section className="favorites">
         <h2>Favorite Strains</h2>
-        <p className="small"><Link href="/journal">See your full Strain Journal</Link></p>
+        {own && <p className="small"><Link href="/journal">See your full Strain Journal</Link></p>}
         {favs.length === 0 ? (
-          <p className="muted">
-            Log strains you love with 5 hearts and they&apos;ll show up here.{" "}
-            <Link href="/journal/new">Log a strain</Link>
-          </p>
+          own ? (
+            <p className="muted">
+              Log strains you love with 5 hearts and they&apos;ll show up here.{" "}
+              <Link href="/journal/new">Log a strain</Link>
+            </p>
+          ) : (
+            <p className="muted">No favorite strains yet.</p>
+          )
         ) : (
           <div className="favorite-grid">
             {favs.map((f) => (
@@ -119,7 +128,7 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
                     </p>
                   </>
                 ) : (
-                  <p className="muted small">Picked at sign-up. Log it to add your notes and rating.</p>
+                  <p className="muted small">{own ? "Picked at sign-up. Log it to add your notes and rating." : "Picked at sign-up."}</p>
                 )}
               </article>
             ))}
