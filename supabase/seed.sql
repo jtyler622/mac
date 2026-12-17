@@ -263,10 +263,10 @@ on conflict do nothing;
 
 -- Strain names taken out of the list (kept if someone has logged them)
 delete from public.strains s
-where lower(s.name) in ('gg4 original', 'gorilla glue original', 'original glue', 'original gorilla glue', 'original haze', 'original sour diesel')
+where lower(s.name) in ('gg4 original', 'gorilla glue original', 'original glue', 'original gorilla glue', 'original haze', 'original sour diesel', 'auto haze', 'auto northern lights', 'auto skunk', 'auto sour diesel', 'auto white widow', 'cbd blue dream', 'cbd critical cure', 'cbd critical mass', 'cbd durban poison', 'cbd harlequin', 'cbd remedy', 'cbd white widow')
   and not exists (select 1 from public.strain_logs l where l.strain_id = s.id);
 
--- Strains (7413 names, no terpenes yet)
+-- Strains (7401 names, no terpenes yet)
 insert into public.strains (name) values
   ('24K Gold'),
   ('3 Kings'),
@@ -519,17 +519,12 @@ insert into public.strains (name) values
   ('Auto Duck'),
   ('Auto Girl Scout Cookies'),
   ('Auto Gorilla'),
-  ('Auto Haze'),
   ('Auto Jack'),
   ('Auto Lemon'),
-  ('Auto Northern Lights'),
   ('Auto OG Kush'),
   ('Auto Purple'),
-  ('Auto Skunk'),
-  ('Auto Sour Diesel'),
   ('Auto Sweet Seeds'),
   ('Auto Think Different'),
-  ('Auto White Widow'),
   ('Autoflower Headband'),
   ('Autumn'),
   ('Avalanche'),
@@ -1238,24 +1233,19 @@ insert into public.strains (name) values
   ('CB Dutch Treat'),
   ('CBD ACDC'),
   ('CBD Berry Blossom'),
-  ('CBD Blue Dream'),
   ('CBD Charlotte''s Angel'),
   ('CBD Charlotte''s Web'),
   ('CBD Cheese'),
   ('CBD Crack'),
   ('CBD Crew Critical Mass'),
-  ('CBD Critical Cure'),
   ('CBD Critical Mango'),
-  ('CBD Critical Mass'),
   ('CBD Diesel'),
   ('CBD Durban'),
-  ('CBD Durban Poison'),
   ('CBD Elixir'),
   ('CBD Fix'),
   ('CBD Gelato'),
   ('CBD GG4'),
   ('CBD God'),
-  ('CBD Harlequin'),
   ('CBD Hashplant'),
   ('CBD Jam'),
   ('CBD Kush'),
@@ -1267,10 +1257,7 @@ insert into public.strains (name) values
   ('CBD Pineapple Express'),
   ('CBD Plus'),
   ('CBD Power Flower'),
-  ('CBD Purple')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
-  ('CBD Remedy'),
+  ('CBD Purple'),
   ('CBD Shark'),
   ('CBD Skunk Haze'),
   ('CBD Sour Tangie'),
@@ -1278,10 +1265,11 @@ insert into public.strains (name) values
   ('CBD Sweet Dream'),
   ('CBD Tangie'),
   ('CBD Therapy'),
-  ('CBD White Widow'),
   ('Cellar Door'),
   ('Cereal Kush'),
-  ('Cereal Milk'),
+  ('Cereal Milk')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Cereal Milk #1'),
   ('Cereal Milk #5'),
   ('Cereal Milk Cake'),
@@ -2269,9 +2257,7 @@ insert into public.strains (name) values
   ('French Kiss'),
   ('French Macaron'),
   ('French Toast'),
-  ('Fresh Coast Kush')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Fresh Coast Kush'),
   ('Fresh Haze'),
   ('Fresh Prince'),
   ('Fresh Prince OG'),
@@ -2283,7 +2269,9 @@ insert into public.strains (name) values
   ('Frosted Cookies'),
   ('Frosted Donuts'),
   ('Frosted Gelato'),
-  ('Frosted Kush'),
+  ('Frosted Kush')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Frosted Mintz'),
   ('Frosted Runtz'),
   ('Frosty'),
@@ -3271,9 +3259,7 @@ insert into public.strains (name) values
   ('Jelly Donut'),
   ('Jelly Fuel'),
   ('Jelly Rancher'),
-  ('Jelly Roll')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Jelly Roll'),
   ('Jelly Runtz'),
   ('Jellyfish'),
   ('Jennifer Aniston'),
@@ -3285,7 +3271,9 @@ insert into public.strains (name) values
   ('Jet Fuel Gelato #1'),
   ('Jet Fuel Gelato #10'),
   ('Jet Fuel Gelato #15'),
-  ('Jet Fuel Gelato #33'),
+  ('Jet Fuel Gelato #33')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Jet Fuel Gelato #41'),
   ('Jet Fuel Gelato #5'),
   ('Jet Fuel Mintz'),
@@ -4273,9 +4261,7 @@ insert into public.strains (name) values
   ('Northern Berry'),
   ('Northern Cheese Haze'),
   ('Northern Light CBD Auto'),
-  ('Northern Lights')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Northern Lights'),
   ('Northern Lights #1'),
   ('Northern Lights #1 Auto'),
   ('Northern Lights #2'),
@@ -4287,7 +4273,9 @@ insert into public.strains (name) values
   ('Northern Lights CBD'),
   ('Northern Lights Kush'),
   ('Northern Lights x Afghan'),
-  ('Northern Lights x AK-47'),
+  ('Northern Lights x AK-47')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Northern Lights x Big Bud'),
   ('Northern Lights x Haze'),
   ('Northern Lights x Shiva'),
@@ -5275,9 +5263,7 @@ insert into public.strains (name) values
   ('Rainbow Cake'),
   ('Rainbow Candy'),
   ('Rainbow Chip'),
-  ('Rainbow Cookies')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Rainbow Cookies'),
   ('Rainbow Cream'),
   ('Rainbow Dream'),
   ('Rainbow Flame'),
@@ -5289,7 +5275,9 @@ insert into public.strains (name) values
   ('Rainbow Kush'),
   ('Rainbow Larry'),
   ('Rainbow MAC'),
-  ('Rainbow Mints'),
+  ('Rainbow Mints')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Rainbow OG'),
   ('Rainbow Pebbles'),
   ('Rainbow Pie'),
@@ -6277,9 +6265,7 @@ insert into public.strains (name) values
   ('Strawberry Stardawg'),
   ('Strawberry Sugar'),
   ('Strawberry Sugar Cake'),
-  ('Strawberry Sunset')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Strawberry Sunset'),
   ('Strawberry Superglue'),
   ('Strawberry Tea'),
   ('Strawberry Thai'),
@@ -6291,7 +6277,9 @@ insert into public.strains (name) values
   ('Strawberry Twist'),
   ('Strawberry Vanilla'),
   ('Strawberry Velvet'),
-  ('Strawberry Waffle'),
+  ('Strawberry Waffle')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Strawberry Walker'),
   ('Strawberry Watermelon'),
   ('Strawberry Wave'),
@@ -7279,9 +7267,7 @@ insert into public.strains (name) values
   ('Wedding Peach'),
   ('Wedding Pear'),
   ('Wedding Pie'),
-  ('Wedding Pineapple')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Wedding Pineapple'),
   ('Wedding Pink'),
   ('Wedding Pound Cake'),
   ('Wedding Power'),
@@ -7293,7 +7279,9 @@ insert into public.strains (name) values
   ('Wedding Sherbet'),
   ('Wedding Slushee'),
   ('Wedding Sorbet'),
-  ('Wedding Star'),
+  ('Wedding Star')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Wedding Stardawg'),
   ('Wedding Strawberry'),
   ('Wedding Sugar'),

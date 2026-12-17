@@ -249,17 +249,12 @@ Auto Cheese
 Auto Duck
 Auto Girl Scout Cookies
 Auto Gorilla
-Auto Haze
 Auto Jack
 Auto Lemon
-Auto Northern Lights
 Auto OG Kush
 Auto Purple
-Auto Skunk
-Auto Sour Diesel
 Auto Sweet Seeds
 Auto Think Different
-Auto White Widow
 Autoflower Headband
 Autumn
 Avalanche
@@ -968,24 +963,19 @@ Caviar Gold
 CB Dutch Treat
 CBD ACDC
 CBD Berry Blossom
-CBD Blue Dream
 CBD Charlotte's Angel
 CBD Charlotte's Web
 CBD Cheese
 CBD Crack
 CBD Crew Critical Mass
-CBD Critical Cure
 CBD Critical Mango
-CBD Critical Mass
 CBD Diesel
 CBD Durban
-CBD Durban Poison
 CBD Elixir
 CBD Fix
 CBD Gelato
 CBD GG4
 CBD God
-CBD Harlequin
 CBD Hashplant
 CBD Jam
 CBD Kush
@@ -998,7 +988,6 @@ CBD Pineapple Express
 CBD Plus
 CBD Power Flower
 CBD Purple
-CBD Remedy
 CBD Shark
 CBD Skunk Haze
 CBD Sour Tangie
@@ -1006,7 +995,6 @@ CBD Super Silver Haze
 CBD Sweet Dream
 CBD Tangie
 CBD Therapy
-CBD White Widow
 Cellar Door
 Cereal Kush
 Cereal Milk
