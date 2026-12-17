@@ -276,12 +276,6 @@ Bacio Runtz
 Bacio Sherbet
 Bacio Zkittlez
 Back Forty OG
-Backpack Boyz Blueberry Muffin
-Backpack Boyz Grandi Guava
-Backpack Boyz Pink Rozay
-Backpack Boyz Tropicanna
-Backpack Boyz Wedding Cake
-Backpack Boyz Zoap
 Bad Azz Kush
 Bad Boys OG
 Baked Apple
@@ -344,7 +338,6 @@ Bangarang
 Bangi Haze
 Banksy's Tits
 Barfuss
-Barney's Farm LSD
 Barney's LSD
 Batch 64
 Batman OG
@@ -707,6 +700,7 @@ Blueberry Hashplant
 Blueberry Headband
 Blueberry Kush
 Blueberry Moonshine
+Blueberry Muffin
 Blueberry Pie
 Blueberry Pomegranate
 Blueberry Pomegranate Haze
@@ -967,7 +961,6 @@ CBD Charlotte's Angel
 CBD Charlotte's Web
 CBD Cheese
 CBD Crack
-CBD Crew Critical Mass
 CBD Critical Mango
 CBD Diesel
 CBD Durban
@@ -1033,6 +1026,7 @@ Charlottes Cherries
 Charlottes Sauce
 Chase Walker
 Cheeky Monkey
+Cheese
 Cheese Berry
 Cheese Candy
 Cheese Dawg
@@ -1577,7 +1571,6 @@ Diesel Skunk
 Diesel Wreck
 Dime Bag Daddy OG
 Dimes
-Dinafem Moby Dick
 Dinamed CBD
 Dinamed CBD Auto
 Dinamed CBD Plus
@@ -1721,8 +1714,6 @@ Dutch Haze
 Dutch Ice
 Dutch Kush
 Dutch OG
-Dutch Passion Taiga
-Dutch Passion Think Different
 Dutch Peacemaker
 Dutch Rose
 Dutch Skunk
@@ -1827,7 +1818,6 @@ Evil OG
 Ewok
 Exo OG
 Exodus Cheese
-Exotic Genetix Animal Cookies
 Exotic Punch
 Exotic Runtz
 Expedition
@@ -2707,6 +2697,7 @@ Hippie Kush
 Hippie OG
 Hippie Slayer
 Holiday OG
+Holland's Hope
 Holy Grail
 Holy Grail Kush
 Holy Moly
@@ -3070,7 +3061,6 @@ Kauai Electra
 Kauai OG
 Kazakhstan
 KC 33
-KC Brains Holland's Hope
 Kentucky Bluegrass
 Kerosene Krash
 Key Lime Gelato
@@ -3397,12 +3387,6 @@ Lemonade Kush
 Lemonder
 Lemongrass
 Lemonhead
-Lemonnade
-Lemonnade Gelato
-Lemonnade Kush
-Lemonnade Runtz
-Lemonnade Sherbet
-Lemonnade Zkittlez
 Lemony
 Lemony Snickets
 Leopard
@@ -3466,6 +3450,7 @@ Love Bud
 Love Dough
 Love Letter
 Love Potion
+LSD
 Lucid Blue
 Lucky Charms
 Lucky Charms Auto
@@ -5306,11 +5291,6 @@ Sea Stars
 Seabiscuit
 Seattle Fire
 Seattle Freeze
-Seed Junky Gelato 41
-Seed Junky Ice Cream Cake
-Seed Junky Jealousy
-Seed Junky Kush Mints #11
-Seed Junky Wedding Cake
 Sensi Skunk
 Sensi Star
 Sentry
@@ -5786,13 +5766,6 @@ Spike OG
 Spin the Wheel
 Spirits
 Splash
-Spliff
-Spliff Amnesia
-Spliff Blue Berry
-Spliff Cheese
-Spliff O.G.K.
-Spliff Super Skunk
-Spliff White Widow
 Spooky OG
 Sports
 Spring Break
@@ -6175,7 +6148,6 @@ Super Platinum OG
 Super Pre-98
 Super Purple Haze
 Super Sativa
-Super Sativa Seed Club Strains
 Super Silver Cheese
 Super Silver Haze
 Super Silver Haze Auto
@@ -6324,6 +6296,7 @@ Tahoe Sunset
 Tahoe Thunder
 Tahoe Train
 Tahoe Widow
+Taiga
 Tange Ape
 Tangerine
 Tangerine Cookies
@@ -6482,6 +6455,7 @@ Thick
 Thin Mints
 Thin Mints Cookies
 Thin Mints GSC
+Think Different
 Three Bears OG
 Thunder Cookies
 Thunder Fire

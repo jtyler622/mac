@@ -270,10 +270,10 @@ on conflict do nothing;
 
 -- Strain names taken out of the list (kept if someone has logged them)
 delete from public.strains s
-where lower(s.name) in ('gg4 original', 'gorilla glue original', 'original glue', 'original gorilla glue', 'original haze', 'original sour diesel', 'auto haze', 'auto northern lights', 'auto skunk', 'auto sour diesel', 'auto white widow', 'cbd blue dream', 'cbd critical cure', 'cbd critical mass', 'cbd durban poison', 'cbd harlequin', 'cbd remedy', 'cbd white widow', 'alien genetics', 'cookies gelato', 'cross genetics harlequin', 'ethos genetics mandarin cookies', 'ethos genetics project 4516', 'female seeds c99', 'jungle boys banana punch', 'jungle boys dosidos', 'jungle boys fruity pebbles og', 'jungle boys gelato', 'jungle boys ice cream cake', 'jungle boys jealousy', 'jungle boys kush mints', 'jungle boys mac stomper', 'jungle boys mimosa', 'jungle boys papaya', 'jungle boys platinum', 'jungle boys purple punch', 'jungle boys slurricane', 'jungle boys strawberry fields', 'jungle boys strawberry gelato', 'jungle boys triangle mints', 'jungle boys wedding cake', 'jungle boys wifi og', 'jungle boys zkittlez', 'purple city genetics og', 'sea of seeds shark attack')
+where lower(s.name) in ('gg4 original', 'gorilla glue original', 'original glue', 'original gorilla glue', 'original haze', 'original sour diesel', 'auto haze', 'auto northern lights', 'auto skunk', 'auto sour diesel', 'auto white widow', 'cbd blue dream', 'cbd critical cure', 'cbd critical mass', 'cbd durban poison', 'cbd harlequin', 'cbd remedy', 'cbd white widow', 'cookies gelato', 'cross genetics harlequin', 'ethos genetics mandarin cookies', 'ethos genetics project 4516', 'female seeds c99', 'jungle boys banana punch', 'jungle boys dosidos', 'jungle boys fruity pebbles og', 'jungle boys gelato', 'jungle boys ice cream cake', 'jungle boys jealousy', 'jungle boys kush mints', 'jungle boys mac stomper', 'jungle boys mimosa', 'jungle boys papaya', 'jungle boys platinum', 'jungle boys purple punch', 'jungle boys slurricane', 'jungle boys strawberry fields', 'jungle boys strawberry gelato', 'jungle boys triangle mints', 'jungle boys wedding cake', 'jungle boys wifi og', 'jungle boys zkittlez', 'sea of seeds shark attack', 'backpack boyz blueberry muffin', 'backpack boyz grandi guava', 'backpack boyz pink rozay', 'backpack boyz tropicanna', 'backpack boyz wedding cake', 'backpack boyz zoap', 'barney''s farm lsd', 'cbd crew critical mass', 'dinafem moby dick', 'dutch passion taiga', 'dutch passion think different', 'exotic genetix animal cookies', 'kc brains holland''s hope', 'lemonnade gelato', 'lemonnade kush', 'lemonnade runtz', 'lemonnade sherbet', 'lemonnade zkittlez', 'seed junky ice cream cake', 'seed junky jealousy', 'seed junky kush mints #11', 'seed junky wedding cake', 'spliff amnesia', 'spliff blue berry', 'spliff cheese', 'spliff super skunk', 'spliff white widow', 'purple city genetics og', 'seed junky gelato 41', 'spliff o.g.k.', 'lemonnade', 'spliff', 'super sativa seed club strains', 'alien genetics')
   and not exists (select 1 from public.strain_logs l where l.strain_id = s.id);
 
--- Strains (7376 names, no terpenes yet)
+-- Strains (7350 names, no terpenes yet)
 insert into public.strains (name) values
   ('24K Gold'),
   ('3 Kings'),
@@ -553,12 +553,6 @@ insert into public.strains (name) values
   ('Bacio Sherbet'),
   ('Bacio Zkittlez'),
   ('Back Forty OG'),
-  ('Backpack Boyz Blueberry Muffin'),
-  ('Backpack Boyz Grandi Guava'),
-  ('Backpack Boyz Pink Rozay'),
-  ('Backpack Boyz Tropicanna'),
-  ('Backpack Boyz Wedding Cake'),
-  ('Backpack Boyz Zoap'),
   ('Bad Azz Kush'),
   ('Bad Boys OG'),
   ('Baked Apple'),
@@ -621,7 +615,6 @@ insert into public.strains (name) values
   ('Bangi Haze'),
   ('Banksy''s Tits'),
   ('Barfuss'),
-  ('Barney''s Farm LSD'),
   ('Barney''s LSD'),
   ('Batch 64'),
   ('Batman OG'),
@@ -984,6 +977,7 @@ insert into public.strains (name) values
   ('Blueberry Headband'),
   ('Blueberry Kush'),
   ('Blueberry Moonshine'),
+  ('Blueberry Muffin'),
   ('Blueberry Pie'),
   ('Blueberry Pomegranate'),
   ('Blueberry Pomegranate Haze'),
@@ -1244,7 +1238,6 @@ insert into public.strains (name) values
   ('CBD Charlotte''s Web'),
   ('CBD Cheese'),
   ('CBD Crack'),
-  ('CBD Crew Critical Mass'),
   ('CBD Critical Mango'),
   ('CBD Diesel'),
   ('CBD Durban'),
@@ -1274,16 +1267,16 @@ insert into public.strains (name) values
   ('CBD Therapy'),
   ('Cellar Door'),
   ('Cereal Kush'),
-  ('Cereal Milk')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Cereal Milk'),
   ('Cereal Milk #1'),
   ('Cereal Milk #5'),
   ('Cereal Milk Cake'),
   ('Cereal Milk Cookies'),
   ('Cereal Milk Gelato'),
   ('Cereal Milk Mintz'),
-  ('Cereal Milk Punch'),
+  ('Cereal Milk Punch')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Cereal Milk Runtz'),
   ('Cereal Milk Sherbet'),
   ('Cereal Milk Zkittlez'),
@@ -1312,6 +1305,7 @@ insert into public.strains (name) values
   ('Charlottes Sauce'),
   ('Chase Walker'),
   ('Cheeky Monkey'),
+  ('Cheese'),
   ('Cheese Berry'),
   ('Cheese Candy'),
   ('Cheese Dawg'),
@@ -1856,7 +1850,6 @@ insert into public.strains (name) values
   ('Diesel Wreck'),
   ('Dime Bag Daddy OG'),
   ('Dimes'),
-  ('Dinafem Moby Dick'),
   ('Dinamed CBD'),
   ('Dinamed CBD Auto'),
   ('Dinamed CBD Plus'),
@@ -2000,8 +1993,6 @@ insert into public.strains (name) values
   ('Dutch Ice'),
   ('Dutch Kush'),
   ('Dutch OG'),
-  ('Dutch Passion Taiga'),
-  ('Dutch Passion Think Different'),
   ('Dutch Peacemaker'),
   ('Dutch Rose'),
   ('Dutch Skunk'),
@@ -2106,7 +2097,6 @@ insert into public.strains (name) values
   ('Ewok'),
   ('Exo OG'),
   ('Exodus Cheese'),
-  ('Exotic Genetix Animal Cookies'),
   ('Exotic Punch'),
   ('Exotic Runtz'),
   ('Expedition'),
@@ -2276,9 +2266,7 @@ insert into public.strains (name) values
   ('Frosted Runtz'),
   ('Frosty'),
   ('Frosty Gelato'),
-  ('Frosty Melon')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Frosty Melon'),
   ('Frosty OG'),
   ('Frozen Berries'),
   ('Frozen Bomb'),
@@ -2288,7 +2276,9 @@ insert into public.strains (name) values
   ('Frozen Margarita'),
   ('Frozen Mint'),
   ('Frozen OG'),
-  ('Frozen Watermelon'),
+  ('Frozen Watermelon')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Fruit Cocktail'),
   ('Fruit Fusion'),
   ('Fruit Garden'),
@@ -2988,6 +2978,7 @@ insert into public.strains (name) values
   ('Hippie OG'),
   ('Hippie Slayer'),
   ('Holiday OG'),
+  ('Holland''s Hope'),
   ('Holy Grail'),
   ('Holy Grail Kush'),
   ('Holy Moly'),
@@ -3278,9 +3269,7 @@ insert into public.strains (name) values
   ('Jet Fuel Gelato #5'),
   ('Jet Fuel Mintz'),
   ('Jet Fuel OG'),
-  ('Jet Fuel Punch')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Jet Fuel Punch'),
   ('Jet Fuel Runtz'),
   ('Jet Fuel Sherbet'),
   ('Jet Fuel x Gelato'),
@@ -3289,7 +3278,9 @@ insert into public.strains (name) values
   ('Jewel'),
   ('Jewel Box'),
   ('Jewels'),
-  ('JFK'),
+  ('JFK')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('JFK OG'),
   ('JillyBean'),
   ('Jillybean Auto'),
@@ -3353,7 +3344,6 @@ insert into public.strains (name) values
   ('Kauai OG'),
   ('Kazakhstan'),
   ('KC 33'),
-  ('KC Brains Holland''s Hope'),
   ('Kentucky Bluegrass'),
   ('Kerosene Krash'),
   ('Key Lime Gelato'),
@@ -3680,12 +3670,6 @@ insert into public.strains (name) values
   ('Lemonder'),
   ('Lemongrass'),
   ('Lemonhead'),
-  ('Lemonnade'),
-  ('Lemonnade Gelato'),
-  ('Lemonnade Kush'),
-  ('Lemonnade Runtz'),
-  ('Lemonnade Sherbet'),
-  ('Lemonnade Zkittlez'),
   ('Lemony'),
   ('Lemony Snickets'),
   ('Leopard'),
@@ -3749,6 +3733,7 @@ insert into public.strains (name) values
   ('Love Dough'),
   ('Love Letter'),
   ('Love Potion'),
+  ('LSD'),
   ('Lucid Blue'),
   ('Lucky Charms'),
   ('Lucky Charms Auto'),
@@ -4280,9 +4265,7 @@ insert into public.strains (name) values
   ('NYC Diesel'),
   ('O Town'),
   ('O.G. Kush #18'),
-  ('Oak Town Funk')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Oak Town Funk'),
   ('Oasis'),
   ('Obsession'),
   ('OCD'),
@@ -4297,7 +4280,9 @@ insert into public.strains (name) values
   ('OG #18'),
   ('OG 18'),
   ('OG Banana'),
-  ('OG Berry'),
+  ('OG Berry')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('OG Blue'),
   ('OG Blueberry'),
   ('OG Bubba'),
@@ -5282,9 +5267,7 @@ insert into public.strains (name) values
   ('Rainbow Widow'),
   ('Rainbow Zkittlez'),
   ('Rainmaker'),
-  ('Rambutan')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Rambutan'),
   ('Raspberrry Lime Sherbet'),
   ('Raspberry'),
   ('Raspberry Bliss'),
@@ -5299,7 +5282,9 @@ insert into public.strains (name) values
   ('Raspberry Fire'),
   ('Raspberry Fuel'),
   ('Raspberry Gelato'),
-  ('Raspberry Glue'),
+  ('Raspberry Glue')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Raspberry Guava'),
   ('Raspberry Haze'),
   ('Raspberry Ice'),
@@ -5593,11 +5578,6 @@ insert into public.strains (name) values
   ('Seabiscuit'),
   ('Seattle Fire'),
   ('Seattle Freeze'),
-  ('Seed Junky Gelato 41'),
-  ('Seed Junky Ice Cream Cake'),
-  ('Seed Junky Jealousy'),
-  ('Seed Junky Kush Mints #11'),
-  ('Seed Junky Wedding Cake'),
   ('Sensi Skunk'),
   ('Sensi Star'),
   ('Sentry'),
@@ -6073,13 +6053,6 @@ insert into public.strains (name) values
   ('Spin the Wheel'),
   ('Spirits'),
   ('Splash'),
-  ('Spliff'),
-  ('Spliff Amnesia'),
-  ('Spliff Blue Berry'),
-  ('Spliff Cheese'),
-  ('Spliff O.G.K.'),
-  ('Spliff Super Skunk'),
-  ('Spliff White Widow'),
   ('Spooky OG'),
   ('Sports'),
   ('Spring Break'),
@@ -6284,9 +6257,7 @@ insert into public.strains (name) values
   ('Sugar Bomb'),
   ('Sugar Breath'),
   ('Sugar Cake'),
-  ('Sugar Candy')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('Sugar Candy'),
   ('Sugar Candy OG'),
   ('Sugar Cane'),
   ('Sugar Cookie'),
@@ -6313,7 +6284,9 @@ insert into public.strains (name) values
   ('Sugar Peach'),
   ('Sugar Plum'),
   ('Sugar Plum Fairy'),
-  ('Sugar Pound Cake'),
+  ('Sugar Pound Cake')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('Sugar Punch'),
   ('Sugar Rain'),
   ('Sugar Runtz'),
@@ -6464,7 +6437,6 @@ insert into public.strains (name) values
   ('Super Pre-98'),
   ('Super Purple Haze'),
   ('Super Sativa'),
-  ('Super Sativa Seed Club Strains'),
   ('Super Silver Cheese'),
   ('Super Silver Haze'),
   ('Super Silver Haze Auto'),
@@ -6613,6 +6585,7 @@ insert into public.strains (name) values
   ('Tahoe Thunder'),
   ('Tahoe Train'),
   ('Tahoe Widow'),
+  ('Taiga'),
   ('Tange Ape'),
   ('Tangerine'),
   ('Tangerine Cookies'),
@@ -6771,6 +6744,7 @@ insert into public.strains (name) values
   ('Thin Mints'),
   ('Thin Mints Cookies'),
   ('Thin Mints GSC'),
+  ('Think Different'),
   ('Three Bears OG'),
   ('Thunder Cookies'),
   ('Thunder Fire'),
@@ -7286,9 +7260,7 @@ insert into public.strains (name) values
   ('White Buffalo'),
   ('White Cake'),
   ('White Candy'),
-  ('White Castle')
-on conflict (lower(name)) do nothing;
-insert into public.strains (name) values
+  ('White Castle'),
   ('White Cheese'),
   ('White Chem'),
   ('White Cherry'),
@@ -7314,7 +7286,9 @@ insert into public.strains (name) values
   ('White Glue'),
   ('White Gold Auto'),
   ('White Grape'),
-  ('White Guava'),
+  ('White Guava')
+on conflict (lower(name)) do nothing;
+insert into public.strains (name) values
   ('White Gummy Bear'),
   ('White Haze'),
   ('White Ice Auto'),
@@ -8408,3 +8382,76 @@ on conflict (source_id) do update set name = excluded.name, address = excluded.a
   state = excluded.state, zip = excluded.zip, lat = excluded.lat, lng = excluded.lng;
 
 commit;
+
+
+-- Brand names taken off strain names (52)
+create temp table brand_split (old_id bigint, new_id bigint, brand text);
+insert into brand_split
+select o.id, n.id, v.brand from (values
+  ('Cookies Gelato', 'Cookies', 'Gelato'),
+  ('Cross Genetics Harlequin', 'Cross Genetics', 'Harlequin'),
+  ('Ethos Genetics Mandarin Cookies', 'Ethos Genetics', 'Mandarin Cookies'),
+  ('Ethos Genetics Project 4516', 'Ethos Genetics', 'Project 4516'),
+  ('Female Seeds C99', 'Female Seeds', 'C99'),
+  ('Jungle Boys Banana Punch', 'Jungle Boys', 'Banana Punch'),
+  ('Jungle Boys Dosidos', 'Jungle Boys', 'Dosidos'),
+  ('Jungle Boys Fruity Pebbles OG', 'Jungle Boys', 'Fruity Pebbles OG'),
+  ('Jungle Boys Gelato', 'Jungle Boys', 'Gelato'),
+  ('Jungle Boys Ice Cream Cake', 'Jungle Boys', 'Ice Cream Cake'),
+  ('Jungle Boys Jealousy', 'Jungle Boys', 'Jealousy'),
+  ('Jungle Boys Kush Mints', 'Jungle Boys', 'Kush Mints'),
+  ('Jungle Boys Mac Stomper', 'Jungle Boys', 'Mac Stomper'),
+  ('Jungle Boys Mimosa', 'Jungle Boys', 'Mimosa'),
+  ('Jungle Boys Papaya', 'Jungle Boys', 'Papaya'),
+  ('Jungle Boys Platinum', 'Jungle Boys', 'Platinum'),
+  ('Jungle Boys Purple Punch', 'Jungle Boys', 'Purple Punch'),
+  ('Jungle Boys Slurricane', 'Jungle Boys', 'Slurricane'),
+  ('Jungle Boys Strawberry Fields', 'Jungle Boys', 'Strawberry Fields'),
+  ('Jungle Boys Strawberry Gelato', 'Jungle Boys', 'Strawberry Gelato'),
+  ('Jungle Boys Triangle Mints', 'Jungle Boys', 'Triangle Mints'),
+  ('Jungle Boys Wedding Cake', 'Jungle Boys', 'Wedding Cake'),
+  ('Jungle Boys Wifi OG', 'Jungle Boys', 'Wifi OG'),
+  ('Jungle Boys Zkittlez', 'Jungle Boys', 'Zkittlez'),
+  ('Sea of Seeds Shark Attack', 'Sea of Seeds', 'Shark Attack'),
+  ('Backpack Boyz Blueberry Muffin', 'Backpack Boyz', 'Blueberry Muffin'),
+  ('Backpack Boyz Grandi Guava', 'Backpack Boyz', 'Grandi Guava'),
+  ('Backpack Boyz Pink Rozay', 'Backpack Boyz', 'Pink Rozay'),
+  ('Backpack Boyz Tropicanna', 'Backpack Boyz', 'Tropicanna'),
+  ('Backpack Boyz Wedding Cake', 'Backpack Boyz', 'Wedding Cake'),
+  ('Backpack Boyz Zoap', 'Backpack Boyz', 'Zoap'),
+  ('Barney''s Farm LSD', 'Barney''s Farm', 'LSD'),
+  ('CBD Crew Critical Mass', 'CBD Crew', 'Critical Mass'),
+  ('Dinafem Moby Dick', 'Dinafem', 'Moby Dick'),
+  ('Dutch Passion Taiga', 'Dutch Passion', 'Taiga'),
+  ('Dutch Passion Think Different', 'Dutch Passion', 'Think Different'),
+  ('Exotic Genetix Animal Cookies', 'Exotic Genetix', 'Animal Cookies'),
+  ('KC Brains Holland''s Hope', 'KC Brains', 'Holland''s Hope'),
+  ('Lemonnade Gelato', 'Lemonnade', 'Gelato'),
+  ('Lemonnade Kush', 'Lemonnade', 'Kush'),
+  ('Lemonnade Runtz', 'Lemonnade', 'Runtz'),
+  ('Lemonnade Sherbet', 'Lemonnade', 'Sherbet'),
+  ('Lemonnade Zkittlez', 'Lemonnade', 'Zkittlez'),
+  ('Seed Junky Ice Cream Cake', 'Seed Junky', 'Ice Cream Cake'),
+  ('Seed Junky Jealousy', 'Seed Junky', 'Jealousy'),
+  ('Seed Junky Kush Mints #11', 'Seed Junky', 'Kush Mints #11'),
+  ('Seed Junky Wedding Cake', 'Seed Junky', 'Wedding Cake'),
+  ('Spliff Amnesia', 'Spliff', 'Amnesia'),
+  ('Spliff Blue Berry', 'Spliff', 'Blueberry'),
+  ('Spliff Cheese', 'Spliff', 'Cheese'),
+  ('Spliff Super Skunk', 'Spliff', 'Super Skunk'),
+  ('Spliff White Widow', 'Spliff', 'White Widow')
+) as v(full_name, brand, base)
+join public.strains o on lower(o.name) = lower(v.full_name)
+join public.strains n on lower(n.name) = lower(v.base);
+update public.strain_logs l set strain_id = b.new_id, brand = coalesce(nullif(btrim(l.brand), ''), b.brand)
+  from brand_split b where l.strain_id = b.old_id;
+update public.terpene_observations o set strain_id = b.new_id, brand = coalesce(nullif(btrim(o.brand), ''), b.brand)
+  from brand_split b where o.strain_id = b.old_id;
+delete from public.try_list t using brand_split b
+  where t.strain_id = b.old_id and exists (select 1 from public.try_list x where x.user_id = t.user_id and x.strain_id = b.new_id);
+update public.try_list t set strain_id = b.new_id from brand_split b where t.strain_id = b.old_id;
+delete from public.profile_picks p using brand_split b
+  where p.strain_id = b.old_id and exists (select 1 from public.profile_picks x where x.user_id = p.user_id and x.kind = p.kind and x.strain_id = b.new_id);
+update public.profile_picks p set strain_id = b.new_id from brand_split b where p.strain_id = b.old_id;
+delete from public.strains s using brand_split b where s.id = b.old_id;
+drop table brand_split;

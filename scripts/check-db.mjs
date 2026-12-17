@@ -372,6 +372,17 @@ await as(a);
 await expectError(`select public.save_strain_log(null, ${blueDream}, null, null, null, null, null, null, 4::smallint, null, '{${sixTerps.join(",")}}', '{}', '{}')`, "7 terpenes");
 await db.exec(`reset role;`);
 
+// Brand names come off strain names: an entry on "Jungle Boys Gelato" moves to Gelato, brand Jungle Boys.
+await db.exec(`insert into public.strains (name) values ('Jungle Boys Gelato')`);
+await as(a);
+const jbLog = await one(`select public.save_strain_log(null, (select id from public.strains where name = 'Jungle Boys Gelato'), null, null, null, null, null, null, 4::smallint, null, '{1}', '{}', '{}')`);
+await db.exec(`reset role;`);
+await db.exec(readFileSync(path.join(root, "supabase/seed.sql"), "utf8"));
+const moved = (await db.query(`select s.name, l.brand from public.strain_logs l join public.strains s on s.id = l.strain_id where l.id = ${jbLog}`)).rows[0];
+const gone = await one(`select count(*)::int from public.strains where name = 'Jungle Boys Gelato'`);
+if (moved?.name === "Gelato" && moved.brand === "Jungle Boys" && gone === 0) console.log("ok  brand names come off strain names (entries move to the plain strain)");
+else fail(`brand split wrong: ${JSON.stringify({ moved, gone })}`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

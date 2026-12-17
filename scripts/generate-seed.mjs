@@ -150,6 +150,35 @@ for (let i = 0; i < shops.length; i += 500) {
 }
 
 out.push("\ncommit;\n");
+// Strain names that had a brand in front ("Jungle Boys Wedding Cake"): move any entries, To Try
+// items and favorites to the plain strain, put the brand on the entry, then remove the old name.
+const splits = readFileSync(path.join(root, "data/strains-brand-split.tsv"), "utf8")
+  .trim()
+  .split("\n")
+  .slice(1)
+  .map((l) => l.split("\t"));
+for (const [, , base] of splits) {
+  if (!strains.some((s) => s.toLowerCase() === base.toLowerCase())) throw new Error(`"${base}" (from strains-brand-split.tsv) isn't in strains.txt`);
+}
+out.push(`\n-- Brand names taken off strain names (${splits.length})`);
+out.push(`create temp table brand_split (old_id bigint, new_id bigint, brand text);
+insert into brand_split
+select o.id, n.id, v.brand from (values\n${splits.map(([full, brand, base]) => `  (${q(full)}, ${q(brand)}, ${q(base)})`).join(",\n")}\n) as v(full_name, brand, base)
+join public.strains o on lower(o.name) = lower(v.full_name)
+join public.strains n on lower(n.name) = lower(v.base);
+update public.strain_logs l set strain_id = b.new_id, brand = coalesce(nullif(btrim(l.brand), ''), b.brand)
+  from brand_split b where l.strain_id = b.old_id;
+update public.terpene_observations o set strain_id = b.new_id, brand = coalesce(nullif(btrim(o.brand), ''), b.brand)
+  from brand_split b where o.strain_id = b.old_id;
+delete from public.try_list t using brand_split b
+  where t.strain_id = b.old_id and exists (select 1 from public.try_list x where x.user_id = t.user_id and x.strain_id = b.new_id);
+update public.try_list t set strain_id = b.new_id from brand_split b where t.strain_id = b.old_id;
+delete from public.profile_picks p using brand_split b
+  where p.strain_id = b.old_id and exists (select 1 from public.profile_picks x where x.user_id = p.user_id and x.kind = p.kind and x.strain_id = b.new_id);
+update public.profile_picks p set strain_id = b.new_id from brand_split b where p.strain_id = b.old_id;
+delete from public.strains s using brand_split b where s.id = b.old_id;
+drop table brand_split;`);
+
 writeFileSync(path.join(root, "supabase/seed.sql"), out.join("\n"));
 console.log(
   `Wrote supabase/seed.sql: ${ref.effects.length} effects, ${activities.length} activities, ` +
