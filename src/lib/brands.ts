@@ -1,11 +1,13 @@
 // Brand names people may type in front of a strain ("Jungle Boys Wedding Cake").
 // The strain picker moves them into the Brand box so the strain name stays clean.
 export const BRANDS = [
-  "Jungle Boys", "Cookies", "Curaleaf", "Cannabist", "Verilife", "Rise", "Sunnyside", "Fluent", "Be.",
-  "Vireo", "Select", "Stiiizy", "Raw Garden", "Connected", "Alien Labs", "Packwoods", "Doja", "Dogwalkers",
+  "Jungle Boys", "Cookies", "Curaleaf", "Cannabist", "Verilife", "Sunnyside", "Fluent",
+  "Vireo", "Stiiizy", "Raw Garden", "Connected", "Alien Labs", "Packwoods", "Doja", "Dogwalkers",
   "Florist Farms", "Fernway", "MFNY", "Silly Nice", "Kiva", "Camino", "Wyld", "Jeeter", "Lobo", "Grassroots",
   "Cresco", "Rythm", "Verano", "Ayrloom", "Hudson Cannabis", "Ethos Genetics", "Cross Genetics",
-  "Purple City Genetics", "Sea of Seeds", "Female Seeds", "Tyson 2.0", "Good Green", "Matter", "Old Pal",
+  "Purple City Genetics", "Sea of Seeds", "Female Seeds", "Tyson 2.0", "Good Green", "Old Pal",
+  "Backpack Boyz", "Seed Junky", "Lemonnade", "Dinafem", "Dutch Passion", "Barney's Farm", "CBD Crew",
+  "Exotic Genetix", "KC Brains", "Spliff Seeds",
 ];
 
 /** "jungle boys wedding cake" -> { brand: "Jungle Boys", rest: "wedding cake" }; null if no brand in front. */

@@ -18,8 +18,7 @@ CBD Durban Poison
 CBD Harlequin
 CBD Remedy
 CBD White Widow
-# Brand names in front of a strain (the brand goes in the Brand box instead)
-Alien Genetics
+# Brand names in front of a strain (the brand goes in the Brand box instead; see strains-brand-split.tsv)
 Cookies Gelato
 Cross Genetics Harlequin
 Ethos Genetics Mandarin Cookies
@@ -44,5 +43,38 @@ Jungle Boys Triangle Mints
 Jungle Boys Wedding Cake
 Jungle Boys Wifi OG
 Jungle Boys Zkittlez
-Purple City Genetics OG
 Sea of Seeds Shark Attack
+Backpack Boyz Blueberry Muffin
+Backpack Boyz Grandi Guava
+Backpack Boyz Pink Rozay
+Backpack Boyz Tropicanna
+Backpack Boyz Wedding Cake
+Backpack Boyz Zoap
+Barney's Farm LSD
+CBD Crew Critical Mass
+Dinafem Moby Dick
+Dutch Passion Taiga
+Dutch Passion Think Different
+Exotic Genetix Animal Cookies
+KC Brains Holland's Hope
+Lemonnade Gelato
+Lemonnade Kush
+Lemonnade Runtz
+Lemonnade Sherbet
+Lemonnade Zkittlez
+Seed Junky Ice Cream Cake
+Seed Junky Jealousy
+Seed Junky Kush Mints #11
+Seed Junky Wedding Cake
+Spliff Amnesia
+Spliff Blue Berry
+Spliff Cheese
+Spliff Super Skunk
+Spliff White Widow
+Purple City Genetics OG
+Seed Junky Gelato 41
+Spliff O.G.K.
+Lemonnade
+Spliff
+Super Sativa Seed Club Strains
+Alien Genetics

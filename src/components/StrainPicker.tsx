@@ -96,7 +96,6 @@ export default function StrainPicker({
             <li key={s.id}>
               <button type="button" onClick={() => choose(s)}>
                 {s.name}
-                {split && !isWholeName(s) && <span className="muted"> · brand: {split.brand}</span>}
               </button>
             </li>
           ))}
