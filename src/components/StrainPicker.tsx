@@ -37,13 +37,11 @@ export default function StrainPicker({
   useEffect(() => {
     if (strainText.length < 2) return;
     const timer = setTimeout(async () => {
-      const search = (text: string) =>
-        createClient()
-          .from("strains")
-          .select("id, name")
-          .ilike("name", `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
-          .order("name")
-          .limit(8);
+      // Best matches first: exact name, then names starting with it, then the best-known strains.
+      const search = async (text: string) => {
+        const { data } = await createClient().rpc("search_strains", { query: text, max_results: 8 });
+        return { data: (data ?? []) as Strain[] };
+      };
       const [whole, rest] = await Promise.all([split ? search(full) : null, search(strainText)]);
       const seen = new Set<number>();
       setResults([...(whole?.data ?? []), ...(rest.data ?? [])].filter((s) => !seen.has(s.id) && seen.add(s.id)).slice(0, 8));

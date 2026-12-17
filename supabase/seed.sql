@@ -8384,6 +8384,63 @@ on conflict (source_id) do update set name = excluded.name, address = excluded.a
 commit;
 
 
+-- Strain search ranking (52 well-known strains)
+update public.strains set popularity = 0 where popularity <> 0;
+update public.strains s set popularity = v.p from (values
+  ('afghan kush', 30),
+  ('ak-47', 30),
+  ('apple fritter', 30),
+  ('banana kush', 30),
+  ('biscotti', 30),
+  ('black cherry gelato', 30),
+  ('blue dream', 30),
+  ('blueberry', 30),
+  ('bubba kush', 30),
+  ('cereal milk', 30),
+  ('chemdawg', 30),
+  ('cherry pie', 30),
+  ('durban poison', 30),
+  ('gary payton', 30),
+  ('gelato', 30),
+  ('girl scout cookies', 30),
+  ('gmo', 30),
+  ('gorilla glue', 30),
+  ('gorilla glue #4', 30),
+  ('green crack', 30),
+  ('gsc', 30),
+  ('headband', 30),
+  ('hindu kush', 30),
+  ('ice cream cake', 30),
+  ('jack herer', 30),
+  ('jealousy', 30),
+  ('kush mints', 30),
+  ('lemon cherry gelato', 30),
+  ('mac', 30),
+  ('mac 1', 30),
+  ('maui wowie', 30),
+  ('mimosa', 30),
+  ('northern lights', 30),
+  ('og kush', 30),
+  ('pineapple express', 30),
+  ('pink runtz', 30),
+  ('purple haze', 30),
+  ('purple punch', 30),
+  ('runtz', 30),
+  ('skunk', 30),
+  ('sour diesel', 30),
+  ('strawberry cough', 30),
+  ('sunset sherbet', 30),
+  ('super lemon haze', 30),
+  ('tangie', 30),
+  ('tropicana cookies', 30),
+  ('wedding cake', 30),
+  ('white runtz', 30),
+  ('white widow', 30),
+  ('zkittlez', 30),
+  ('zoap', 30),
+  ('zweet inzanity', 1)
+) as v(n, p) where lower(s.name) = v.n;
+
 -- Brand names taken off strain names (52)
 create temp table brand_split (old_id bigint, new_id bigint, brand text);
 insert into brand_split

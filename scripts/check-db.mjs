@@ -383,6 +383,14 @@ const gone = await one(`select count(*)::int from public.strains where name = 'J
 if (moved?.name === "Gelato" && moved.brand === "Jungle Boys" && gone === 0) console.log("ok  brand names come off strain names (entries move to the plain strain)");
 else fail(`brand split wrong: ${JSON.stringify({ moved, gone })}`);
 
+// Strain search: the well-known strain first.
+await as(a);
+const wc = (await db.query(`select name from public.search_strains('wedding', 8)`)).rows.map((r) => r.name);
+const og = (await db.query(`select name from public.search_strains('og', 3)`)).rows.map((r) => r.name);
+await db.exec(`reset role;`);
+if (wc[0] === "Wedding Cake" && og.length === 3) console.log(`ok  strain search: ${wc.slice(0, 3).join(", ")} / ${og.join(", ")}`);
+else fail(`strain search order wrong: ${JSON.stringify({ wc, og })}`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

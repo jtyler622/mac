@@ -150,6 +150,27 @@ for (let i = 0; i < shops.length; i += 500) {
 }
 
 out.push("\ncommit;\n");
+// Popularity for strain search: brands that sell it (lab tests) plus a boost for the classics.
+const CLASSICS = ["OG Kush", "Sour Diesel", "Girl Scout Cookies", "GSC", "Gelato", "Northern Lights", "White Widow",
+  "Granddaddy Purple", "Pineapple Express", "Gorilla Glue", "Gorilla Glue #4", "GG4", "Zkittlez", "Durban Poison", "AK-47",
+  "Trainwreck", "Purple Haze", "Skunk", "Blueberry", "Bubba Kush", "Green Crack", "Headband", "Chemdawg", "Cherry Pie",
+  "Sunset Sherbet", "Do-Si-Dos", "MAC", "Biscotti", "Mimosa", "Tangie", "Strawberry Cough", "Maui Wowie", "Hindu Kush",
+  "Afghan Kush", "Jack Herer", "Blue Dream", "Wedding Cake", "Runtz", "Gary Payton", "Ice Cream Cake", "Gelato 33",
+  "Lemon Cherry Gelato", "Apple Fritter", "GMO", "Purple Punch", "Super Lemon Haze", "Kush Mints", "Jealousy", "Mac 1",
+  "Cereal Milk", "Zoap", "Pink Runtz", "White Runtz", "Black Cherry Gelato", "Tropicana Cookies", "Banana Kush"];
+const popularity = new Map();
+for (const line of readFileSync(path.join(root, "data/strain-popularity.csv"), "utf8").trim().split("\n").slice(1)) {
+  const m = line.match(/^"?(.*?)"?,(\d+),(\d+)$/);
+  if (m) popularity.set(m[1].toLowerCase(), Number(m[2]));
+}
+for (const c of CLASSICS) popularity.set(c.toLowerCase(), (popularity.get(c.toLowerCase()) ?? 0) + 30);
+const ranked = strains.filter((s) => popularity.has(s.toLowerCase()));
+out.push(`\n-- Strain search ranking (${ranked.length} well-known strains)`);
+out.push("update public.strains set popularity = 0 where popularity <> 0;");
+out.push(`update public.strains s set popularity = v.p from (values\n${ranked
+  .map((s) => `  (${q(s.toLowerCase())}, ${popularity.get(s.toLowerCase())})`)
+  .join(",\n")}\n) as v(n, p) where lower(s.name) = v.n;`);
+
 // Strain names that had a brand in front ("Jungle Boys Wedding Cake"): move any entries, To Try
 // items and favorites to the plain strain, put the brand on the entry, then remove the old name.
 const splits = readFileSync(path.join(root, "data/strains-brand-split.tsv"), "utf8")

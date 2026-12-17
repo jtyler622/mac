@@ -1,0 +1,836 @@
+strain,brands,lab_tests
+Blue Dream,46,547
+Ice Cream Cake,37,690
+Lemon Cherry Gelato,36,368
+Wedding Cake,35,1115
+GMO,31,304
+Runtz,29,287
+Apple Fritter,25,348
+Jack Herer,25,210
+Purple Punch,20,323
+OG Kush,20,133
+Sour Diesel,20,80
+Super Lemon Haze,18,220
+Gary Payton,18,80
+Jealousy,17,137
+Kush Mints,15,403
+Durban Poison,15,157
+Grape Gas,15,52
+Strawberry Banana,15,49
+MAC,14,438
+Alien OG,14,326
+Wedding Crasher,14,190
+Gelato,14,151
+Green Crack,14,127
+Sundae Driver,14,124
+Biscotti,14,106
+Mimosa,14,86
+White Runtz,14,51
+Gelonade,14,34
+Garlic Cookies,13,166
+Peanut Butter Breath,13,72
+White Truffle,12,82
+Modified Grapes,12,21
+First Class Funk,11,131
+Pineapple Express,11,106
+Cereal Milk,11,78
+Cheetah Piss,11,50
+Maui Wowie,11,41
+Papaya,11,37
+Blackberry Kush,10,96
+Zookies,10,68
+Strawberry Cough,10,64
+Permanent Marker,10,31
+Glitter Bomb,10,26
+GSC,9,127
+Gastro Pop,9,71
+Georgia Pie,9,70
+Tahoe OG,9,65
+Gelatti,9,61
+Gushers,9,58
+Zkittlez,9,42
+Pink Runtz,9,25
+Papaya Bomb,9,22
+Tropicana Cookies,9,11
+Fire OG,8,551
+Orange Cookies,8,133
+GG #4,8,114
+Bubba Kush,8,67
+Tangie,8,55
+London Pound Cake,8,53
+Banana Punch,8,46
+SFV OG,8,45
+Northern Lights,8,44
+Skywalker OG,8,35
+Papaya Punch,8,27
+Wedding Pie,7,207
+Jet Fuel Gelato,7,132
+Cherry Pie,7,110
+Grape Ape,7,106
+Distillate,7,78
+Lemon Skunk,7,36
+Donny Burger,7,33
+Blueberry,7,28
+Red Velvet,7,26
+Gorilla Glue,7,24
+Black Runtz,7,24
+Grease Monkey,7,19
+Grandi Guava,7,15
+Berry Pie,7,15
+King Louis XIII,6,203
+Super Boof,6,117
+Lilac Diesel,6,113
+Punch Breath,6,104
+Sherb Crasher,6,93
+Mac 1,6,86
+Grape Pie,6,85
+Platinum OG,6,55
+Lemon Cake,6,53
+Cherry Punch,6,48
+Watermelon,6,45
+Carbon Fiber,6,43
+Hawaiian,6,43
+Pineapple,6,38
+Orange Creamsicle,6,27
+Girl Scout Cookies,6,22
+Zoap,6,18
+Ghost OG,6,17
+Lemon Pepper,6,13
+Sunset Sherbet,6,9
+Mango Kush,5,310
+OG 18,5,245
+Animal Face,5,116
+True OG,5,116
+Rainbow Belts,5,76
+Black Cherry Gelato,5,70
+Slurricane,5,64
+Lemon Meringue,5,63
+Mendo Breath,5,61
+Headband,5,56
+Lava Cake,5,51
+Chem D,5,47
+Romulan,5,41
+Apples and Bananas,5,35
+Alien Rock Candy,5,33
+Strawnana,5,31
+Gorilla Glue #4,5,31
+Vanilla Frosting,5,30
+Kush Cake,5,29
+XJ-13,5,27
+Super Sour Diesel,5,24
+Guava,5,24
+Sunset Cookies,5,21
+Point Break,5,21
+LA Runtz,5,20
+Honey Dew,5,17
+Dutch Treat,5,14
+Watermelon Gelato,5,12
+Animal Cookies,5,11
+Pink Certz,5,8
+Apple Tartz,5,7
+Candyland,4,330
+Deadhead OG,4,260
+Starberry,4,243
+Super Silver Haze,4,159
+Berry Gelato,4,112
+Pineapple Upside Down Cake,4,101
+Sour Tangie,4,74
+Dosi Punch,4,73
+Papaya Cake,4,70
+Cherry Cheesecake,4,68
+Pink Lemonade,4,58
+Orange Tree,4,52
+Gelato #41,4,52
+Trop Cherry,4,50
+Durban Thai,4,50
+Kosher Kush,4,45
+Golden Ticket,4,44
+Blue Cheese,4,44
+Bruce Banner,4,41
+Cherry Diesel,4,30
+Lemon Sorbet,4,28
+Grand Daddy Purple,4,26
+Pink Cookies,4,23
+Garlic Breath,4,22
+Blue Cookies,4,21
+Lemon Cheesecake,4,21
+Master Kush,4,20
+Layer Cake,4,20
+Dolato,4,20
+Banana OG,4,20
+Purple Cream,4,17
+Blood Moon,4,16
+Blueberry Gelato,4,16
+Hawaiian Rain,4,16
+Tropicana Cherry,4,15
+Mule Fuel,4,15
+Lemon Royale,4,15
+Jet Fuel,4,13
+Pancakes,4,13
+Grape Cookies,4,13
+Orangeade,4,13
+Grape Cream Cake,4,12
+Jet Fuel OG,4,11
+Peanut Butter Souffle,4,10
+Dosidos,4,8
+Lemon Tree,4,4
+Strawberry Cheesecake,3,201
+Sour Cream,3,136
+White 99,3,109
+Grape Sorbet,3,88
+Animal Mints,3,65
+Lemon OG,3,59
+Pink Champagne,3,55
+Gelato Mints,3,53
+Ghost Train Haze,3,45
+Garlic Zkittlez,3,44
+Candy Runtz,3,39
+Black Kush,3,36
+Key Lime Pie,3,35
+Orange,3,29
+Sour Apple,3,28
+Chem 91,3,25
+Strawberry Lemonade,3,25
+Chocolate Hashberry,3,24
+Sour Tsunami,3,23
+Mango,3,23
+Melon,3,22
+Lemonade,3,22
+Jokerz,3,22
+Rainbow Sherbet,3,22
+Motorbreath,3,21
+Grape Jelly,3,21
+Lime OG,3,20
+Sweeties,3,20
+Platinum Cake,3,20
+Gelato Mintz,3,20
+Venom OG,3,20
+Blueberry Kush,3,19
+Sapphire Kush,3,18
+Triangle Kush,3,18
+Birthday Cake,3,17
+Cotton Candy Kush,3,17
+Chocolate Diesel,3,16
+Black Mamba,3,16
+Garanimals,3,15
+Larry Bird,3,15
+Strawberry Biscotti,3,14
+24K Gold,3,13
+Purple Sunset,3,12
+Guava Cake,3,11
+Tangerine Dream,3,11
+Pie Face,3,10
+Candy Cane,3,9
+Pixie Dust,3,8
+Guava Runtz,3,8
+Berry Runtz,3,7
+Grape Soda,3,7
+Rainbow Runtz,3,6
+Scooby Snacks,3,5
+Banana Kush,3,5
+Red Runtz,3,5
+Sunny D,3,5
+Lavender,3,5
+Skunk #1,3,4
+Jungle Cake,3,4
+Pot of Gold,3,4
+Dream Queen,3,4
+Raspberry Parfait,3,4
+Dirty Banana,3,3
+Head Cheese,2,544
+Sour Sunset,2,330
+Black Afghan,2,178
+NYC Diesel,2,125
+Mango OG,2,123
+Cherry Chem,2,103
+French Cookies,2,97
+Platinum GSC,2,97
+Star Killer,2,86
+Sour Haze,2,77
+Turbo Diesel,2,72
+Bubba Fett,2,61
+Kosher Dawg,2,41
+Jokerz Candy,2,40
+Sticky Buns,2,37
+Purple Haze,2,37
+Sour Watermelon,2,37
+Orange Zkittlez,2,36
+Watermelon Kush,2,35
+Cherry Limeade,2,33
+Strawberry Gas,2,33
+Blue Dragon,2,33
+Black Garlic,2,33
+Paradise OG,2,31
+Green Mango,2,29
+Black Cherry Cheesecake,2,29
+Pride,2,27
+Hazelnut Cream,2,27
+GMO Cookies,2,27
+GSC x Gelato,2,26
+Banana,2,25
+Chem Haze,2,25
+Chem Kush,2,24
+Watermelon Zkittlez,2,24
+Watermelon Runtz,2,24
+Candy Rain,2,23
+Sweet Diesel,2,22
+Space Queen,2,22
+Orange Sunset,2,22
+Lemon Cream Cake,2,21
+Double Dream,2,21
+Passion Fruit,2,20
+Double OG,2,20
+Biscotti Sherbet,2,20
+Platinum Cookies,2,19
+Romulan Grapefruit,2,18
+Unicorn Cake,2,18
+Sweet Kush,2,18
+Wedding Crashers,2,17
+Purple Passion,2,16
+Rosé,2,16
+Grape Runtz,2,15
+Harlequin,2,15
+God's Gift,2,15
+Fruity Pebbles,2,15
+Raspberry Punch,2,15
+Kush Mountains,2,15
+Lemon Glue,2,15
+Banana Cream Cake,2,14
+Outer Space,2,14
+Orange Diesel,2,14
+Blackwater,2,14
+Supernova,2,14
+Lemon Punch,2,14
+Honey Pie,2,14
+Grapefruit Durban,2,13
+Diamond OG,2,13
+Platinum Blue Dream,2,13
+Strawberry Haze,2,13
+Cherry Zkittlez,2,12
+Khalifa Kush,2,11
+Black Maple,2,11
+Raspberry Haze,2,11
+Moonbow,2,11
+Pink Boost Goddess,2,11
+Platinum Kush,2,10
+Banana Bread,2,10
+AK-47,2,10
+Blueberry Headband,2,10
+High Roller,2,10
+Fruity Pebbles OG,2,10
+Strawberry Glue,2,10
+Tropicanna,2,9
+Paradise,2,9
+Strawberry Guava,2,9
+Red Congolese,2,8
+Lemon Ice,2,8
+Lemon Jack,2,8
+Chem Fuego,2,8
+Caramel Cream,2,8
+Grape Kush,2,8
+Silver Haze,2,8
+Rosetta Stone,2,8
+Citrus Funk,2,8
+Amnesia Haze,2,7
+Cookie Glue,2,7
+New York City Diesel,2,7
+Critical Kush,2,7
+Don Carlos,2,7
+Lychee,2,7
+Terple,2,7
+Larry Cake,2,7
+Sweet Jack,2,6
+Orange Glue,2,6
+Jelly Rancher,2,6
+Miracle Alien Cookies,2,6
+Cotton Candy,2,6
+Purple Trainwreck,2,6
+Unicorn Poop,2,6
+White Fire OG,2,6
+Lemon Cherry Runtz,2,6
+Godfather OG,2,6
+Snowman,2,6
+Pineapple Runtz,2,6
+Cloud Walker,2,6
+Grape Stomper,2,5
+Gelato Punch,2,5
+Purple Kush,2,5
+Black Ice,2,5
+Florida Kush,2,5
+Peach,2,5
+Green Dream,2,5
+Kiwi Kush,2,5
+Cherry Kush,2,5
+Cherry Runtz,2,5
+Pink Gelato,2,5
+Mac Stomper,2,4
+Strawberry Fields,2,4
+Grape Zkittlez,2,4
+Black Cherry OG,2,4
+WiFi OG,2,4
+Banana Foster,2,4
+Truffle Cake,2,4
+King Louis OG,2,4
+Island Girl,2,4
+Strawberry,2,4
+Island OG,2,3
+OG Runtz,2,3
+Strawberry Cream,2,3
+Killer Queen,2,3
+Strawberry Runtz,2,3
+Strawberry Shortcake,2,3
+Watermelon Sugar,2,3
+Blue Widow,2,3
+Blackberry Fire,2,3
+Black Cherry Punch,2,3
+Blue Raspberry,2,3
+Sherbet,2,3
+Presidential OG,2,3
+Green Apple,2,3
+French Toast,2,3
+Pineapple Dream,2,3
+Grape Haze,2,3
+Peach Pie,2,3
+Peach Crescendo,2,3
+Cherry Gas,2,3
+Wedding Mints,2,2
+Acapulco Gold,2,2
+Bubble Gum,2,2
+Strawberry OG,2,2
+Sour Strawberry,2,2
+Sour Papaya,2,2
+Gorilla Cookies,2,2
+Humboldt Dream,2,2
+Citrus Sap,2,2
+Pink Rozay,2,2
+Garlic Cocktail,2,2
+Pure Michigan,2,2
+Beach Bum,2,2
+White Fire,2,2
+Glueball,1,142
+Orange 43,1,117
+Grape Valley Kush,1,108
+Sunset MAC,1,87
+Sugar Cookie,1,86
+Blueberry Pie,1,85
+White Shark,1,81
+Blue Runtz,1,66
+Biscotti Mintz,1,60
+Frosted Donuts,1,53
+Copper Chem,1,47
+Wedding Cookies,1,45
+Stardawg,1,44
+Purple Ghost,1,44
+G6,1,43
+Zest,1,43
+Supreme Diesel,1,38
+Blackberry Lemonade,1,32
+Bubba Berry,1,32
+Aurora Borealis,1,31
+Gorilla Kush,1,30
+Lemon Tart,1,27
+Grapefruit Romulan,1,25
+Candy Chrome,1,25
+Italian Ice,1,23
+Bubblegum Gelato,1,22
+Angel Cake,1,21
+Mike Larry,1,20
+Lemon Sour Diesel,1,19
+Mango Dream,1,19
+Sweet Strawberry,1,18
+Plum Crazy,1,17
+Slurpee,1,17
+Orange Push Pop,1,16
+Super Skunk,1,16
+Sticky Fingers,1,16
+Boston Cream Pie,1,16
+Lemon Haze,1,16
+Slurricane #7,1,16
+Citrus Skunk,1,16
+Golden Lemons,1,15
+Hawaiian Skunk,1,15
+Guava Kush,1,15
+Jellyfish,1,15
+Kimbo Kush,1,15
+Gelato #1,1,14
+Scott's OG,1,14
+Golden Goat,1,14
+Strawberry Truffle,1,14
+Grenadine,1,12
+Pink Guava,1,12
+Phoenix OG,1,12
+Black,1,12
+Lemon Sunset,1,12
+Witch Doctor,1,12
+Peach Cobbler,1,12
+Cookie Face,1,12
+Chocolate OG,1,11
+Presidential Kush,1,11
+Ice Cream Diesel,1,11
+Fresh Squeezed,1,11
+Pure OG,1,11
+Trophy Wife,1,11
+Blue Alien,1,11
+Grateful Breath,1,11
+Blueberry Yum Yum,1,11
+Banana Cream,1,10
+Kiwi Dream,1,10
+King Tut,1,10
+Cobalt Haze,1,10
+Sour Melon,1,10
+Green Lantern,1,9
+Lemon Breath,1,9
+Fruitcake,1,9
+Black Jack,1,9
+Lucky Charms,1,8
+Grape Cake,1,8
+Pink Sherbet,1,8
+Koffee,1,8
+Raspberry Sorbet,1,8
+Orange Runtz,1,8
+Chem OG,1,8
+Yoda,1,7
+Berry Good,1,7
+Apple Juice,1,7
+White MAC,1,7
+707 Headband,1,7
+Golden Glue,1,7
+Banana Mac,1,7
+Holy Grail,1,7
+Pure Kush,1,7
+Durban Cookies,1,7
+Kush Mintz,1,7
+California Orange,1,7
+J1,1,7
+Rainmaker,1,7
+Chemdawg,1,7
+Alien Rift,1,6
+Unicorn Runtz,1,6
+Melon Cake,1,6
+Gummy Worms,1,6
+Cookies and Cream,1,6
+Cereal Milk #1,1,6
+Orange Fuel,1,6
+Monkey Business,1,6
+Double Rainbow,1,6
+White Strawberry,1,6
+Skywalker OG Kush,1,6
+Golden Dream,1,6
+Saturn OG,1,6
+Pineapple Trainwreck,1,6
+Sour Apple Gelato,1,6
+Gastro Pop #3,1,5
+Roll Up,1,5
+Good Medicine,1,5
+Dirty Little Secret,1,5
+Lemon Pie,1,5
+White Gelato,1,5
+Red Diesel,1,5
+Sour Gelato,1,5
+Spike,1,5
+Spring Break,1,5
+Old School OG,1,5
+Space Runtz,1,5
+New York Cheesecake,1,5
+Apple Cobbler,1,5
+Cherry Lime Runtz,1,5
+Animal Gas,1,5
+White OG,1,5
+Tahoe Alien,1,4
+Mango Sorbet,1,4
+Monster Cookies,1,4
+Sweet Glue,1,4
+Nightfall,1,4
+Runtz Mintz,1,4
+Silver Surfer,1,4
+Chocolate Kush,1,4
+Garlic Butter,1,4
+Blue,1,4
+Tropicanna Cookies,1,4
+Lemon OG Haze,1,4
+Z3,1,4
+Pineapple Kush,1,4
+Golden Lemon,1,4
+Pie Hoe,1,4
+Sour Banana Sherbet,1,4
+Amnesia Trance,1,4
+Candy Punch,1,4
+Super Glue,1,4
+OG Glue,1,4
+Stardawg Guava,1,4
+Northern Lights #5,1,4
+Notorious THC,1,4
+Mimosa Sunrise,1,4
+Molotov Cocktail,1,3
+Jelly Runtz,1,3
+Gummy Buns,1,3
+Guava Gelato,1,3
+Gumbo,1,3
+Sour Power,1,3
+Sour Sherbet,1,3
+Kosher OG,1,3
+Lemonhead,1,3
+Tropical Runtz,1,3
+Candy Store,1,3
+Blueberry Space Cake,1,3
+Venus,1,3
+Candy Jack,1,3
+Lemon Cherry,1,3
+Wonder Dawg,1,3
+Wifi,1,3
+Blue Star,1,3
+Purple Gelato,1,3
+Emerald Haze,1,3
+Purple Ice Water,1,3
+Purple Glue,1,3
+Pluto,1,3
+Galactic Jack,1,3
+God Bud,1,3
+French Bread,1,3
+Rainbow Gelato,1,3
+Chocolatina,1,3
+Chocolate Ice Cream,1,3
+Skunk,1,3
+Cookie Crumble,1,3
+Communion,1,3
+Colombian Gold,1,3
+Cherry Haze,1,3
+Ninja Fruit,1,3
+Strawberry Limeade,1,3
+Honey Badger,1,3
+Peach Blossom,1,3
+King Louis,1,3
+CBD Shark,1,3
+Unicorn Sherbet,1,3
+Love Potion,1,3
+Magic Melon,1,3
+Afgooey,1,2
+Apollo,1,2
+Apple Tree,1,2
+Sweet Cheese,1,2
+Super OG,1,2
+Tangerine Cookies,1,2
+Blackberry,1,2
+Bad Azz Kush,1,2
+Apricot Papaya,1,2
+Vanilla Custard,1,2
+Honey Boo Boo,1,2
+Mango Candy,1,2
+Kush Berry,1,2
+Strawberry Zkittlez,1,2
+Strawberry Mango Haze,1,2
+Blueberry Cheesecake,1,2
+Cherry Soda,1,2
+Sour OG,1,2
+Sour Punch,1,2
+Orange MAC,1,2
+Hippie Crasher,1,2
+OG Mintz,1,2
+Guava Punch,1,2
+Hawaiian Punch,1,2
+Hawaiian Haze,1,2
+Hard Lemonade,1,2
+Outlaw,1,2
+Island Sweet Skunk,1,2
+Paris OG,1,2
+Holy Grail Kush,1,2
+Jedi,1,2
+Jelly Breath,1,2
+Jelly Donut,1,2
+Cheese Quake,1,2
+OG #18,1,2
+OG Chem,1,2
+Citrus,1,2
+Gelato Runtz,1,2
+Cinnamon Girl,1,2
+Cookies N' Chem,1,2
+Grapefruit Kush,1,2
+Grand Daddy Purp,1,2
+Grandpa's Breath,1,2
+Grape Ice Cream,1,2
+Skywalker,1,2
+Slurty,1,2
+Chocolate Chunk,1,2
+Funky Charms,1,2
+Gello,1,2
+Snickerdoodle,1,2
+Platinum Pie,1,2
+Pink Kush,1,2
+Pineapple Punch,1,2
+Pineapple Skunk,1,2
+Rainbow Zkittlez,1,2
+Euphoria,1,2
+First Class Funk #1,1,2
+Diamond Cookies,1,2
+Project 4516,1,2
+Dark Plasma,1,2
+Powdered Donuts,1,2
+Early Riser,1,2
+Banana Dream,1,2
+Banana Daddy,1,2
+Lemon Pound Cake,1,2
+Blood Orange,1,2
+Wild Kush,1,2
+Lemon Cookies,1,2
+White Chocolate,1,2
+Yoda OG,1,2
+White Raspberry,1,2
+Wedding Mintz,1,1
+White Buffalo,1,1
+Wild Cherry,1,1
+Wonka Bars,1,1
+Zkittlez Cake,1,1
+Zombie Cookies,1,1
+Lemon,1,1
+Lemon Creme,1,1
+Lemon Fuel,1,1
+Lemon Kush,1,1
+Lemon Runtz,1,1
+Juicy Fruit,1,1
+Blackberry Gelato,1,1
+Blue Guava,1,1
+Blue Kush,1,1
+Blue Lavender,1,1
+Blue Lemon Thai,1,1
+Blue OG,1,1
+Blue Valley,1,1
+Banana Cookies,1,1
+Banana Split,1,1
+Berry White,1,1
+Big Bud,1,1
+Black Domina,1,1
+Tropicali,1,1
+Trufflez,1,1
+UK Cheese,1,1
+Princess Haze,1,1
+Detroit Runtz,1,1
+Dr. Who,1,1
+Eagle Scout,1,1
+F-13,1,1
+Flo,1,1
+Purple,1,1
+Purple Queen,1,1
+Purple Runtz,1,1
+Rainbow Chip,1,1
+Raspberry,1,1
+Raw OG,1,1
+Rocket Fuel,1,1
+Royal Cookies,1,1
+Royal Kush,1,1
+Shangri-La,1,1
+Shiatsu Kush,1,1
+Chocolate Kush Cake,1,1
+Cinderella 99,1,1
+Ghost Cookies,1,1
+Golden Strawberry,1,1
+Gorilla Bomb,1,1
+Gorilla Butter,1,1
+Florida Man,1,1
+Fluffhead,1,1
+Froot Loops,1,1
+Funky Monkey,1,1
+G41,1,1
+Galaxy OG,1,1
+Garlic Cream,1,1
+Gas Runtz,1,1
+Pink Panties,1,1
+Pink Starburst,1,1
+Pink Zaza,1,1
+Pink Zkittlez,1,1
+Pistachio OG,1,1
+Platinum Glue,1,1
+Gorilla OG,1,1
+Grape Diamonds,1,1
+Peach Rings,1,1
+Peanut Butter,1,1
+Peanut Butter Runtz,1,1
+Permanent Marker #10,1,1
+Peyote Cookies,1,1
+Pina Colada,1,1
+Pink Grapefruit,1,1
+Gelato Cake,1,1
+Crescendo,1,1
+Critical Cheese,1,1
+Critical Neville Haze,1,1
+Crumble,1,1
+Space Cookies,1,1
+Caramel Apple,1,1
+Cascade,1,1
+Haze,1,1
+Highland Oaxacan Gold,1,1
+Orange Mints,1,1
+Orange Velvet,1,1
+Oz Kush,1,1
+Panama Red,1,1
+Panda OG,1,1
+Paradise Kush,1,1
+Huckleberry,1,1
+Humboldt Sour Diesel,1,1
+Ice Cream,1,1
+Ice Mintz,1,1
+Jackpot,1,1
+Jager,1,1
+Jah Goo,1,1
+Midnight,1,1
+Monkey Mints,1,1
+Moroccan Hash,1,1
+Northern Berry,1,1
+Champagne Kush,1,1
+Chem De La Chem,1,1
+Chemdawg Kush,1,1
+Cherry Bomb,1,1
+Cherry Gelato,1,1
+Strawberry Jam,1,1
+Strawberry Mimosa,1,1
+Strawberry Papaya,1,1
+Strawberry Pound Cake,1,1
+Strawberry Rain,1,1
+Sugar Cookies,1,1
+Sugar Daddy,1,1
+Super Dog,1,1
+Blueberry Skunk,1,1
+Julius Caesar,1,1
+Jungle Juice,1,1
+Kashmir,1,1
+Kiwi Skunk,1,1
+Kosher Tangie,1,1
+Lime Gelato,1,1
+Lion's Mane,1,1
+MK Ultra,1,1
+Mango Haze,1,1
+Mango Lemonade,1,1
+Mango Runtz,1,1
+Marathon OG,1,1
+Maui,1,1
+Meat Breath,1,1
+Melon Haze,1,1
+Honey Cream,1,1
+Bubba Skunk,1,1
+Bubble Kush,1,1
+Bubblegum Kush,1,1
+Burmese Kush,1,1
+Candy Apple,1,1
+Candy Fumez,1,1
+Cannalope Haze,1,1
+Super Lemon,1,1
+Tangie Dream,1,1
+Thai,1,1
+Thin Mints,1,1
+Toad,1,1
+Triangle Mints,1,1
+Tropical Kush,1,1
+Tropical Punch,1,1
+Black Magic,1,1
+Black Orchid,1,1
+Black Widow,1,1
+Bakers Delight,1,1
+Bacio Gelato,1,1
+Area 41,1,1
+Vanilla Mintz,1,1
+Vegas OG,1,1
+Apple Runtz,1,1
+Wappa,1,1
+818 Headband,1,1
+501st OG,1,1
+Zourz,1,1
+Zweet Inzanity,1,1
