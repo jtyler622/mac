@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { usableLooks } from "@/lib/looks";
 import OnboardingWizard, { type OnboardingData } from "./OnboardingWizard";
 
 export const metadata: Metadata = { title: "Create your profile | Let's Sesh" };
@@ -24,12 +25,12 @@ async function Onboarding() {
   if (!auth?.claims) redirect("/sign-in?next=/onboarding");
   const uid = auth.claims.sub;
 
-  const [terpenes, effects, activities, avatars, buddies, popular, profile, picks] = await Promise.all([
+  const [terpenes, effects, activities, avatarRows, buddyRows, popular, profile, picks] = await Promise.all([
     supabase.from("terpenes").select("id, name, effect_words, smells, color, onboarding").order("id"),
     supabase.from("effects").select("id, name").order("id"),
     supabase.from("activities").select("id, name").order("onboarding", { ascending: false }).order("id"),
-    supabase.from("avatars").select("id, name, image_path").order("id"),
-    supabase.from("buddies").select("id, name, blurb, image_path").order("id"),
+    usableLooks<{ id: number; name: string; image_path: string }>(supabase, "avatars", "id, name, image_path", uid),
+    usableLooks<{ id: number; name: string; blurb: string; image_path: string }>(supabase, "buddies", "id, name, blurb, image_path", uid),
     supabase.rpc("popular_strains", { max_count: 6 }),
     supabase.from("profiles").select("display_name, username, avatar_id, buddy_id, onboarded_at").eq("id", uid).single(),
     supabase
@@ -49,9 +50,9 @@ async function Onboarding() {
     terpenes: terpenes.data ?? [],
     effects: effects.data ?? [],
     activities: activities.data ?? [],
-    avatars: avatars.data ?? [],
+    avatars: avatarRows,
     // Before the buddies SQL has run, the table is missing: just skip the step.
-    buddies: buddies.error ? [] : buddies.data ?? [],
+    buddies: buddyRows,
     popularStrains: popular.data ?? [],
     current: {
       // Only terpenes the person picked themselves; learned ones are rebuilt on save.

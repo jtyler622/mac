@@ -12,6 +12,7 @@ export default function SiteHeader() {
         <Link href="/terpenes">Terpenes</Link>
         <Link href="/try">To Try</Link>
         <Link href="/friends">Friends</Link>
+        <Link href="/points">Points Place</Link>
         <Link href="/profile">Profile</Link>
         <form action="/auth/sign-out" method="post">
           <button type="submit" className="link-button">Sign out</button>

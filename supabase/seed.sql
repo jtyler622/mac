@@ -61,18 +61,37 @@ insert into public.activities (name, onboarding) values
 on conflict (name) do update set onboarding = excluded.onboarding;
 
 -- Avatars
-insert into public.avatars (name, image_path) values
-  ('Sunrise cloud', '/avatars/cloud-01.svg'),
-  ('Lavender cloud', '/avatars/cloud-02.svg'),
-  ('Sage cloud', '/avatars/cloud-03.svg'),
-  ('Rose cloud', '/avatars/cloud-04.svg'),
-  ('Sky cloud', '/avatars/cloud-05.svg'),
-  ('Gold cloud', '/avatars/cloud-06.svg'),
-  ('Olive cloud', '/avatars/cloud-07.svg'),
-  ('Teal cloud', '/avatars/cloud-08.svg'),
-  ('Mauve cloud', '/avatars/cloud-09.svg'),
-  ('Rust cloud', '/avatars/cloud-10.svg')
-on conflict (name) do update set image_path = excluded.image_path;
+insert into public.avatars (name, image_path, price) values
+  ('Sunrise cloud', '/avatars/cloud-01.svg', 0),
+  ('Lavender cloud', '/avatars/cloud-02.svg', 0),
+  ('Sage cloud', '/avatars/cloud-03.svg', 0),
+  ('Rose cloud', '/avatars/cloud-04.svg', 0),
+  ('Sky cloud', '/avatars/cloud-05.svg', 0),
+  ('Gold cloud', '/avatars/cloud-06.svg', 0),
+  ('Olive cloud', '/avatars/cloud-07.svg', 0),
+  ('Teal cloud', '/avatars/cloud-08.svg', 0),
+  ('Mauve cloud', '/avatars/cloud-09.svg', 0),
+  ('Rust cloud', '/avatars/cloud-10.svg', 0),
+  ('Cool cloud', '/avatars/premium-shades.svg', 10),
+  ('Royal cloud', '/avatars/premium-crown.svg', 25),
+  ('Rainbow cloud', '/avatars/premium-rainbow.svg', 15),
+  ('Night sky cloud', '/avatars/premium-night.svg', 15)
+on conflict (name) do update set image_path = excluded.image_path, price = excluded.price;
+
+-- Points Place items
+insert into public.shop_items (kind, name, blurb, image_path, price, avatar_id, available, phase, sort)
+select 'avatar', a.name, '', a.image_path, a.price, a.id, true, null, a.id from public.avatars a where a.price > 0
+on conflict (kind, name) do update set image_path = excluded.image_path, price = excluded.price, avatar_id = excluded.avatar_id, available = true;
+insert into public.shop_items (kind, name, blurb, image_path, price, buddy_id, available, phase, sort)
+select 'buddy', b.name, b.blurb, b.image_path, b.price, b.id, true, null, b.id from public.buddies b where b.price > 0
+on conflict (kind, name) do update set image_path = excluded.image_path, price = excluded.price, buddy_id = excluded.buddy_id, available = true;
+insert into public.shop_items (kind, name, blurb, price, available, phase, sort) values
+  ('cloud', 'Storm cloud', 'A moody grey cumulonimbus for your strain clouds.', 30, false, 'Phase 2', 100),
+  ('cloud', 'Sunset cloud', 'Warm orange-pink strain clouds.', 30, false, 'Phase 2', 101),
+  ('cloud', 'Rainbow cloud', 'Strain clouds with a rainbow edge.', 40, false, 'Phase 2', 102),
+  ('border', 'Gold border', 'A gold outline around your profile.', 20, false, 'Phase 2', 103),
+  ('border', 'Smoke ring border', 'A wispy smoke-ring frame.', 25, false, 'Phase 2', 104)
+on conflict (kind, name) do update set blurb = excluded.blurb, price = excluded.price, available = excluded.available, phase = excluded.phase, sort = excluded.sort;
 
 -- Terpenes
 insert into public.terpenes (name, effect_words, smells, color, onboarding) values

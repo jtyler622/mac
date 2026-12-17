@@ -1,0 +1,42 @@
+[
+  {
+    "kind": "cloud",
+    "name": "Storm cloud",
+    "blurb": "A moody grey cumulonimbus for your strain clouds.",
+    "price": 30,
+    "available": false,
+    "phase": "Phase 2"
+  },
+  {
+    "kind": "cloud",
+    "name": "Sunset cloud",
+    "blurb": "Warm orange-pink strain clouds.",
+    "price": 30,
+    "available": false,
+    "phase": "Phase 2"
+  },
+  {
+    "kind": "cloud",
+    "name": "Rainbow cloud",
+    "blurb": "Strain clouds with a rainbow edge.",
+    "price": 40,
+    "available": false,
+    "phase": "Phase 2"
+  },
+  {
+    "kind": "border",
+    "name": "Gold border",
+    "blurb": "A gold outline around your profile.",
+    "price": 20,
+    "available": false,
+    "phase": "Phase 2"
+  },
+  {
+    "kind": "border",
+    "name": "Smoke ring border",
+    "blurb": "A wispy smoke-ring frame.",
+    "price": 25,
+    "available": false,
+    "phase": "Phase 2"
+  }
+]

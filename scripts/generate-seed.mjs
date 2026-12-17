@@ -56,9 +56,24 @@ out.push(
 
 out.push("\n-- Avatars");
 out.push(
-  `insert into public.avatars (name, image_path) values\n${ref.avatars
-    .map((a) => `  (${q(a.name)}, ${q(a.image)})`)
-    .join(",\n")}\non conflict (name) do update set image_path = excluded.image_path;`,
+  `insert into public.avatars (name, image_path, price) values\n${ref.avatars
+    .map((a) => `  (${q(a.name)}, ${q(a.image)}, ${a.price ?? 0})`)
+    .join(",\n")}\non conflict (name) do update set image_path = excluded.image_path, price = excluded.price;`,
+);
+
+// Points Place: every avatar (and buddy) with a price is for sale, plus Phase 2 teasers.
+const shopItems = JSON.parse(readFileSync(path.join(root, "data/shop-items.json"), "utf8"));
+out.push("\n-- Points Place items");
+out.push(
+  `insert into public.shop_items (kind, name, blurb, image_path, price, avatar_id, available, phase, sort)
+select 'avatar', a.name, '', a.image_path, a.price, a.id, true, null, a.id from public.avatars a where a.price > 0
+on conflict (kind, name) do update set image_path = excluded.image_path, price = excluded.price, avatar_id = excluded.avatar_id, available = true;
+insert into public.shop_items (kind, name, blurb, image_path, price, buddy_id, available, phase, sort)
+select 'buddy', b.name, b.blurb, b.image_path, b.price, b.id, true, null, b.id from public.buddies b where b.price > 0
+on conflict (kind, name) do update set image_path = excluded.image_path, price = excluded.price, buddy_id = excluded.buddy_id, available = true;
+insert into public.shop_items (kind, name, blurb, price, available, phase, sort) values\n${shopItems
+    .map((i, n) => `  (${q(i.kind)}, ${q(i.name)}, ${q(i.blurb)}, ${i.price}, ${i.available}, ${q(i.phase)}, ${100 + n})`)
+    .join(",\n")}\non conflict (kind, name) do update set blurb = excluded.blurb, price = excluded.price, available = excluded.available, phase = excluded.phase, sort = excluded.sort;`,
 );
 
 out.push("\n-- Terpenes");

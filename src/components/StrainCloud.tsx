@@ -52,7 +52,7 @@ export default function StrainCloud({
   top?: ReactNode;
   /** Small controls in the cloud's corner, e.g. ★ and Edit. */
   actions?: ReactNode;
-  /** Shown at the bottom, e.g. the Joint Point button. */
+  /** The Joint Point button, shown at the cloud's bottom right. */
   footer?: ReactNode;
   /** Terpene names in the viewer's Terpene Profile; these glow. */
   matching?: string[];
@@ -61,7 +61,7 @@ export default function StrainCloud({
   const terps = data.terpenes.slice(0, SHOWN_TERPENES);
   const more = data.terpenes.length - terps.length;
   return (
-    <article className="strain-cloud">
+    <article className={`strain-cloud${footer ? " has-jp" : ""}`}>
       <span className="sc-shape" aria-hidden="true" />
       {top}
       <div className="sc-corners">
@@ -112,12 +112,13 @@ export default function StrainCloud({
         </ul>
       )}
       {data.notes && <p className="sc-quote">“{data.notes}”</p>}
-      {(actions || footer) && (
+      {actions && (
         <div className="sc-foot">
-          {footer}
-          {actions && <span className="sc-actions">{actions}</span>}
+          <span className="sc-actions">{actions}</span>
         </div>
       )}
+      {/* Joint Point: bottom right of the cloud, tucked in from the edge (JT). */}
+      {footer && <div className="sc-jp">{footer}</div>}
     </article>
   );
 }

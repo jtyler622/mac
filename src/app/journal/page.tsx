@@ -4,6 +4,7 @@ import Link from "next/link";
 import FavoriteStar from "@/components/FavoriteStar";
 import { redirect } from "next/navigation";
 import StrainCloud from "@/components/StrainCloud";
+import JointPointButton from "@/components/JointPointButton";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import RankPopup, { type RankLog } from "./RankPopup";
@@ -54,6 +55,7 @@ type Entry = {
   notes: string | null;
   strains: { id: number; name: string } | null;
   log_tags: Tag[];
+  joint_points?: { count: number }[];
 };
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -70,7 +72,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
     .from("strain_logs")
     .select(
       "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, strains (id, name), " +
-        "log_tags (id, kind, percent, terpenes (name, color), effects (name), activities (name))",
+        "log_tags (id, kind, percent, terpenes (name, color), effects (name), activities (name)), joint_points (count)",
     )
     .eq("user_id", auth.claims.sub);
   // Top rated: most hearts first, then the order picked in "Which do you like more?".
@@ -141,6 +143,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
               smells: e.smells ?? [],
               activities: tags.filter((t) => t.kind === "activity" && t.activities).map((t) => t.activities!.name),
             }}
+            footer={<JointPointButton logId={e.id} count={e.joint_points?.[0]?.count ?? 0} given={false} own />}
             actions={
               <>
                 {e.strains && <FavoriteStar strainId={e.strains.id} starred={favorites.has(e.strains.id)} />}

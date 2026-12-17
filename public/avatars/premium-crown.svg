@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="royal cloud avatar with a crown">
+<rect width="120" height="120" rx="60" fill="#4c1469"/>
+<path d="M30 84a16 16 0 0 1 2-32 22 22 0 0 1 40-10 18 18 0 0 1 26 16 14 14 0 0 1-4 26z" fill="#fff8ef"/>
+<path d="M46 40l6-14 8 10 8-10 6 14z" fill="#e9c46a" stroke="#b8862f" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="45" cy="61" r="3.5" fill="#2f2b18"/><circle cx="75" cy="61" r="3.5" fill="#2f2b18"/><path d="M50 72q10 9 20 0" stroke="#2f2b18" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>
