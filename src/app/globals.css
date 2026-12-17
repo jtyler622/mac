@@ -616,16 +616,38 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .float-cta, .float-cta::after { animation: none; } }
 
 /* Strain clouds (JT's sketch): every strain entry drawn as a puffy cloud. */
-.strain-cloud {
-  position: relative; background: var(--white); border-radius: 64px; padding: 30px 30px 24px; margin: 22px 0 10px;
-  text-align: center; filter: drop-shadow(0 2px 0 #e7dcc6) drop-shadow(0 10px 20px rgba(81, 75, 43, 0.1));
+/* A cumulus cloud: a white body plus big puffs on top and smaller ones around the
+   sides and bottom, all outlined together (drop-shadow outline on .sc-shape). */
+.strain-cloud { position: relative; isolation: isolate; padding: 34px 40px 30px; margin: 64px 0 34px; text-align: center; }
+.sc-shape {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--white); border-radius: 80px;
+  filter: drop-shadow(2px 0 0 #5b5640) drop-shadow(-2px 0 0 #5b5640) drop-shadow(0 2px 0 #5b5640) drop-shadow(0 -2px 0 #5b5640) drop-shadow(0 10px 14px rgba(81, 75, 43, 0.12));
 }
-.strain-cloud::before, .strain-cloud::after {
-  content: ""; position: absolute; left: 9%; right: 9%; height: 44px; pointer-events: none; z-index: -1;
-  background: radial-gradient(circle at 22px 22px, var(--white) 21px, transparent 22px) 0 0 / 44px 44px space no-repeat;
+.sc-shape::before, .sc-shape::after { content: ""; position: absolute; pointer-events: none; }
+.sc-shape::before {
+  left: -2%; right: -2%; top: -60px; height: 150px;
+  background:
+    radial-gradient(circle at 12% 86px, var(--white) 0 46px, transparent 47px),
+    radial-gradient(circle at 34% 64px, var(--white) 0 60px, transparent 61px),
+    radial-gradient(circle at 58% 70px, var(--white) 0 66px, transparent 67px),
+    radial-gradient(circle at 80% 82px, var(--white) 0 52px, transparent 53px),
+    radial-gradient(circle at 89% 104px, var(--white) 0 44px, transparent 45px);
 }
-.strain-cloud::before { top: -18px; }
-.strain-cloud::after { bottom: -18px; transform: scaleY(-1); }
+.sc-shape::after {
+  /* Box reaches 60px past the card so side and bottom puffs aren't clipped;
+     each puff pokes ~16px out past the card's edge. */
+  inset: 60px -60px -60px;
+  background:
+    radial-gradient(circle at 88px 22%, var(--white) 0 44px, transparent 45px),
+    radial-gradient(circle at 84px 60%, var(--white) 0 40px, transparent 41px),
+    radial-gradient(circle at calc(100% - 88px) 30%, var(--white) 0 44px, transparent 45px),
+    radial-gradient(circle at calc(100% - 84px) 68%, var(--white) 0 40px, transparent 41px),
+    radial-gradient(circle at calc(60px + 12%) calc(100% - 90px), var(--white) 0 46px, transparent 47px),
+    radial-gradient(circle at 36% calc(100% - 84px), var(--white) 0 42px, transparent 43px),
+    radial-gradient(circle at 58% calc(100% - 88px), var(--white) 0 46px, transparent 47px),
+    radial-gradient(circle at 78% calc(100% - 82px), var(--white) 0 40px, transparent 41px),
+    radial-gradient(circle at calc(100% - 60px - 10%) calc(100% - 92px), var(--white) 0 44px, transparent 45px);
+}
 .sc-who { justify-content: center; margin-bottom: 6px; }
 .sc-corners { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: 0.78rem; color: var(--muted); text-align: left; }
 .sc-where { display: flex; flex-direction: column; line-height: 1.25; max-width: 45%; }
@@ -649,7 +671,6 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .sc-quote { margin-top: 12px; font-style: italic; color: var(--olive-dark); }
 .sc-foot { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 12px; flex-wrap: wrap; }
 .sc-actions { display: inline-flex; align-items: center; gap: 10px; }
-.journal-list .strain-cloud, .strain-cloud + .strain-cloud { margin-top: 30px; }
 
 /* Log a strain as a cloud: see-through prompts inside the same cloud as entries. */
 .log-cloud { margin-top: 30px; }
@@ -720,18 +741,10 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 
 /* Strain clouds in rows: 2-3 across, a bit bigger while the journal is short,
    smaller as it fills up, so hundreds of strains can scroll down the page. */
-.cloud-grid { display: grid; gap: 34px 18px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(var(--cloud-min, 300px), 1fr)); }
-.cloud-grid .strain-cloud { margin: 18px 0 0; }
-.cloud-grid.size-l { --cloud-min: 380px; max-width: 900px; }
-.cloud-grid.size-m { --cloud-min: 300px; }
-.cloud-grid.size-s { --cloud-min: 250px; }
-.cloud-grid .strain-cloud { padding: 24px 20px 18px; border-radius: 48px; }
-.cloud-grid .sc-name { font-size: 1.3rem; max-width: 100%; }
-.cloud-grid .sc-terp { font-size: 0.78rem; padding: 4px 10px; }
-.cloud-grid .sc-puff { font-size: 0.74rem; padding: 3px 9px; }
-.cloud-grid .sc-quote { font-size: 0.88rem; }
-.cloud-grid.size-l .sc-name { font-size: 1.5rem; }
-.cloud-grid.size-s .strain-cloud { padding: 20px 16px 14px; }
-.cloud-grid.size-s .sc-name { font-size: 1.15rem; }
-.cloud-grid.size-s .sc-corners { font-size: 0.7rem; }
-@media (max-width: 560px) { .cloud-grid { grid-template-columns: 1fr; } }
+.cloud-grid { display: grid; gap: 10px 56px; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 24px; }
+.cloud-grid .strain-cloud { margin: 64px 0 30px; }
+.cloud-grid.size-l { max-width: 1040px; }
+.cloud-grid.size-l .sc-name { font-size: 1.7rem; }
+.cloud-grid.size-s .sc-name { font-size: 1.35rem; }
+.cloud-grid.size-s .sc-terp { font-size: 0.82rem; }
+@media (max-width: 760px) { .cloud-grid { grid-template-columns: 1fr; padding: 0 18px; } }
