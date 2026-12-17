@@ -485,3 +485,20 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 .jp-box-count { font-size: 1.8rem; font-weight: 700; line-height: 1; color: var(--olive-dark); }
 .jp-box-label { font-weight: 600; font-size: 0.9rem; color: var(--olive-dark); }
 .jp-box-given { font-size: 0.8rem; color: var(--muted); }
+
+/* Chip boxes (terpenes, feelings, smells on Log a strain) */
+.chipbox { position: relative; }
+.chipbox-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 48px; padding: 6px 40px 6px 8px; border: 1px solid #d8d2c0; border-radius: 10px; background: var(--white); cursor: text; position: relative; }
+.chipbox.open .chipbox-field, .chipbox-field:focus-within { border-color: var(--olive); box-shadow: 0 0 0 3px rgba(129, 123, 77, 0.15); }
+.chipbox-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px; background: #efeadb; color: var(--olive-dark); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+.chipbox-chip .dot, .chipbox-list .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dot, var(--olive)); flex: none; }
+.chipbox-chip > button { border: 0; background: none; color: var(--olive); font-size: 1rem; line-height: 1; cursor: pointer; padding: 0 2px; }
+.chipbox-chip > button:hover { color: var(--error); }
+.chipbox-chip input.chip-percent { width: 3.2em; min-width: 0; flex: none; border: 0; border-bottom: 1px dashed var(--olive); border-radius: 0; background: transparent; box-shadow: none; font: inherit; font-size: 0.8rem; text-align: right; color: var(--olive-dark); padding: 0 2px; margin: 0; }
+.chipbox-chip input.chip-percent::placeholder { color: #a9a283; }
+.log-form .chipbox .chipbox-input, .chipbox .chipbox-input { width: auto; height: auto; box-shadow: none; border-radius: 0; flex: 1; min-width: 120px; border: 0; outline: 0; font: inherit; padding: 6px 4px; background: transparent; }
+.chipbox-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-60%); border: 0; background: none; font-size: 1.2rem; color: var(--muted); cursor: pointer; padding: 4px; }
+.chipbox-list { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 4px; max-height: 260px; overflow-y: auto; list-style: none; background: var(--white); border: 1px solid #d8d2c0; border-radius: 10px; box-shadow: 0 8px 24px rgba(47, 43, 24, 0.12); padding: 4px; }
+.chipbox-list button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; font: inherit; cursor: pointer; }
+.chipbox-list button:hover { background: var(--cream); }
+.chipbox .count { margin-top: 4px; }

@@ -15,6 +15,8 @@ export type LogInput = {
   hearts: number | null;
   notes: string;
   terpeneIds: number[];
+  /** Same order as terpeneIds; null when no percentage was given. */
+  terpenePercents: (number | null)[];
   effectIds: number[];
   activityIds: number[];
   smells: string[];
@@ -25,13 +27,17 @@ const ids = (v: unknown, max = 5) =>
 const short = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 export async function saveLog(input: LogInput): Promise<{ error?: string }> {
-  const terpeneIds = ids(input.terpeneIds);
+  const terpeneIds = ids(input.terpeneIds, 6);
   const effectIds = ids(input.effectIds, 10);
   const activityIds = ids(input.activityIds);
   if (!Number.isInteger(input.strainId)) return { error: "Pick a strain." };
-  if (!terpeneIds || !effectIds || !activityIds) return { error: "Pick up to 5 terpenes, 10 feelings and 5 activities." };
+  if (!terpeneIds || !effectIds || !activityIds) return { error: "Pick up to 6 terpenes, 10 feelings and 5 activities." };
+  const terpenePercents = terpeneIds.map((_, i) => {
+    const v = Array.isArray(input.terpenePercents) ? input.terpenePercents[i] : null;
+    return typeof v === "number" && v > 0 && v <= 100 ? Math.round(v * 100) / 100 : null;
+  });
   const smells = Array.isArray(input.smells)
-    ? input.smells.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 30)).filter(Boolean).slice(0, 10)
+    ? input.smells.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 30)).filter(Boolean).slice(0, 12)
     : [];
   if (input.hearts !== null && !(Number.isInteger(input.hearts) && input.hearts >= 1 && input.hearts <= 5)) {
     return { error: "Ratings are 1 to 5 hearts." };
@@ -59,6 +65,7 @@ export async function saveLog(input: LogInput): Promise<{ error?: string }> {
     effect_ids: effectIds,
     activity_ids: activityIds,
     smell_words: smells,
+    terpene_percents: terpenePercents,
   });
   if (error) {
     if (error.message.includes("future")) return { error: "That date is in the future." };
