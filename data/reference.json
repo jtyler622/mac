@@ -1,8 +1,22 @@
 {
   "_about": "Reference data from the 'Let's Sesh - April 2026' spec and the 'terpenes' Google Doc. Edit this file, then run `npm run seed:generate` to rebuild supabase/seed.sql.",
   "effects": [
-    "Relax", "Sleepy", "Euphoric", "Energetic", "Calming", "Alert", "Creative", "Anti-Anxiety",
-    "Grounding", "Anti-Appetite", "Anti-Pain", "Clarity", "Relief", "Focused", "Stimulating", "Sedative"
+    "Relax",
+    "Sleepy",
+    "Euphoric",
+    "Energetic",
+    "Calming",
+    "Alert",
+    "Creative",
+    "Anti-Anxiety",
+    "Grounding",
+    "Anti-Appetite",
+    "Anti-Pain",
+    "Clarity",
+    "Relief",
+    "Focused",
+    "Stimulating",
+    "Sedative"
   ],
   "effectSynonyms": {
     "_about": "The terpene map uses extra words. Each one is matched to one of the 16 effects above.",
@@ -18,60 +32,441 @@
     "Soothing": "Relief"
   },
   "terpenes": [
-    { "name": "Myrcene", "effects": "Relaxing, Sleepy", "smells": ["Earthy", "Clove", "Hops", "Skunk"], "color": "brown", "onboarding": true },
-    { "name": "Limonene", "effects": "Euphoric, Energetic", "smells": ["Citrus"], "color": "white and gold", "onboarding": true },
-    { "name": "Linalool", "effects": "Relaxing, Calming", "smells": ["Lavender"], "color": "violet", "onboarding": true },
-    { "name": "Alpha-Pinene", "effects": "Alert, Creativity", "smells": ["Pine needles", "Rosemary"], "color": "dark green", "onboarding": true },
-    { "name": "Beta-Pinene", "effects": "Relaxation, Anti-anxiety", "smells": ["Parsley", "Dill"], "color": null, "onboarding": true },
-    { "name": "Terpinolene", "effects": "Uplifting, Focused", "smells": ["Floral", "Woody"], "color": "light blue", "onboarding": true },
-    { "name": "Beta-Caryophyllene", "effects": "Anti-pain, Anti-anxiety", "smells": ["Cloves"], "color": "light brown", "onboarding": true },
-    { "name": "Humulene", "effects": "Grounding, Anti-appetite", "smells": ["Woody", "Herbal"], "color": "light green", "onboarding": false },
-    { "name": "Ocimene", "effects": "Clarity, Calming", "smells": ["Fruity"], "color": "light blue", "onboarding": false },
-    { "name": "Bisabolol", "effects": "Relief, Soothing", "smells": ["Chamomile"], "color": "white and gold", "onboarding": true },
-    { "name": "Borneol", "effects": "Calming, Pain relief", "smells": ["Minty"], "color": "teal", "onboarding": false },
-    { "name": "Phytol", "effects": "Relaxing, Anti-anxiety, Sleepy", "smells": ["Flowers", "Matcha"], "color": "light green", "onboarding": true },
-    { "name": "Eucalyptol", "effects": "Clarity, Soothing", "smells": ["Menthol", "Eucalyptus"], "color": "teal", "onboarding": false },
-    { "name": "Sabinene", "effects": "Anti-stress, Clarity", "smells": ["Peppers", "Spice"], "color": "light red", "onboarding": false },
-    { "name": "Camphene", "effects": "Relaxing, Calming", "smells": ["Nutty", "Earthy"], "color": "grey", "onboarding": false },
-    { "name": "Cedrene", "effects": "Calming, Relaxing", "smells": ["Cedar", "Woody"], "color": "brown", "onboarding": false },
-    { "name": "Delta-3-Carene", "effects": "Grounding, Focused", "smells": ["Pine", "Cedar", "Citrus"], "color": "green", "onboarding": false },
-    { "name": "Elemene", "effects": "Relaxing", "smells": ["Floral", "Herbal", "Woody"], "color": "white and grey", "onboarding": false },
-    { "name": "Fenchol", "effects": "Calm, Relaxing", "smells": ["Sweet", "Herbal"], "color": "light grey", "onboarding": false },
-    { "name": "Geraniol", "effects": "Uplifting, Calming", "smells": ["Rose"], "color": "rose", "onboarding": false },
-    { "name": "Guaiol", "effects": "Soothing, Calming", "smells": ["Woody", "Pine"], "color": "grey", "onboarding": true },
-    { "name": "Nerolidol", "effects": "Soothing, Calming", "smells": ["Sweet", "Floral"], "color": "yellow", "onboarding": false },
-    { "name": "Phellandrene", "effects": "Stimulating, Uplifting, Anti-pain", "smells": ["Woody", "Peppermint"], "color": "red and white", "onboarding": false },
-    { "name": "Pulegone", "effects": "Energizing, Clarity", "smells": ["Minty", "Sweet"], "color": "mint green", "onboarding": false },
-    { "name": "Selinene", "effects": "Calming, Sedative/Stoned", "smells": ["Sweet", "Earthy", "Spice"], "color": "rust red", "onboarding": false },
-    { "name": "Terpineol", "effects": "Uplifting, Calming", "smells": ["Lilac", "Citrus"], "color": "lilac purple", "onboarding": false }
+    {
+      "name": "Myrcene",
+      "effects": "Relaxing, Sleepy",
+      "smells": [
+        "Earthy",
+        "Clove",
+        "Hops",
+        "Skunk"
+      ],
+      "color": "brown",
+      "onboarding": true
+    },
+    {
+      "name": "Limonene",
+      "effects": "Euphoric, Energetic",
+      "smells": [
+        "Citrus"
+      ],
+      "color": "white and gold",
+      "onboarding": true
+    },
+    {
+      "name": "Linalool",
+      "effects": "Relaxing, Calming",
+      "smells": [
+        "Lavender"
+      ],
+      "color": "violet",
+      "onboarding": true
+    },
+    {
+      "name": "Alpha-Pinene",
+      "effects": "Alert, Creativity",
+      "smells": [
+        "Pine needles",
+        "Rosemary"
+      ],
+      "color": "dark green",
+      "onboarding": true
+    },
+    {
+      "name": "Beta-Pinene",
+      "effects": "Relaxation, Anti-anxiety",
+      "smells": [
+        "Parsley",
+        "Dill"
+      ],
+      "color": null,
+      "onboarding": true
+    },
+    {
+      "name": "Terpinolene",
+      "effects": "Uplifting, Focused",
+      "smells": [
+        "Floral",
+        "Woody"
+      ],
+      "color": "light blue",
+      "onboarding": true
+    },
+    {
+      "name": "Beta-Caryophyllene",
+      "effects": "Anti-pain, Anti-anxiety",
+      "smells": [
+        "Cloves"
+      ],
+      "color": "light brown",
+      "onboarding": true
+    },
+    {
+      "name": "Humulene",
+      "effects": "Grounding, Anti-appetite",
+      "smells": [
+        "Woody",
+        "Herbal"
+      ],
+      "color": "light green",
+      "onboarding": false
+    },
+    {
+      "name": "Ocimene",
+      "effects": "Clarity, Calming",
+      "smells": [
+        "Fruity"
+      ],
+      "color": "light blue",
+      "onboarding": false
+    },
+    {
+      "name": "Bisabolol",
+      "effects": "Relief, Soothing",
+      "smells": [
+        "Chamomile"
+      ],
+      "color": "white and gold",
+      "onboarding": true
+    },
+    {
+      "name": "Borneol",
+      "effects": "Calming, Pain relief",
+      "smells": [
+        "Minty"
+      ],
+      "color": "teal",
+      "onboarding": false
+    },
+    {
+      "name": "Phytol",
+      "effects": "Relaxing, Anti-anxiety, Sleepy",
+      "smells": [
+        "Flowers",
+        "Matcha"
+      ],
+      "color": "light green",
+      "onboarding": true
+    },
+    {
+      "name": "Eucalyptol",
+      "effects": "Clarity, Soothing",
+      "smells": [
+        "Menthol",
+        "Eucalyptus"
+      ],
+      "color": "teal",
+      "onboarding": false
+    },
+    {
+      "name": "Sabinene",
+      "effects": "Anti-stress, Clarity",
+      "smells": [
+        "Peppers",
+        "Spice"
+      ],
+      "color": "light red",
+      "onboarding": false
+    },
+    {
+      "name": "Camphene",
+      "effects": "Relaxing, Calming",
+      "smells": [
+        "Nutty",
+        "Earthy"
+      ],
+      "color": "grey",
+      "onboarding": false
+    },
+    {
+      "name": "Cedrene",
+      "effects": "Calming, Relaxing",
+      "smells": [
+        "Cedar",
+        "Woody"
+      ],
+      "color": "brown",
+      "onboarding": false
+    },
+    {
+      "name": "Delta-3-Carene",
+      "effects": "Grounding, Focused",
+      "smells": [
+        "Pine",
+        "Cedar",
+        "Citrus"
+      ],
+      "color": "green",
+      "onboarding": false
+    },
+    {
+      "name": "Elemene",
+      "effects": "Relaxing",
+      "smells": [
+        "Floral",
+        "Herbal",
+        "Woody"
+      ],
+      "color": "white and grey",
+      "onboarding": false
+    },
+    {
+      "name": "Fenchol",
+      "effects": "Calm, Relaxing",
+      "smells": [
+        "Sweet",
+        "Herbal"
+      ],
+      "color": "light grey",
+      "onboarding": false
+    },
+    {
+      "name": "Geraniol",
+      "effects": "Uplifting, Calming",
+      "smells": [
+        "Rose"
+      ],
+      "color": "rose",
+      "onboarding": false
+    },
+    {
+      "name": "Guaiol",
+      "effects": "Soothing, Calming",
+      "smells": [
+        "Woody",
+        "Pine"
+      ],
+      "color": "grey",
+      "onboarding": true
+    },
+    {
+      "name": "Nerolidol",
+      "effects": "Soothing, Calming",
+      "smells": [
+        "Sweet",
+        "Floral"
+      ],
+      "color": "yellow",
+      "onboarding": false
+    },
+    {
+      "name": "Phellandrene",
+      "effects": "Stimulating, Uplifting, Anti-pain",
+      "smells": [
+        "Woody",
+        "Peppermint"
+      ],
+      "color": "red and white",
+      "onboarding": false
+    },
+    {
+      "name": "Pulegone",
+      "effects": "Energizing, Clarity",
+      "smells": [
+        "Minty",
+        "Sweet"
+      ],
+      "color": "mint green",
+      "onboarding": false
+    },
+    {
+      "name": "Selinene",
+      "effects": "Calming, Sedative/Stoned",
+      "smells": [
+        "Sweet",
+        "Earthy",
+        "Spice"
+      ],
+      "color": "rust red",
+      "onboarding": false
+    },
+    {
+      "name": "Terpineol",
+      "effects": "Uplifting, Calming",
+      "smells": [
+        "Lilac",
+        "Citrus"
+      ],
+      "color": "lilac purple",
+      "onboarding": false
+    }
   ],
   "activities": {
     "_about": "onboarding = shown on the 'favorite high activities' sign-up screen (pick up to 5).",
     "onboarding": [
-      "Walk", "Exercise", "Sleep", "Chill", "Run", "Sports", "TV", "Movies", "Be Creative",
-      "Art", "Chat", "Design/Fashion", "Hike", "Music", "Video Games", "Read", "Learn", "Work"
+      "Walk",
+      "Exercise",
+      "Sleep",
+      "Chill",
+      "Run",
+      "Sports",
+      "TV",
+      "Movies",
+      "Be Creative",
+      "Art",
+      "Chat",
+      "Design/Fashion",
+      "Hike",
+      "Music",
+      "Video Games",
+      "Read",
+      "Learn",
+      "Work"
     ],
     "other": [
-      "Stretch", "Have Fun", "Dance", "Meditate", "Destress", "Outdoors", "Pain Relief",
-      "Recovery", "Yoga", "Play", "Stargazing", "Cloudgazing"
+      "Stretch",
+      "Have Fun",
+      "Dance",
+      "Meditate",
+      "Destress",
+      "Outdoors",
+      "Pain Relief",
+      "Recovery",
+      "Yoga",
+      "Play",
+      "Stargazing",
+      "Cloudgazing"
     ]
   },
   "effectActivities": {
-    "Relax": ["Stretch", "TV", "Movies", "Chill"],
-    "Sleepy": ["Sleep", "Chill"],
-    "Euphoric": ["Have Fun", "Run", "Dance"],
-    "Energetic": ["Exercise", "Run", "Dance"],
-    "Calming": ["Meditate", "Music", "Stretch", "Chill"],
-    "Alert": ["Chat", "Be Creative", "Art"],
-    "Creative": ["Be Creative", "Music", "Art"],
-    "Anti-Anxiety": ["Destress", "Movies", "Chat", "Chill"],
-    "Grounding": ["Walk", "Hike", "Meditate", "Stretch", "Chill"],
-    "Anti-Appetite": ["Exercise", "Hike", "Outdoors"],
-    "Anti-Pain": ["Pain Relief", "Exercise", "Stretch", "Sleep", "Recovery", "Chill"],
-    "Clarity": ["Read", "Movies", "Art", "Be Creative"],
-    "Relief": ["Recovery", "Stretch", "Yoga", "Chill"],
-    "Focused": ["Work", "Be Creative", "Exercise"],
-    "Stimulating": ["Chat", "Movies", "Play", "Sports"],
-    "Sedative": ["Music", "Movies", "TV", "Chat", "Video Games", "Stargazing", "Cloudgazing", "Meditate", "Read", "Chill"]
-  }
+    "Relax": [
+      "Stretch",
+      "TV",
+      "Movies",
+      "Chill"
+    ],
+    "Sleepy": [
+      "Sleep",
+      "Chill"
+    ],
+    "Euphoric": [
+      "Have Fun",
+      "Run",
+      "Dance"
+    ],
+    "Energetic": [
+      "Exercise",
+      "Run",
+      "Dance"
+    ],
+    "Calming": [
+      "Meditate",
+      "Music",
+      "Stretch",
+      "Chill"
+    ],
+    "Alert": [
+      "Chat",
+      "Be Creative",
+      "Art"
+    ],
+    "Creative": [
+      "Be Creative",
+      "Music",
+      "Art"
+    ],
+    "Anti-Anxiety": [
+      "Destress",
+      "Movies",
+      "Chat",
+      "Chill"
+    ],
+    "Grounding": [
+      "Walk",
+      "Hike",
+      "Meditate",
+      "Stretch",
+      "Chill"
+    ],
+    "Anti-Appetite": [
+      "Exercise",
+      "Hike",
+      "Outdoors"
+    ],
+    "Anti-Pain": [
+      "Pain Relief",
+      "Exercise",
+      "Stretch",
+      "Sleep",
+      "Recovery",
+      "Chill"
+    ],
+    "Clarity": [
+      "Read",
+      "Movies",
+      "Art",
+      "Be Creative"
+    ],
+    "Relief": [
+      "Recovery",
+      "Stretch",
+      "Yoga",
+      "Chill"
+    ],
+    "Focused": [
+      "Work",
+      "Be Creative",
+      "Exercise"
+    ],
+    "Stimulating": [
+      "Chat",
+      "Movies",
+      "Play",
+      "Sports"
+    ],
+    "Sedative": [
+      "Music",
+      "Movies",
+      "TV",
+      "Chat",
+      "Video Games",
+      "Stargazing",
+      "Cloudgazing",
+      "Meditate",
+      "Read",
+      "Chill"
+    ]
+  },
+  "avatars": [
+    {
+      "name": "Sunrise cloud",
+      "image": "/avatars/cloud-01.svg"
+    },
+    {
+      "name": "Lavender cloud",
+      "image": "/avatars/cloud-02.svg"
+    },
+    {
+      "name": "Sage cloud",
+      "image": "/avatars/cloud-03.svg"
+    },
+    {
+      "name": "Rose cloud",
+      "image": "/avatars/cloud-04.svg"
+    },
+    {
+      "name": "Sky cloud",
+      "image": "/avatars/cloud-05.svg"
+    },
+    {
+      "name": "Gold cloud",
+      "image": "/avatars/cloud-06.svg"
+    },
+    {
+      "name": "Olive cloud",
+      "image": "/avatars/cloud-07.svg"
+    },
+    {
+      "name": "Teal cloud",
+      "image": "/avatars/cloud-08.svg"
+    },
+    {
+      "name": "Mauve cloud",
+      "image": "/avatars/cloud-09.svg"
+    },
+    {
+      "name": "Rust cloud",
+      "image": "/avatars/cloud-10.svg"
+    }
+  ]
 }

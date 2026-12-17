@@ -12,7 +12,7 @@ const db = new PGlite();
 await db.exec(`
   create role anon; create role authenticated;
   create schema auth;
-  create table auth.users (id uuid primary key);
+  create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}');
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema public, auth to anon, authenticated;
@@ -32,7 +32,7 @@ await db.exec(readFileSync(path.join(root, "supabase/seed.sql"), "utf8"));
 console.log("ok  seed.sql (ran twice)");
 
 const count = async (t) => (await db.query(`select count(*)::int as n from ${t}`)).rows[0].n;
-for (const t of ["terpenes", "effects", "activities", "terpene_effects", "effect_activities", "strains"]) {
+for (const t of ["terpenes", "effects", "activities", "avatars", "terpene_effects", "effect_activities", "strains"]) {
   console.log(`    ${t}: ${await count(`public.${t}`)}`);
 }
 
@@ -45,17 +45,21 @@ const expectError = async (sql, label) => {
 
 const a = "00000000-0000-0000-0000-00000000000a";
 const b = "00000000-0000-0000-0000-00000000000b";
-await db.exec(`insert into auth.users values ('${a}'), ('${b}');`);
-await db.exec(`insert into public.profiles (id, username, display_name, birthday) values
-  ('${a}', 'sesh_jt', 'JT', '1990-01-01'), ('${b}', 'friend', 'Friend', '1995-06-01');`);
-await db.exec(`insert into auth.users values ('00000000-0000-0000-0000-00000000000c')`);
-await expectError(
-  `insert into public.profiles (id, username, display_name, birthday)
-   values ('00000000-0000-0000-0000-00000000000c', 'kid', 'Kid', current_date - interval '20 years');`,
-  "profile under 21",
-);
-await db.exec(`insert into auth.users values ('00000000-0000-0000-0000-00000000000d')`);
-await expectError(`insert into public.profiles (id, username, display_name, birthday) values ('00000000-0000-0000-0000-00000000000d', 'SESH_JT', 'x', '1990-01-01')`, "duplicate username (any case)");
+const signUp = (id, username, birthday) =>
+  `insert into auth.users (id, raw_user_meta_data) values ('${id}',
+   '{"username": "${username}", "display_name": "${username}", "birthday": "${birthday}"}')`;
+
+// Signing up creates the profile automatically.
+await db.exec(signUp(a, "sesh_jt", "1990-01-01"));
+await db.exec(signUp(b, "friend", "1995-06-01"));
+if ((await count("public.profiles")) !== 2) fail("sign-up should create a profile");
+else console.log("ok  sign-up creates a profile");
+const kidBirthday = (await db.query(`select (current_date - interval '20 years')::date::text as d`)).rows[0].d;
+await expectError(signUp("00000000-0000-0000-0000-00000000000c", "kid", kidBirthday), "sign-up under 21");
+await expectError(signUp("00000000-0000-0000-0000-00000000000d", "SESH_JT", "1990-01-01"), "duplicate username (any case)");
+const avail = (await db.query(`select public.username_available('Sesh_JT') as taken, public.username_available('newbie') as free`)).rows[0];
+if (avail.taken !== false || avail.free !== true) fail("username_available gave the wrong answer");
+else console.log("ok  username check");
 await expectError(
   `insert into public.profile_picks (user_id, kind, terpene_id, rank) values ('${a}', 'terpene', 1, 4)`,
   "4th terpene in Terpene Profile",
@@ -69,7 +73,15 @@ await db.exec(`insert into public.strain_logs (user_id, strain_id, hearts) value
 if ((await count("public.try_list")) !== 0) fail("logging a strain should remove it from List To Try");
 else console.log("ok  logging a strain removes it from List To Try");
 
-// Access rules: a signed-in user can't write someone else's log or read birthdays.
+const id = async (table, name) =>
+  (await db.query(`select id from public.${table} where name = $1`, [name])).rows[0].id;
+const sleepy = await id("effects", "Sleepy");
+const relax = await id("effects", "Relax");
+const myrcene = await id("terpenes", "Myrcene");
+const limonene = await id("terpenes", "Limonene");
+const chill = await id("activities", "Chill");
+
+// Access rules and onboarding, as a signed-in user.
 await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${b}', false);`);
 await expectError(`insert into public.strain_logs (user_id, strain_id) values ('${a}', 2)`, "logging as another user");
 await expectError(`select birthday from public.profiles`, "reading birthdays");
@@ -78,6 +90,37 @@ if (visible !== 2) fail(`signed-in user should see 2 profiles, saw ${visible}`);
 else console.log("ok  signed-in users can see profiles");
 await db.exec(`insert into public.joint_points (giver_id, log_id) values ('${b}', 1)`);
 console.log("ok  giving a Joint Point to a friend's log");
+
+await expectError(`select public.save_onboarding('{}', '{}', '{}', '{}', null)`, "onboarding with no effects");
+await expectError(`select public.save_onboarding('{1,2,3,4}', '{${relax}}', '{}', '{}', null)`, "onboarding with 4 terpenes");
+
+// Skipping terpenes builds the Terpene Profile from effects.
+await db.exec(`select public.save_onboarding('{}', '{${sleepy},${relax}}', '{${chill}}', '{1,2}', 1)`);
+const derived = (await db.query(
+  `select t.name, p.rank, p.source from public.profile_picks p join public.terpenes t on t.id = p.terpene_id
+   where p.user_id = '${b}' and p.kind = 'terpene' order by p.rank`)).rows;
+if (derived.length !== 3 || derived[0].name !== "Myrcene" || derived.some((r) => r.source !== "from_effects")) {
+  fail(`Terpene Profile from effects was wrong: ${JSON.stringify(derived)}`);
+} else {
+  console.log(`ok  Terpene Profile from Sleepy + Relax: ${derived.map((r) => r.name).join(", ")}`);
+}
+const me = (await db.query(`select avatar_id, onboarded_at from public.profiles where id = '${b}'`)).rows[0];
+if (me.avatar_id !== 1 || !me.onboarded_at) fail("onboarding should set the avatar and finish onboarding");
+else console.log("ok  onboarding saves avatar and marks the profile finished");
+
+// Picking terpenes keeps them, and saving again replaces the old picks.
+await db.exec(`select public.save_onboarding('{${limonene},${myrcene}}', '{${relax}}', '{}', '{}', 2)`);
+const picks = (await db.query(
+  `select kind, count(*)::int as n from public.profile_picks where user_id = '${b}' group by kind order by kind`)).rows;
+const summary = Object.fromEntries(picks.map((r) => [r.kind, r.n]));
+if (summary.terpene !== 2 || summary.effect !== 1 || summary.activity || summary.favorite_strain) {
+  fail(`re-saving onboarding should replace picks: ${JSON.stringify(summary)}`);
+} else console.log("ok  picked terpenes are kept and re-saving replaces old picks");
+
+const popular = (await db.query(`select name from public.popular_strains(6)`)).rows.map((r) => r.name);
+if (popular[0] !== (await db.query(`select name from public.strains where id = 1`)).rows[0].name || popular.length !== 6) {
+  fail(`popular_strains should lead with this week's logged strain: ${popular}`);
+} else console.log(`ok  Popular This Week: ${popular.join(", ")}`);
 await db.exec(`reset role;`);
 
 await db.close();

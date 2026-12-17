@@ -55,6 +55,20 @@ insert into public.activities (name, onboarding) values
   ('Cloudgazing', false)
 on conflict (name) do update set onboarding = excluded.onboarding;
 
+-- Avatars
+insert into public.avatars (name, image_path) values
+  ('Sunrise cloud', '/avatars/cloud-01.svg'),
+  ('Lavender cloud', '/avatars/cloud-02.svg'),
+  ('Sage cloud', '/avatars/cloud-03.svg'),
+  ('Rose cloud', '/avatars/cloud-04.svg'),
+  ('Sky cloud', '/avatars/cloud-05.svg'),
+  ('Gold cloud', '/avatars/cloud-06.svg'),
+  ('Olive cloud', '/avatars/cloud-07.svg'),
+  ('Teal cloud', '/avatars/cloud-08.svg'),
+  ('Mauve cloud', '/avatars/cloud-09.svg'),
+  ('Rust cloud', '/avatars/cloud-10.svg')
+on conflict (name) do update set image_path = excluded.image_path;
+
 -- Terpenes
 insert into public.terpenes (name, effect_words, smells, color, onboarding) values
   ('Myrcene', 'Relaxing, Sleepy', array['Earthy', 'Clove', 'Hops', 'Skunk']::text[], 'brown', true),

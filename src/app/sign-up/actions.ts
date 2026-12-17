@@ -1,0 +1,69 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { supabaseConfigured } from "@/lib/supabase/config";
+import { type FormState, text } from "@/lib/forms";
+import { checkSignUp, isoDate } from "@/lib/validation";
+
+async function siteUrl() {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  return `${proto}://${host}`;
+}
+
+export async function signUp(_prev: FormState, form: FormData): Promise<FormState> {
+  const values = {
+    displayName: text(form, "displayName"),
+    username: text(form, "username"),
+    email: text(form, "email").toLowerCase(),
+    month: text(form, "month"),
+    day: text(form, "day"),
+    year: text(form, "year"),
+  };
+  const password = String(form.get("password") ?? "");
+  const year = Number(values.year);
+  const month = Number(values.month);
+  const day = Number(values.day);
+
+  const problem = checkSignUp({ ...values, password, year, month, day });
+  if (problem) return { error: problem, values };
+  if (!supabaseConfigured) return { error: "Sign-up isn't switched on yet.", values };
+
+  const supabase = await createClient();
+  const { data: available, error: lookupError } = await supabase.rpc("username_available", {
+    name: values.username,
+  });
+  if (lookupError) return { error: "Something went wrong. Please try again.", values };
+  if (!available) return { error: "That username is taken. Try another one.", values };
+
+  const { error } = await supabase.auth.signUp({
+    email: values.email,
+    password,
+    options: {
+      emailRedirectTo: `${await siteUrl()}/auth/confirm?next=/onboarding`,
+      captchaToken: text(form, "cf-turnstile-response") || undefined,
+      data: {
+        username: values.username,
+        display_name: values.displayName,
+        birthday: isoDate(year, month, day),
+      },
+    },
+  });
+  if (error) {
+    if (error.code === "user_already_exists") {
+      return { error: "That email already has an account. Try signing in.", values };
+    }
+    if (error.code === "weak_password") {
+      return { error: "Pick a stronger password.", values };
+    }
+    if (error.code === "captcha_failed") {
+      return { error: "Please complete the robot check.", values };
+    }
+    return { error: "We couldn't create your account. Please try again.", values };
+  }
+  redirect(`/sign-up/check-email?email=${encodeURIComponent(values.email)}`);
+}
