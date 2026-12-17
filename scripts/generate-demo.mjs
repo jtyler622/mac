@@ -1,17 +1,19 @@
-// Builds supabase/demo-data.sql from data/demo-logs.csv: sample people and journal entries so the
+// Builds supabase/demo-data.sql from data/demo-logs.tsv: sample people and journal entries so the
 // Feed has something in it while testing. Every demo person is marked is_demo, and
 // supabase/demo-remove.sql deletes them all (and everything they logged) before launch.
 //
-// One row per entry. Columns:
+// One row per entry. Comma- or tab-separated (a copy from Google Sheets works). Columns:
 //   person      the name shown on the post ("Sam"). Each name becomes one demo account.
-//   friend      yes = becomes a friend of every real user (their logs show in My Circle / Like You);
-//               no = a stranger (their logs show in Suggested)
+//               Every other person becomes a friend of every real user (their logs show in
+//               My Circle and Like You); the rest are strangers (their logs show in Suggested).
 //   days_ago    0 = today. Keep it under 7 for Strain of the Week and Like You.
 //   strain, brand, dispensary, city, state, hearts (1-5), type (indica/sativa/hybrid), notes
-//   terpenes, feelings, activities, smells: lists separated by | (e.g. Myrcene|Limonene)
+//   terpenes, feelings, activities, smells: lists separated by commas or | (e.g. Myrcene, Limonene)
+// Header names can be written like "Hearts (1-5)" or "Days ago"; case and extra words don't matter.
 // Run: node scripts/generate-demo.mjs [path/to/your.csv]
 import { readFileSync, writeFileSync } from "node:fs";
 
+let sep = ",";
 const parse = (line) => {
   const out = [];
   let cur = "", q = false;
@@ -22,14 +24,14 @@ const parse = (line) => {
       else if (c === '"') q = false;
       else cur += c;
     } else if (c === '"') q = true;
-    else if (c === ",") { out.push(cur); cur = ""; }
+    else if (c === sep) { out.push(cur); cur = ""; }
     else cur += c;
   }
   out.push(cur);
   return out.map((s) => s.trim());
 };
 const sql = (s) => (s === "" || s == null ? "null" : `'${String(s).replace(/'/g, "''")}'`);
-const list = (s) => (s ? s.split("|").map((x) => x.trim()).filter(Boolean) : []);
+const list = (s) => (s ? s.split(/[|,]/).map((x) => x.trim()).filter(Boolean) : []);
 const arr = (xs) => (xs.length ? `array[${xs.map((x) => sql(x.toLowerCase())).join(",")}]::text[]` : "'{}'::text[]");
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 18) || "friend";
 
@@ -40,16 +42,18 @@ const known = {
   activities: new Set([...ref.activities.onboarding, ...ref.activities.other].map((a) => (typeof a === "string" ? a : a.name).toLowerCase())),
 };
 
-const file = process.argv[2] ?? "data/demo-logs.csv";
+const file = process.argv[2] ?? "data/demo-logs.tsv";
 const [header, ...lines] = readFileSync(file, "utf8").replace(/\r/g, "").trim().split("\n");
-const cols = parse(header).map((c) => c.toLowerCase());
+if (header.includes("\t")) sep = "\t";
+// "Hearts (1-5)" -> hearts, "Days ago" -> days_ago
+const cols = parse(header).map((c) => c.toLowerCase().replace(/\(.*?\)/g, "").trim().replace(/\s+/g, "_"));
 const rows = lines.filter((l) => l.trim()).map((l) => Object.fromEntries(parse(l).map((v, i) => [cols[i], v])));
 
 const warnings = [];
 const people = new Map();
 for (const r of rows) {
   if (!r.person || !r.strain) continue;
-  if (!people.has(r.person)) people.set(r.person, { name: r.person, friend: /^y/i.test(r.friend ?? ""), username: `demo_${slug(r.person)}` });
+  if (!people.has(r.person)) people.set(r.person, { name: r.person, friend: people.size % 2 === 0, username: `demo_${slug(r.person)}` });
   for (const kind of ["terpenes", "feelings", "activities"]) {
     for (const x of list(r[kind])) if (!known[kind].has(x.toLowerCase())) warnings.push(`"${x}" isn't one of our ${kind} (row for ${r.person}, ${r.strain}); it will be skipped`);
   }
