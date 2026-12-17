@@ -217,7 +217,7 @@ const c = "00000000-0000-0000-0000-00000000000c";
 await db.exec(`reset role;`);
 await db.exec(signUp(c, "pal", "1992-02-02"));
 const as = (id) => db.exec(`reset role; select set_config('request.jwt.claim.sub', '${id}', false); set role authenticated;`);
-const one = async (sql) => Object.values((await db.query(sql)).rows[0])[0];
+const one = async (sql) => Object.values((await db.query(sql)).rows[0] ?? { v: null })[0];
 const uname = async (id) => (await db.query(`select username from public.profiles where id = '${id}'`)).rows[0].username;
 const [aName, bName, cName] = [await uname(a), await uname(b), await uname(c)];
 await db.exec(`delete from public.friendships`);
@@ -286,6 +286,64 @@ const sugg = (await db.query(`select (card).username from public.feed_suggested(
 if (sugg.includes(aName) && !sugg.includes(bName) && !sugg.includes(cName)) console.log("ok  Suggested feed shows non-friends only");
 else fail(`Suggested feed wrong: ${JSON.stringify(sugg)}`);
 await db.exec(`reset role;`);
+
+// Terpene log: journal entries, lab tests and the Log a strain auto-fill.
+const logTerps = await one(`select count(*)::int from public.log_tags where kind = 'terpene'`);
+const logObs = await one(`select count(*)::int from public.terpene_observations where source = 'log'`);
+if (logTerps > 0 && logTerps === logObs) console.log(`ok  terpene log has every terpene from journal entries (${logObs})`);
+else fail(`terpene log should match journal terpenes: ${logObs} vs ${logTerps}`);
+const lab = readFileSync(path.join(root, "supabase/seed-lab-terpenes.sql"), "utf8");
+await db.exec(lab);
+const labRows = await one(`select count(*)::int from public.terpene_observations where source = 'lab'`);
+await db.exec(lab);
+if (labRows > 5000 && labRows === (await one(`select count(*)::int from public.terpene_observations where source = 'lab'`)))
+  console.log(`ok  seed-lab-terpenes.sql (ran twice): ${labRows} lab readings`);
+else fail(`lab terpenes wrong: ${labRows}`);
+const curaleafStrain = await one(`select s.id from public.terpene_observations o join public.strains s on s.id = o.strain_id
+  where o.brand = 'Curaleaf' and o.source = 'lab' limit 1`);
+const atShop = await one(`select d.name from public.strain_logs l join public.dispensaries d on d.id = l.dispensary_id
+  join public.log_tags lt on lt.log_id = l.id and lt.kind = 'terpene' limit 1`);
+const shopStrain = await one(`select l.strain_id from public.strain_logs l join public.dispensaries d on d.id = l.dispensary_id
+  join public.log_tags lt on lt.log_id = l.id and lt.kind = 'terpene' limit 1`);
+await as(a);
+const byBrand = (await db.query(`select * from public.suggest_terpenes(${curaleafStrain}, 'curaleaf', null)`)).rows;
+const byShop = (await db.query(`select * from public.suggest_terpenes(${curaleafStrain}, null, 'Curaleaf')`)).rows;
+const anywhere = (await db.query(`select * from public.suggest_terpenes(${curaleafStrain}, 'No Such Brand', null)`)).rows;
+if (byBrand.length && byBrand[0].basis === "this strain from curaleaf" && byBrand[0].lab_tests
+    && byShop[0]?.basis === "this strain from Curaleaf" && anywhere[0]?.basis === "this strain")
+  console.log("ok  terpene auto-fill: brand, the shop's own brand, then any brand");
+else fail(`suggest_terpenes wrong: ${JSON.stringify({ byBrand, byShop, anywhere })}`);
+if (atShop) {
+  const r = (await db.query(`select basis from public.suggest_terpenes(${shopStrain}, null, '${atShop.replace(/'/g, "''")}')`)).rows;
+  if (r[0]?.basis?.startsWith("this strain at ")) console.log("ok  terpene auto-fill uses what was logged at that shop");
+  else fail(`suggest_terpenes by shop wrong: ${JSON.stringify(r)}`);
+}
+if ((await one(`select count(*)::int from public.terpene_observations`)) === 0) console.log("ok  the terpene log can't be read directly (only in totals)");
+else fail("the terpene log should not be readable directly");
+await db.exec(`reset role;`);
+
+// Demo people.
+const demo = readFileSync(path.join(root, "supabase/demo-data.sql"), "utf8");
+await db.exec(demo);
+await db.exec(demo);
+const demoPeople = await one(`select count(*)::int from public.profiles where is_demo`);
+const demoLogs = await one(`select count(*)::int from public.strain_logs l join public.profiles p on p.id = l.user_id where p.is_demo`);
+const demoTerps = await one(`select count(*)::int from public.profile_picks pp join public.profiles p on p.id = pp.user_id where p.is_demo and pp.kind = 'terpene'`);
+const demoObs = await one(`select count(*)::int from public.terpene_observations o join public.strain_logs l on l.id = o.log_id join public.profiles p on p.id = l.user_id where p.is_demo`);
+const demoFriends = await one(`select count(*)::int from public.friendships f join public.profiles p on p.id = f.requester_id where p.is_demo`);
+if (demoPeople === 3 && demoLogs === 5 && demoTerps > 0 && demoObs > 0 && demoFriends > 0)
+  console.log(`ok  demo-data.sql (ran twice): ${demoPeople} people, ${demoLogs} entries, ${demoFriends} friendships`);
+else fail(`demo data wrong: ${JSON.stringify({ demoPeople, demoLogs, demoTerps, demoObs, demoFriends })}`);
+await as(a);
+const atCuraleaf = (await db.query(`select basis from public.suggest_terpenes((select id from public.strains where name = 'Blue Dream'), null, 'Curaleaf')`)).rows;
+if (atCuraleaf[0]?.basis === "this strain at Curaleaf") console.log("ok  terpene auto-fill uses what was logged at that shop");
+else fail(`suggest_terpenes by shop wrong: ${JSON.stringify(atCuraleaf)}`);
+await db.exec(`reset role;`);
+await db.exec(readFileSync(path.join(root, "supabase/demo-remove.sql"), "utf8"));
+if ((await one(`select count(*)::int from public.profiles where is_demo`)) === 0
+    && (await one(`select count(*)::int from public.terpene_observations o where o.log_id is not null and not exists (select 1 from public.strain_logs l where l.id = o.log_id)`)) === 0)
+  console.log("ok  demo-remove.sql removes every demo person and entry");
+else fail("demo-remove left demo data behind");
 
 await db.close();
 if (process.exitCode) console.error("Database check failed.");

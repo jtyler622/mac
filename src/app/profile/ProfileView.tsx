@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import Hearts from "@/components/Hearts";
 import { terpeneColor } from "@/lib/colors";
+import { JointIcon } from "@/components/JointPointButton";
 import { activityLabel } from "@/lib/activities";
 
 export type Terpene = { terpene_id: number; name: string; color: string | null; effects: string[]; five_heart_logs: number; source: string };
@@ -54,9 +55,14 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
           <h1>{displayName}</h1>
           <p className="handle">@{username}</p>
           {jointPoints && (
-            <p className="jp-tally" title="Joint Points are like a thumbs up for a helpful log">
-              <strong>{jointPoints.received}</strong> Joint Points received · <strong>{jointPoints.sent}</strong> given
-            </p>
+            <div className="jp-box" title="Joint Points are a thumbs up others give your logs">
+              <JointIcon />
+              <div>
+                <p className="jp-box-count">{jointPoints.received.toLocaleString()}</p>
+                <p className="jp-box-label">Joint Points earned</p>
+                <p className="jp-box-given">{jointPoints.sent.toLocaleString()} given to others</p>
+              </div>
+            </div>
           )}
           {feelings.length > 0 && (
             <div className="profile-row">

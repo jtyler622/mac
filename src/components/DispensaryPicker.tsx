@@ -16,7 +16,7 @@ function miles(a: Point, b: Point) {
 /**
  * Dispensary name box with auto-fill. Typing "Buzzy" lists matching licensed shops, nearest first
  * (using the browser's location if the visitor allows it, otherwise the state they typed).
- * Picking one fills in the city and state. Any other name can still be typed freely.
+ * Picking one (or typing a shop's full name) fills in the city and state. Any other name can still be typed freely.
  */
 export default function DispensaryPicker({
   value,
@@ -95,7 +95,15 @@ export default function DispensaryPicker({
           askLocation();
           setOpen(true);
         }}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onBlur={() => {
+          // Typed the full name without picking from the list? Pick the matching shop (nearest first)
+          // so the city and state still fill in.
+          const exact = picked ? [] : shown.filter((s) => s.name.toLowerCase() === q);
+          setTimeout(() => {
+            setOpen(false);
+            if (exact.length > 0) pick(exact[0]);
+          }, 150);
+        }}
         maxLength={80}
         placeholder="Start typing, e.g. Buzzy"
         autoComplete="off"

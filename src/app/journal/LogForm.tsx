@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import StrainPicker, { type Strain } from "@/components/StrainPicker";
 import DispensaryPicker from "@/components/DispensaryPicker";
@@ -41,6 +42,9 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   const [smellText, setSmellText] = useState("");
   // Feelings filled in from terpenes (not picked by hand), so they can come off again with the terpene.
   const [autoEffects, setAutoEffects] = useState<number[]>([]);
+  // Terpenes filled in from what others logged (and lab tests), until the person changes them.
+  const [autoTerps, setAutoTerps] = useState<number[]>([]);
+  const [terpBasis, setTerpBasis] = useState<string | null>(null);
   const [notes, setNotes] = useState(initial.notes);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
@@ -66,10 +70,52 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     setSmells((l) => (l.length >= 10 || l.some((x) => x.toLowerCase() === sm.toLowerCase()) ? l : [...l, sm]));
   }
 
+  // Sets the terpenes and keeps the feelings in step: adds the feelings the new terpenes bring
+  // and takes back ones that were only there because of terpenes that are gone.
+  function applyTerpenes(next: number[], effects = effectIds, auto = autoEffects) {
+    setTerpeneIds(next);
+    const suggested = new Set(options.terpenes.filter((t) => next.includes(t.id)).flatMap((t) => t.effectIds));
+    const drop = auto.filter((e) => !suggested.has(e));
+    const kept = effects.filter((e) => !drop.includes(e));
+    const added = [...suggested].filter((e) => !kept.includes(e)).slice(0, Math.max(0, 10 - kept.length));
+    setEffectIds([...kept, ...added]);
+    setAutoEffects([...auto.filter((e) => suggested.has(e)), ...added]);
+  }
+
+  // Once a strain is picked (and again when the brand or shop changes), fill in its terpenes
+  // from the terpene log, unless the person has picked terpenes themselves.
+  const sameSet = (a: number[], b: number[]) => a.length === b.length && a.every((x) => b.includes(x));
+  const untouched = sameSet(terpeneIds, autoTerps);
+  useEffect(() => {
+    if (!strain || !untouched) return;
+    let stale = false;
+    const timer = setTimeout(async () => {
+      const { data } = await createClient().rpc("suggest_terpenes", {
+        strain: strain.id,
+        brand_name: brand || null,
+        shop_name: dispensary || null,
+      });
+      if (stale) return;
+      const rows = (data ?? []) as { terpene_id: number; reports: number; basis: string; lab_tests: boolean }[];
+      const ids = rows.map((r) => r.terpene_id);
+      const reports = rows.reduce((n, r) => Math.max(n, r.reports), 0);
+      setTerpBasis(rows.length ? `${rows[0].basis} (${reports} report${reports === 1 ? "" : "s"}${rows.some((r) => r.lab_tests) ? ", including lab tests from Cannlytics" : ""})` : null);
+      setAutoTerps(ids);
+      applyTerpenes(ids);
+    }, 300);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+    // Only re-run when what's being logged changes, not on every terpene state change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [strain?.id, brand, dispensary]);
+
   // Picking a terpene fills in its feelings; removing it takes back the ones it filled in.
   function toggleTerpene(id: number) {
     const next = toggle(terpeneIds, id);
     if (next === terpeneIds) return;
+    setTerpBasis(null);
     setTerpeneIds(next);
     const suggested = new Set(options.terpenes.filter((t) => next.includes(t.id)).flatMap((t) => t.effectIds));
     if (next.includes(id)) {
@@ -170,8 +216,40 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
       </section>
 
       <section className="log-section">
+        <h2>Where it&apos;s from</h2>
+        <div className="row-2">
+          <label className="field">
+            <span>Brand</span>
+            <input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={80} placeholder="e.g. Cookies" />
+          </label>
+          <div className="field">
+            <span>Dispensary</span>
+            <DispensaryPicker
+              value={dispensary}
+              onChange={setDispensary}
+              state={state}
+              onPick={(shop) => {
+                setCity(shop.city);
+                setState(shop.state);
+              }}
+            />
+          </div>
+          <label className="field">
+            <span>City</span>
+            <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} />
+          </label>
+          <label className="field">
+            <span>State</span>
+            <input value={state} onChange={(e) => setState(e.target.value)} maxLength={30} />
+          </label>
+        </div>
+      </section>
+
+      <section className="log-section">
         <h2>Terpenes</h2>
-        <p className="muted small">From the label, if it lists them. Up to 5.</p>
+        <p className="muted small">
+          {terpBasis && untouched ? `Filled in from ${terpBasis}. Tap to change. Up to 5.` : "From the label, if it lists them. Up to 5."}
+        </p>
         <div className="chips">
           {options.terpenes.map((t) => (
             <button
@@ -265,35 +343,6 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
         </div>
       </section>
 
-      <section className="log-section">
-        <h2>Where it&apos;s from</h2>
-        <div className="row-2">
-          <label className="field">
-            <span>Brand</span>
-            <input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={80} placeholder="e.g. Cookies" />
-          </label>
-          <div className="field">
-            <span>Dispensary</span>
-            <DispensaryPicker
-              value={dispensary}
-              onChange={setDispensary}
-              state={state}
-              onPick={(shop) => {
-                setCity(shop.city);
-                setState(shop.state);
-              }}
-            />
-          </div>
-          <label className="field">
-            <span>City</span>
-            <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} />
-          </label>
-          <label className="field">
-            <span>State</span>
-            <input value={state} onChange={(e) => setState(e.target.value)} maxLength={30} />
-          </label>
-        </div>
-      </section>
 
       <section className="log-section">
         <h2>Notes</h2>

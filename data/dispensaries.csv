@@ -44,6 +44,9 @@ ny-ocm:CFC42385-B526-4B72-8853-79E9BC6639A4,Ava Flower,1280 1st Ave,New York,NY,
 ny-ocm:3228E10B-86F7-4EA2-813A-D1C6AF76B3FF,Back Home Cannabis,3056 State Route 213 E Ste 1,Stone Ridge,NY,12484,41.8616,-74.1697
 ny-ocm:A04615DA-61C5-4453-A9CB-4792CA4ABF4E,Bad Maryjane,799 Lexington Ave,New York,NY,10065,40.7651,-73.9638
 ny-ocm:D4CB4760-B47E-4DB0-9027-B9BEB90028A1,Bashira International,133 Wyckoff Ave,Brooklyn,NY,11237,40.7006,-73.918
+ny-ocm:LID264,Be.,204-206 Flatbush Ave,Brooklyn,NY,11217,40.6816,-73.9798
+ny-ocm:LID132,Be.,338 New Dorp Lane,Staten Island,NY,10306,40.5682,-74.1184
+ny-ocm:LID023,Be. (Medical),1147 Route 9,Wappingers Falls,NY,12590,41.595,-73.8876
 ny-ocm:3044C312-E2C6-4574-BCF8-1DC7B1C677FD,Beast Coast Group,16105 29th Ave STORE,Flushing,NY,11358,40.7606,-73.7968
 ny-ocm:0530ACDC-8478-4A0D-9761-BAC6BB2CF05E,Beleaf Calverton,4462 Middle Country Rd,Calverton,NY,11933,40.9297,-72.7423
 ny-ocm:15B19826-7232-43B6-B53A-55246CD9920F,Bellanova,331 East 9th St.,New York,NY,10003,40.7313,-73.9892
@@ -104,6 +107,8 @@ ny-ocm:2A90E8B7-ADA1-42A3-B8A8-0E5F79ADF6B8,Cannabis Dispensary,7560 Niagara Fal
 ny-ocm:D1E3CA40-A8C9-4FDA-8DF3-77E3FEBF34F5,Cannabis Group NY,14518 14th Ave,Whitestone,NY,11357,40.7851,-73.8096
 ny-ocm:45C9A2D4-8493-4739-B678-7647BB84E295,Cannabis Huts,165 S Plank Rd,Newburgh,NY,12550,41.5372,-74.0526
 ny-ocm:55D2049D-50F2-4B52-8649-CAA7F1A0AB31,Cannabis Realm of New York,475 Central Ave,White Plains,NY,10606,41.0247,-73.7781
+ny-ocm:LID034,Cannabist (Medical),44 Court Street,Brooklyn,NY,11201,40.694,-73.9903
+ny-ocm:LID055,Cannabist (Medical),200 West Ridge Rd.,Rochester,NY,14615,43.2058,-77.6521
 ny-ocm:5EE9108A-1160-4914-998A-7D18C84EFF13,Cannabliss Recreational,217 S Plank Rd,Newburgh,NY,12550,41.5372,-74.0526
 ny-ocm:D9658F2D-8ECC-4795-A622-E22426673C51,CannaCabana,1164 New York Route 29,Saratoga,NY,12871,43.0878,-73.6007
 ny-ocm:EBBDE7EE-CEDE-47BA-8FB4-14B02B76C7AA,Cannadreams,862 9th Ave,New York,NY,10019,40.7651,-73.9858
@@ -148,6 +153,12 @@ ny-ocm:C5B6A4E0-DD4B-4E01-B097-DC1CFB2BEB7E,Create Kindness,911 N Salina St,Syra
 ny-ocm:A6250D88-FE51-4ACB-96DD-C4CD27062E70,Crush New Scotland & Grove Dispensary,45 Grove Ave,Albany,NY,12208,42.656,-73.7964
 ny-ocm:661B235E-2E48-4AD7-A2F8-C3A9FA919400,Crystonio,230 W Main St,Batavia,NY,14020,43.0003,-78.1929
 ny-ocm:5BABE2C0-A333-4E14-B253-D016B19A3182,Culture Cannabis Company,90 E Market St Unit 101,Corning,NY,14830,42.1383,-77.0475
+ny-ocm:LID111,Curaleaf,107-18 70th Rd.,Forest Hills,NY,11375,40.7229,-73.8473
+ny-ocm:LID107,Curaleaf,8 North Plank Rd.,Newburgh,NY,12550,41.5372,-74.0526
+ny-ocm:LID020,Curaleaf,345 Cornelia St,Plattsburgh,NY,12901,44.6927,-73.466
+ny-ocm:LID067,Curaleaf (Medical),255 Glen Cove Rd.,Carle Place,NY,11514,40.7512,-73.6119
+ny-ocm:LID192,Curaleaf (Medical),532 Chili Ave,Rochester,NY,14611,43.1484,-77.6394
+ny-ocm:LID278,Curaleaf (Medical),4141 South Salina Street,Syracuse,NY,13205,43.0123,-76.1452
 ny-ocm:21F07EE2-651B-43B2-A57E-9B0A135F5264,Cussin's Cannabis,2075 Central Ave,Schenectady,NY,12304,42.7841,-73.9094
 ny-ocm:6983E33A-52AF-425E-BB35-33FC430B220F,Dagga,157 W 72nd St,New York,NY,10023,40.7764,-73.9827
 ny-ocm:3F11E46F-42E9-41D9-9A50-14DA5EF188FE,Dagmar Cannabis,412 W Broadway,New York,NY,10012,40.7255,-73.9983
@@ -215,6 +226,8 @@ ny-ocm:26398493-E68D-47F2-AA37-CF145EFF3472,Flower Hill,7928 Metropolitan Ave,Mi
 ny-ocm:4FADEFE8-6DBD-4C5B-8D39-DB25D896D6C5,Flower Power Dispensers,22 W 66th St,New York,NY,10023,40.7764,-73.9827
 ny-ocm:8A5230A2-1FEC-4F9E-8FB0-109403F7DE3F,Flower Power Maspeth,7110 Grand Ave,Maspeth,NY,11378,40.7239,-73.8997
 ny-ocm:9A80AEE1-ED3F-43BA-9D35-4FBDDA2318DA,Flower Shak,114-19 Rockaway Beach Blvd,Rockaway Park,NY,11694,40.5766,-73.8428
+ny-ocm:LID170,Fluent,75 Mamaroneck Avenue,White Plains,NY,10601,41.033,-73.7652
+ny-ocm:LID097,Fluent (Medical),2140 Erie Boulevard,East Syracuse,NY,13224,43.0421,-76.1046
 ny-ocm:03F37735-6B0A-4A22-B8F0-7EED69A0EC04,Flushing Cannabis,136-15 Roosevelt Ave,Flushing,NY,11354,40.7667,-73.8241
 ny-ocm:D6B35D60-2772-4D65-A3B8-4442781B77FD,Flynnstoned,219 Walton St,Syracuse,NY,13202,43.041,-76.1489
 ny-ocm:6859EDF7-4AEC-412A-A188-C1622F2FC600,Flynnstoned Cannabis Company,1143 Upper Front St,Binghamton,NY,13905,42.1151,-75.9309
@@ -502,6 +515,11 @@ ny-ocm:634FFFA6-CEE1-4066-81DF-E8E1119132CF,Reef,2532 Route 9N,Greenfield Center
 ny-ocm:73F17025-5440-4FDC-BD2C-BA838AF4435E,Renaissant Nyc,4007 Queens Blvd # A,Sunnyside,NY,11104,40.7436,-73.9216
 ny-ocm:29B57D25-2C85-4BE7-AA74-9B0F2A056D2A,Rezidue,723 11th Ave,New York,NY,10019,40.7651,-73.9858
 ny-ocm:5B221C20-ED5B-426E-BBF4-FC1F53F3672B,Ripe Cannabis (Assumed Name ID #: 7224450),"245 Broadway, Suite 4",Schenectady,NY,12305,42.8161,-73.9398
+ny-ocm:LID345,Rise,1675 US-9,Clifton Park,NY,12065,42.8499,-73.7851
+ny-ocm:LID098,Rise,6701 Manlius Center Road,East Syracuse,NY,13057,43.0734,-76.0558
+ny-ocm:LID057,Rise,556 Jefferson Road,Rochester,NY,14623,43.0834,-77.6344
+ny-ocm:LID068,Rise (Medical),309 W Park Ave,Long Beach,NY,11561,40.5877,-73.6595
+ny-ocm:LID344,Rise (Medical),2E 30th Street,New York,NY,10016,40.7443,-73.9781
 ny-ocm:089F8263-4CEC-486E-9D03-721D10A6A134,Riverbend Dispensary,531 Warren St,Hudson,NY,12534,42.247,-73.7552
 ny-ocm:5E7895AF-F7D3-4CE9-A577-96A0607BF20E,Rkws,577 Forest Ave,Buffalo,NY,14222,42.9164,-78.8763
 ny-ocm:BCC559A7-8803-47DE-903C-CF3BC42F4F2A,Robinson's Dispensary,106 Everett Rd,Albany,NY,12205,42.7198,-73.8207
@@ -558,6 +576,9 @@ ny-ocm:4CF53CBE-6625-486D-969A-6B8D862645DA,Strains for Life Powered by Indoor T
 ny-ocm:6CBD7BA8-C97A-4CF4-A400-43052A9A7905,Strong Strains,19 Technology Dr,East Setauket,NY,11733,40.9426,-73.1116
 ny-ocm:416CA378-DD7C-4D1B-85DE-5F0D382B9F85,Studio57NY,570 -574 Midland Ave,Staten Island,NY,10306,40.5682,-74.1184
 ny-ocm:6219D9E5-DB8D-4443-8943-9ACE724BED10,Sunflower Dispensary,377 Metropolitan Ave,Brooklyn,NY,11211,40.7095,-73.9563
+ny-ocm:LID138,Sunnyside (Medical),345 Route 304,Bardonia,NY,10956,41.1472,-73.9962
+ny-ocm:LID310,Sunnyside (Medical),277 Walt Whitman Road,Huntington Station,NY,11746,40.8143,-73.3634
+ny-ocm:LID095,Sunnyside (Medical),4776 Commercial Drive,New Hartford,NY,13413,43.0654,-75.2906
 ny-ocm:059AC7FE-273A-4132-9F08-6A9FE10CCEE5,Sunset Cannabis Club,512 55th St,Brooklyn,NY,11220,40.6412,-74.0133
 ny-ocm:FDBA8702-10A8-468F-9EA3-37A3821AF050,Sunwalker Farms,39 Eastern Blvd Unit 101,Canandaigua,NY,14424,42.8689,-77.2846
 ny-ocm:CEA242FD-E408-49FD-90A9-3514F526F1CA,Superbness,110 Broadway,Brooklyn,NY,11249,40.6451,-73.945
@@ -674,9 +695,17 @@ ny-ocm:83709D50-1F84-42AA-BADF-830EB2AD81FC,Venus Cannabis Shop,248-06 Northern 
 ny-ocm:3B1B649F-17FD-475F-8C1A-5CB6C564CED9,Verdi,158 W 23rd St,New York,NY,10011,40.7402,-73.9996
 ny-ocm:99656AA6-6AEA-4C2C-A0BD-87394CA15570,Verdi Park Slope,360 7th Ave,Brooklyn,NY,11215,40.6669,-73.9828
 ny-ocm:6CE55A05-4B83-4CFD-835A-12E364E37E59,Vereleaf,383 8th Ave,New York,NY,10001,40.7484,-73.9967
+ny-ocm:LID101,Verilife,5841 Bridge Street,East Syracuse,NY,13057,43.0734,-76.0558
+ny-ocm:LID002,Verilife,2 Wade Road,Latham,NY,12110,42.7462,-73.763
+ny-ocm:LID006,Verilife (Medical),25-27 West Fordham Rd,Bronx,NY,10468,40.8662,-73.9003
+ny-ocm:LID028,Verilife (Medical),3760 Union Road,Cheektowaga,NY,14225,42.9255,-78.7481
 ny-ocm:AE431B96-AE6B-4354-BD44-C13D052F1D68,Victory Dispensary,3653 E Tremont Ave,Bronx,NY,10465,40.8261,-73.8196
 ny-ocm:20FE51CB-E159-4F35-8B0F-9384A862CAB9,Victory Road Farm,556 Victory Rd,Red Creek,NY,13143,43.2291,-76.7146
 ny-ocm:EC5B2C5D-7E08-43A3-AB11-21AB2D505F19,Village one stop smoke shop,11 Commercial St,Angola,NY,14006,42.6366,-79.0497
+ny-ocm:LID003,Vireo Health (Medical),38 Fuller Road,Albany,NY,12205,42.7198,-73.8207
+ny-ocm:LID114,Vireo Health (Medical),89-55 Queens Boulevard,Elmhurst,NY,11373,40.7351,-73.8776
+ny-ocm:LID016,Vireo Health (Medical),589 Harry L Drive,Johnson City,NY,13790,42.1267,-75.9685
+ny-ocm:LID173,Vireo Health (Medical),221-223 E. Post Road.,White Plains,NY,10601,41.033,-73.7652
 ny-ocm:6A436E33-6986-49AA-A3A5-C8D1A55479FA,VJ Farms,544 Main St,Beacon,NY,12508,41.5097,-73.9634
 ny-ocm:C8D7E31F-BD7E-4E32-B3D1-B9E17CD9D7A4,Wee4justice 3,48 35 41 street,Sunnyside,NY,11104,40.7436,-73.9216
 ny-ocm:447B84AA-4D84-4903-A91D-0FE42B1BC523,Weed King,2121 Niagarafall Blvd,Amherst,NY,14215,42.9335,-78.8115
