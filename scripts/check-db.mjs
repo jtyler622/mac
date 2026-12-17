@@ -108,11 +108,10 @@ else console.log("ok  signed-in users can see profiles");
 await db.exec(`insert into public.joint_points (giver_id, log_id) values ('${b}', 1)`);
 console.log("ok  giving a Joint Point to a friend's log");
 
-await expectError(`select public.save_onboarding('{}', '{}', '{}', '{}', null)`, "onboarding with no effects");
 await expectError(`select public.save_onboarding('{1,2,3,4}', '{${relax}}', '{}', '{}', null)`, "onboarding with 4 terpenes");
 
 // Skipping terpenes builds the Terpene Profile from effects.
-await db.exec(`select public.save_onboarding('{}', '{${sleepy},${relax}}', '{${chill}}', '{1,2}', 1)`);
+await db.exec(`select public.save_onboarding('{}', '{${sleepy},${relax}}', '{${chill}}', '{}', 1)`);
 const derived = (await db.query(
   `select t.name, p.rank, p.source from public.profile_picks p join public.terpenes t on t.id = p.terpene_id
    where p.user_id = '${b}' and p.kind = 'terpene' order by p.rank`)).rows;
@@ -429,6 +428,25 @@ await db.exec(`reset role;`);
 if (firstScore === 0 && order.join() === [r2, r3, r1].map(Number).join() && tied && cleared)
   console.log("ok  which-do-you-like-more ranking: placed between, tied, cleared on new hearts");
 else fail(`ranking wrong: ${JSON.stringify({ firstScore, order, tied, cleared })}`);
+
+// Profile creation: everything skippable; first-run flow keeps feelings and
+// activities; skipped terpenes come from favorite strains' known terpenes.
+await db.exec(`reset role;`);
+const labStrain = await one(`select strain_id from public.terpene_observations group by strain_id order by count(*) desc limit 1`);
+const expectTop = await one(`select terpene_id from public.terpene_observations where strain_id = ${labStrain}
+  group by terpene_id order by sum(1.0 / coalesce(rank, 6)) desc, terpene_id limit 1`);
+await as(b);
+await db.exec(`select public.save_onboarding('{}', '{}', '{}', '{}', null)`);
+const emptyOk = await one(`select count(*)::int from public.profile_picks where user_id = '${b}'`);
+await db.exec(`select public.save_onboarding('{}', '{${relax}}', '{${chill}}', '{}', 1)`);
+await db.exec(`select public.save_onboarding('{}', '{}', '{}', '{${labStrain}}', 2, null, true)`);
+const kept = (await db.query(`select kind, source, terpene_id, rank from public.profile_picks where user_id = '${b}' order by kind, rank`)).rows;
+await db.exec(`reset role;`);
+const fromStrains = kept.filter((r) => r.kind === "terpene");
+if (emptyOk === 0 && kept.some((r) => r.kind === "effect") && kept.some((r) => r.kind === "activity")
+    && fromStrains.length > 0 && fromStrains.every((r) => r.source === "from_logs") && Number(fromStrains[0].terpene_id) === Number(expectTop))
+  console.log(`ok  profile creation: all skippable, keeps feelings/activities, ${fromStrains.length} terpenes from favorite strains`);
+else fail(`profile creation wrong: ${JSON.stringify({ emptyOk, kept, expectTop })}`);
 
 await db.close();
 if (process.exitCode) console.error("Database check failed.");

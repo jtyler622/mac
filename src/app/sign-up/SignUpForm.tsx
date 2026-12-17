@@ -59,6 +59,10 @@ export default function SignUpForm({ rememberedBirthday }: { rememberedBirthday:
         <span>Password</span>
         <input name="password" type="password" autoComplete="new-password" required minLength={8} />
       </label>
+      <label className="field">
+        <span>Confirm password</span>
+        <input name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} />
+      </label>
       <RobotCheck />
       {state.error && <p className="form-error" role="alert">{state.error}</p>}
       <SubmitButton pendingText="Creating your account…">Create account</SubmitButton>

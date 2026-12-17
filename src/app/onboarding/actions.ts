@@ -8,23 +8,27 @@ export type OnboardingAnswers = {
   activityIds: number[];
   strainIds: number[];
   avatarId: number | null;
+  buddyId: number | null;
+  /** First-run flow: leave feelings and activities as they are. */
+  keepOtherPicks: boolean;
 };
 
 const ids = (value: unknown, max: number) =>
   Array.isArray(value) && value.length <= max && value.every((v) => Number.isInteger(v) && v > 0)
     ? (value as number[])
     : null;
+const optionalId = (value: unknown) => (value === null || Number.isInteger(value) ? (value as number | null) : undefined);
 
 export async function saveOnboarding(answers: OnboardingAnswers): Promise<{ error?: string }> {
   const terpeneIds = ids(answers.terpeneIds, 3);
   const effectIds = ids(answers.effectIds, 3);
-  const activityIds = ids(answers.activityIds, 5);
+  const activityIds = ids(answers.activityIds, 6);
   const strainIds = ids(answers.strainIds, 3);
-  const avatarId = answers.avatarId === null || Number.isInteger(answers.avatarId) ? answers.avatarId : undefined;
-  if (!terpeneIds || !effectIds || !activityIds || !strainIds || avatarId === undefined) {
+  const avatarId = optionalId(answers.avatarId);
+  const buddyId = optionalId(answers.buddyId);
+  if (!terpeneIds || !effectIds || !activityIds || !strainIds || avatarId === undefined || buddyId === undefined) {
     return { error: "Something looks off with your picks. Please try again." };
   }
-  if (effectIds.length === 0) return { error: "Pick at least one feeling." };
 
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
@@ -36,7 +40,9 @@ export async function saveOnboarding(answers: OnboardingAnswers): Promise<{ erro
     activity_ids: activityIds,
     strain_ids: strainIds,
     chosen_avatar_id: avatarId,
+    chosen_buddy_id: buddyId,
+    keep_other_picks: answers.keepOtherPicks === true,
   });
-  if (error) return { error: "We couldn't save your profile. Please try again." };
+  if (error) return { error: `We couldn't save your profile: ${error.message}` };
   return {};
 }

@@ -556,3 +556,34 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
   .rank-choice { min-height: 120px; padding: 26px 12px; }
   .rank-inner h2 { font-size: 1.2rem; }
 }
+
+/* Profile creation (JT's wireframes): cloud chips, avatar/buddy carousels, all-set cloud. */
+.cloud-chip { border-radius: 999px; box-shadow: 0 2px 0 rgba(129, 123, 77, 0.12), inset 0 -2px 0 rgba(129, 123, 77, 0.06); }
+.cloud-chip:disabled { opacity: 0.45; cursor: default; }
+.terp-chip { display: inline-flex; align-items: center; gap: 8px; text-align: left; }
+.terp-chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dot, var(--olive)); flex: none; box-shadow: 0 0 0 2px var(--white); }
+.terp-chip-text { display: flex; flex-direction: column; line-height: 1.15; }
+.terp-chip-text small { font-size: 0.7rem; opacity: 0.75; }
+.sub-chips { margin-top: 8px; padding-left: 18px; }
+.sub-chips::before { content: "↳"; color: var(--muted); align-self: center; }
+.chip-x { border: 0; background: none; color: inherit; font-size: 1rem; margin-left: 6px; cursor: pointer; line-height: 1; }
+span.chip { display: inline-flex; align-items: center; cursor: default; }
+.cloud-search { border-radius: 999px; padding-left: 18px; }
+.step-title { font-size: 1.15rem; margin-top: 20px; }
+.avatar-step { text-align: center; }
+.carousel { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 12px; }
+.carousel-arrow { font: inherit; font-size: 1.4rem; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #d9d2bd; background: var(--white); color: var(--olive-dark); cursor: pointer; }
+.carousel-arrow:hover { border-color: var(--olive); }
+.carousel-pick { width: 112px; height: 112px; border-radius: 50%; background: var(--cream); padding: 8px; box-shadow: 0 0 0 3px var(--orange); }
+.buddy-pick { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 18px; border-radius: 28px; border: 2px dashed #d9d2bd; background: var(--white); cursor: pointer; max-width: 240px; }
+.buddy-pick.selected { border: 2px solid var(--orange); background: var(--cream); }
+.buddy-pick small { color: var(--muted); font-size: 0.8rem; }
+.invite-box { margin-top: 12px; padding: 12px 18px; background: var(--cream); border: 1.5px solid #e8dcc6; overflow-wrap: anywhere; font-size: 0.9rem; color: var(--olive-dark); }
+.all-set, .entering-cloud { text-align: center; }
+.all-set h1 { font-size: 1.6rem; margin-bottom: 8px; }
+.all-set .cloud-button { margin-top: 18px; font-size: 1.1rem; padding: 12px 28px; border-radius: 999px / 80%; }
+.entering-cloud { border-radius: 48% 52% 46% 54% / 60% 58% 42% 40%; padding: 56px 32px; }
+.brand.big { font-size: 2.2rem; color: var(--olive-dark); }
+.entering-line { font-size: 1.2rem; margin-top: 10px; animation: entering-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes entering-pulse { from { opacity: 0.5; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .entering-line { animation: none; } }
