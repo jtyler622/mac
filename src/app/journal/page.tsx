@@ -24,7 +24,7 @@ export default function JournalPage({ searchParams }: PageProps<"/journal">) {
           <h1>Strain Journal</h1>
           <div className="title-actions">
             <Link href="/try" className="button-ghost">List To Try</Link>
-            <Link href="/journal/new" className="button-primary">+ Log a strain</Link>
+            <Link href="/journal/new" className="button-primary float-cta">+ Log a strain</Link>
           </div>
         </div>
         <Suspense fallback={<p className="muted">Loading your journal…</p>}>
@@ -112,7 +112,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
       <div className="card empty">
         <p>Your journal is empty.</p>
         <p className="muted">Log the strains you try to track what you love and grow your Terpene Profile.</p>
-        <Link href="/journal/new" className="button-primary">Log your first strain</Link>
+        <Link href="/journal/new" className="button-primary float-cta">Log your first strain</Link>
       </div>
       </>
     );

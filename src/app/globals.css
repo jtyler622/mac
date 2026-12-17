@@ -606,3 +606,11 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .fav-cloud small { font-size: 0.72rem; }
 .fav-editor-search { margin-top: 6px; }
 .fav-editor-search .link-button { margin-top: 8px; }
+
+/* "+ Log a strain" floats gently on the Strain Journal to invite a new entry. */
+.float-cta { position: relative; animation: float-cta 2.6s ease-in-out infinite; box-shadow: 0 6px 16px rgba(219, 149, 83, 0.35); }
+.float-cta::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; box-shadow: 0 0 0 0 rgba(219, 149, 83, 0.45); animation: float-cta-glow 2.6s ease-out infinite; pointer-events: none; }
+.float-cta:hover { animation-play-state: paused; }
+@keyframes float-cta { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.05); } }
+@keyframes float-cta-glow { 0% { box-shadow: 0 0 0 0 rgba(219, 149, 83, 0.45); } 70%, 100% { box-shadow: 0 0 0 12px rgba(219, 149, 83, 0); } }
+@media (prefers-reduced-motion: reduce) { .float-cta, .float-cta::after { animation: none; } }
