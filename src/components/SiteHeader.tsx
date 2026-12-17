@@ -7,6 +7,7 @@ export default function SiteHeader() {
     <header className="site-header">
       <Link href="/profile" className="brand">Let&apos;s Sesh</Link>
       <nav>
+        <Link href="/feed">Feed</Link>
         <Link href="/journal">Journal</Link>
         <Link href="/try">To Try</Link>
         <Link href="/friends">Friends</Link>
