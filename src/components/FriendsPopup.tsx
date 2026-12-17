@@ -42,7 +42,28 @@ function Avatar({ person, size = 44 }: { person: Pick<Person, "avatar_path" | "d
   );
 }
 
-/** The 😊 button in the bottom-right corner of every signed-in page, and the friends list it opens. */
+/** Two cloud friends, the smaller one peeking from behind. */
+function CloudFriendsIcon() {
+  const cloud = "M30 84a16 16 0 0 1 2-32 22 22 0 0 1 40-10 18 18 0 0 1 26 16 14 14 0 0 1-4 26z";
+  return (
+    <svg viewBox="8 18 104 92" width="46" height="46" aria-hidden="true">
+      <g transform="translate(-6 -12) scale(0.78)">
+        <path d={cloud} fill="#f3d9c2" />
+        <circle cx="45" cy="61" r="3.5" fill="#2f2b18" />
+        <circle cx="75" cy="61" r="3.5" fill="#2f2b18" />
+        <path d="M50 71q10 8 20 0" stroke="#2f2b18" strokeWidth="3" fill="none" strokeLinecap="round" />
+      </g>
+      <g transform="translate(26 22) scale(0.8)">
+        <path d={cloud} fill="#fff8ef" />
+        <circle cx="45" cy="61" r="3.8" fill="#2f2b18" />
+        <circle cx="75" cy="61" r="3.8" fill="#2f2b18" />
+        <path d="M49 71q11 10 22 0" stroke="#2f2b18" strokeWidth="3.4" fill="none" strokeLinecap="round" />
+      </g>
+    </svg>
+  );
+}
+
+/** The cloud-friends button in the bottom-right corner of every signed-in page, and the friends list it opens. */
 export default function FriendsPopup() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"friends" | "requests" | "suggested" | "add">("friends");
@@ -144,7 +165,7 @@ export default function FriendsPopup() {
           setNote(null);
         }}
       >
-        <span aria-hidden="true">😊</span>
+        <CloudFriendsIcon />
         {incoming.length > 0 && <span className="fab-badge">{incoming.length}</span>}
       </button>
 
@@ -181,8 +202,7 @@ export default function FriendsPopup() {
           ) : (
             <>
               <div className="popup-head">
-                <strong>Friends</strong>
-                <Link href="/friends" className="small" onClick={() => setOpen(false)}>My Circle →</Link>
+                <strong>Friends In My Circle</strong>
               </div>
               <div className="popup-tabs" role="tablist">
                 {(["friends", "requests", "suggested", "add"] as const).map((t) => (
@@ -194,7 +214,7 @@ export default function FriendsPopup() {
 
               {tab === "friends" && (
                 friends.length === 0 ? (
-                  <p className="muted small popup-empty">No friends yet. Add one by username, or see Suggested Friends on the <Link href="/friends" onClick={() => setOpen(false)}>Friends page</Link>.</p>
+                  <p className="muted small popup-empty">No friends yet. Add one by username, or see the Suggested tab.</p>
                 ) : (
                   <ul className="friend-list">
                     {friends.map((p) => (

@@ -383,7 +383,7 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 .friends-fab {
   position: fixed; right: 20px; bottom: 20px; z-index: 50;
   width: 56px; height: 56px; border-radius: 50%; border: 0;
-  background: var(--olive); color: var(--white); font-size: 1.7rem; cursor: pointer;
+  background: var(--olive); color: var(--white); cursor: pointer; display: grid; place-items: center; padding: 0;
   box-shadow: 0 6px 18px rgba(81, 75, 43, 0.28);
 }
 .friends-fab:hover { background: var(--olive-dark); }

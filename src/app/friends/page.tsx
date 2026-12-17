@@ -74,7 +74,7 @@ async function Friends() {
         <p className="muted">What your friends logged in the last 2 weeks. Closest to your Terpene Profile first.</p>
         {circle.length === 0 ? (
           <p className="muted card empty-circle">
-            Nothing from friends in the last 2 weeks yet. Tap the 😊 button to add friends or see Suggested Friends.
+            Nothing from friends in the last 2 weeks yet. Tap the cloud button in the corner to add friends or see Suggested Friends.
           </p>
         ) : (
           <div className="circle-feed">
