@@ -56,18 +56,14 @@ export default function JointPointButton({ logId, count, given, own }: { logId: 
       disabled={busy}
       aria-pressed={state.given}
       title={state.given ? "Take back your Joint Point" : "Give a Joint Point"}
+      aria-label={state.given ? `Joint Point given (${state.count})` : `Give a Joint Point (${state.count})`}
     >
-      <JointIcon /> {state.count} {state.given ? "Joint Point given" : "Give a Joint Point"}
+      <JointIcon /> <span className="jp-count">{state.count}</span>
     </button>
   );
 }
 
+/** Joint Point icon: a thumbs up for now (JT 2026-12-17). */
 export function JointIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-      <path d="M3 17.5 17 6.5l2.5 2.5-14 11z" fill="#fff8ef" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M17 6.5l2.5 2.5 1.2-1.2-2.5-2.5z" fill="#db9553" />
-      <path d="M19.5 3.5c.8 1 .2 1.8 1.2 2.6" stroke="#a9a28a" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-    </svg>
-  );
+  return <span className="jp-icon" aria-hidden="true">👍</span>;
 }

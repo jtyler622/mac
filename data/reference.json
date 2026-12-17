@@ -503,6 +503,26 @@
     {
       "name": "Rust cloud",
       "image": "/avatars/cloud-10.svg"
+    },
+    {
+      "name": "Cool cloud",
+      "image": "/avatars/premium-shades.svg",
+      "price": 10
+    },
+    {
+      "name": "Royal cloud",
+      "image": "/avatars/premium-crown.svg",
+      "price": 25
+    },
+    {
+      "name": "Rainbow cloud",
+      "image": "/avatars/premium-rainbow.svg",
+      "price": 15
+    },
+    {
+      "name": "Night sky cloud",
+      "image": "/avatars/premium-night.svg",
+      "price": 15
     }
   ]
 }

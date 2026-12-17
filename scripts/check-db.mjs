@@ -473,6 +473,33 @@ if (lib.length >= 26 && missing.length === 0 && lin.my_logs >= 2 && lin.known_fo
   console.log(`ok  terpene library: ${lib.length} terpenes with facts; Linalool in ${lin.my_logs} of your logs; high in Myrcene: ${high.map((h) => h.name).join(", ")}`);
 else fail(`terpene library wrong: ${JSON.stringify({ n: lib.length, missing, lin, high })}`);
 
+// Points Place: spend earned Joint Points on a premium avatar; can't use it before buying.
+await db.exec(`reset role;`);
+const ppRoyal = (await db.query(`select si.id, si.price, si.avatar_id from public.shop_items si where si.name = 'Royal cloud'`)).rows[0];
+const ppTeaser = await one(`select id from public.shop_items where available = false limit 1`);
+await as(a);
+const ppBefore = (await db.query(`select * from public.my_points()`)).rows[0];
+const ppBlocked = await db.query(`update public.profiles set avatar_id = ${ppRoyal.avatar_id} where id = '${a}'`).then(() => false, () => true);
+const ppShort = await one(`select public.buy_shop_item(${ppRoyal.id}::smallint)`);
+const ppSoon = await one(`select public.buy_shop_item(${ppTeaser}::smallint)`);
+await db.exec(`reset role;`);
+// Give person a enough Joint Points from fresh fake givers.
+const ppLog = await one(`select id from public.strain_logs where user_id = '${a}' limit 1`);
+for (let i = 0; i < ppRoyal.price; i++) {
+  const g = `00000000-0000-0000-0001-${String(i).padStart(12, "0")}`;
+  await db.exec(signUp(g, `jp_giver_${i}`, "1990-01-01"));
+  await db.exec(`insert into public.joint_points (giver_id, log_id) values ('${g}', ${ppLog})`);
+}
+await as(a);
+const ppBought = await one(`select public.buy_shop_item(${ppRoyal.id}::smallint)`);
+const boughtAgain = await one(`select public.buy_shop_item(${ppRoyal.id}::smallint)`);
+await db.exec(`update public.profiles set avatar_id = ${ppRoyal.avatar_id} where id = '${a}'`);
+const ptsAfter = (await db.query(`select * from public.my_points()`)).rows[0];
+await db.exec(`reset role;`);
+if (ppBlocked && ppShort === "short" && ppSoon === "unavailable" && ppBought === "bought" && boughtAgain === "owned" && ptsAfter.spent === ppRoyal.price && ptsAfter.balance === ptsAfter.earned - ppRoyal.price)
+  console.log(`ok  Points Place: locked until bought, ${ppRoyal.price} points spent, teasers can't be bought (balance ${ppBefore.balance} -> ${ptsAfter.balance})`);
+else fail(`Points Place wrong: ${JSON.stringify({ ppBlocked, ppShort, ppSoon, ppBought, boughtAgain, ppBefore, ptsAfter })}`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

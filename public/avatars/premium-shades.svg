@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="cool cloud avatar with sunglasses">
+<rect width="120" height="120" rx="60" fill="#3e9e94"/>
+<path d="M30 84a16 16 0 0 1 2-32 22 22 0 0 1 40-10 18 18 0 0 1 26 16 14 14 0 0 1-4 26z" fill="#fff8ef"/>
+<path d="M36 57h20l-2 9a7 7 0 0 1-7 5h-3a7 7 0 0 1-7-5zM64 57h20l-2 9a7 7 0 0 1-7 5h-3a7 7 0 0 1-7-5z" fill="#2f2b18"/><path d="M56 59h8" stroke="#2f2b18" stroke-width="3"/>
+<path d="M52 76q8 6 18 0" stroke="#2f2b18" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

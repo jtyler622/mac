@@ -748,3 +748,32 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .cloud-grid.size-s .sc-name { font-size: 1.35rem; }
 .cloud-grid.size-s .sc-terp { font-size: 0.82rem; }
 @media (max-width: 760px) { .cloud-grid { grid-template-columns: 1fr; padding: 0 18px; } }
+
+/* Joint Point = thumbs up, at each cloud's bottom right (tucked in from the edge). */
+.jp-icon { font-size: 1.05rem; line-height: 1; }
+.jp-box .jp-icon { font-size: 2.2rem; }
+.jp-count { font-weight: 700; }
+.strain-cloud.has-jp { padding-bottom: 64px; }
+.sc-jp { position: absolute; right: 13%; bottom: 14px; }
+.sc-jp .jp { padding: 6px 14px; box-shadow: 0 2px 0 #eadfca; }
+.sc-jp .jp:hover { transform: translateY(-1px); }
+
+/* Points Place */
+.pp-balance { display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-radius: 999px; background: var(--cream); border: 2px solid var(--orange); width: fit-content; }
+.jp-icon.big { font-size: 2.4rem; }
+.pp-balance-count { font-size: 2rem; font-weight: 700; line-height: 1; color: var(--olive-dark); }
+.pp-balance-label { font-weight: 600; color: var(--olive-dark); }
+.pp-section { margin-top: 30px; }
+.pp-section h2 { font-size: 1.2rem; margin-bottom: 10px; }
+.pp-phase { font-size: 0.72rem; font-weight: 600; color: var(--orange); text-transform: uppercase; letter-spacing: 0.04em; margin-left: 6px; }
+.pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.pp-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 14px; border-radius: 32px; background: var(--white); border: 1.5px solid #e6dcc8; text-align: center; }
+.pp-item img { border-radius: 50%; }
+.pp-item.owned { border-color: var(--olive); background: #f6f4ea; }
+.pp-item.soon { opacity: 0.75; }
+.pp-price { font-weight: 700; color: var(--olive-dark); }
+.pp-note { color: var(--olive-dark); }
+.pp-swatch { width: 84px; height: 56px; border-radius: 999px; border: 2px solid #5b5640; background: var(--white); }
+.pp-swatch.pp-border { border: 5px double var(--orange); border-radius: 18px; }
+.pp-merch .button-primary, .pp-merch-soon { display: inline-block; margin-top: 8px; text-decoration: none; }
+.pp-merch-soon { opacity: 0.7; cursor: default; }

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
+import { usableLooks } from "@/lib/looks";
 import EditProfileForm from "./EditProfileForm";
 
 export const metadata: Metadata = { title: "Edit profile | Let's Sesh" };
@@ -27,9 +28,9 @@ async function EditProfile() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims) redirect("/sign-in?next=/profile/edit");
-  const [{ data: profile }, { data: avatars }] = await Promise.all([
+  const [{ data: profile }, avatars] = await Promise.all([
     supabase.from("profiles").select("display_name, username, avatar_id").eq("id", auth.claims.sub).single(),
-    supabase.from("avatars").select("id, name, image_path").order("id"),
+    usableLooks<{ id: number; name: string; image_path: string }>(supabase, "avatars", "id, name, image_path", auth.claims.sub),
   ]);
   if (!profile) redirect("/sign-in?next=/profile/edit");
   return (
