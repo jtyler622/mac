@@ -48,7 +48,7 @@ export default function JointPointButton({ logId, count, given, own }: { logId: 
   );
 }
 
-function JointIcon() {
+export function JointIcon() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
       <path d="M3 17.5 17 6.5l2.5 2.5-14 11z" fill="#fff8ef" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />

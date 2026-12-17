@@ -1,6 +1,6 @@
 // Downloads New York's official list of licensed cannabis shops (Office of Cannabis Management,
 // "Current OCM Licenses" on data.ny.gov) and writes data/dispensaries.csv.
-// Only shops that are open and sell to adults are kept. Map points are the center of each ZIP code,
+// Only open shops are kept (medical-only ones are marked "(Medical)"). Map points are the center of each ZIP code,
 // which is close enough to list nearby shops first.
 // Run: node scripts/import-dispensaries.mjs [saved-download.json]   then   npm run seed:generate
 // (Pass a saved copy of the download when Node can't reach the site directly, e.g. behind a proxy.)
@@ -18,15 +18,38 @@ const shopName = (s) => {
   if (n === n.toUpperCase()) n = n.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\bNy\b/g, "NY");
   return n;
 };
+// Multi-state operators (Registered Organizations) are listed under their company name;
+// people know them by the store brand.
+const STORE_BRANDS = {
+  "columbia care": "Cannabist",
+  "curaleaf": "Curaleaf",
+  "pharmacann": "Verilife",
+  "fiorello": "Rise",
+  "valley agriceuticals": "Sunnyside",
+  "vireo health": "Vireo Health",
+  "citiva": "Be.",
+  "etain": "Etain",
+};
+const storeBrand = (entity) => {
+  const e = clean(entity).toLowerCase();
+  const key = Object.keys(STORE_BRANDS).find((k) => e.startsWith(k));
+  return key ? STORE_BRANDS[key] : null;
+};
 const csv = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 
 const rows = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], "utf8")) : await (await fetch(URL)).json();
 const seen = new Set();
 const out = [];
 for (const r of rows) {
-  if (!clean(r.business_purpose).includes("Retail Sales")) continue;
-  if (r.operational_status !== "Active" || !r.address_line_1) continue;
-  const name = shopName(isBlank(r.dba) ? r.entity_name : r.dba);
+  const purpose = clean(r.business_purpose);
+  // Registered Organizations (the big multi-state companies) show as "Non-Operational" in this
+  // list even when their stores are open, so for them an active license is enough.
+  const registered = clean(r.license_type).includes("Registered Organization");
+  if (!purpose.includes("Retail Sales") && !(registered && purpose === "Medical Sales")) continue;
+  if (registered ? r.license_status !== "Active" : r.operational_status !== "Active") continue;
+  if (!r.address_line_1) continue;
+  let name = shopName(isBlank(r.dba) ? (storeBrand(r.entity_name) ?? r.entity_name) : r.dba);
+  if (purpose === "Medical Sales") name += " (Medical)";
   const key = `${r.license_number}|${r.location_id}`;
   if (seen.has(key)) continue;
   seen.add(key);
