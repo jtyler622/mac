@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Hearts from "@/components/Hearts";
 import { terpeneColor } from "@/lib/colors";
 import { activityLabel } from "@/lib/activities";
+import { SITE_DOMAIN } from "@/lib/site";
 
 export type CloudTerpene = { name: string; color: string | null; percent: number | null };
 export type StrainCloudData = {
@@ -61,7 +62,7 @@ export default function StrainCloud({
   const terps = data.terpenes.slice(0, SHOWN_TERPENES);
   const more = data.terpenes.length - terps.length;
   return (
-    <article className={`strain-cloud${footer ? " has-jp" : ""}`}>
+    <article className="strain-cloud has-jp">
       <span className="sc-shape" aria-hidden="true" />
       {top}
       <div className="sc-corners">
@@ -119,6 +120,8 @@ export default function StrainCloud({
       )}
       {/* Joint Point: bottom right of the cloud, tucked in from the edge (JT). */}
       {footer && <div className="sc-jp">{footer}</div>}
+      {/* Watermark, so a screenshot of this cloud leads people back to the site (JT). */}
+      <span className="sc-mark" aria-hidden="true">☁ {SITE_DOMAIN}</span>
     </article>
   );
 }

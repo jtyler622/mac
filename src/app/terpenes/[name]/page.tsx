@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import { terpeneColor } from "@/lib/colors";
@@ -31,7 +31,7 @@ async function Terpene({ params }: { params: PageProps<"/terpenes/[name]">["para
   const wanted = decodeURIComponent(name).toLowerCase();
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
-  if (!auth?.claims) redirect(`/sign-in?next=/terpenes/${name}`);
+  const signedIn = Boolean(auth?.claims);
 
   const { data: lib } = await supabase.rpc("terpene_library");
   const t = ((lib ?? []) as LibraryTerpene[]).find((x) => x.name.toLowerCase() === wanted);
@@ -62,7 +62,11 @@ async function Terpene({ params }: { params: PageProps<"/terpenes/[name]">["para
 
       <section className="terp-section terp-you">
         <h2>What it does for you</h2>
-        {t.my_logs > 0 ? (
+        {!signedIn ? (
+          <p className="muted">
+            <Link href={`/sign-up?next=/terpenes/${encodeURIComponent(t.name)}`}>Make a free account</Link> to log strains and see what {t.name} does for you.
+          </p>
+        ) : t.my_logs > 0 ? (
           <p>
             {t.name} is in <strong>{t.my_logs}</strong> of your journal entries
             {t.my_avg_hearts ? <>, which you rated <strong>{Number(t.my_avg_hearts)}♥</strong> on average</> : null}.
@@ -84,7 +88,7 @@ async function Terpene({ params }: { params: PageProps<"/terpenes/[name]">["para
               <li key={s.strain_id} className="recent-cloud">
                 <span>{s.name}</span>
                 <small>top terpene in {Math.round(Number(s.share) * 100)}% of {s.reports > 1 ? "reports" : "report"}</small>
-                {s.logged ? (
+                {!signedIn ? null : s.logged ? (
                   <small className="muted">✓ in your journal</small>
                 ) : (
                   <AddToTryButton strainId={s.strain_id} added={s.on_try_list} />

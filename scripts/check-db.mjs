@@ -518,6 +518,39 @@ if (scanOthers && scanBadLink && scanRow.coa_url === "https://lab.example/coa.pd
   console.log("ok  package scan: lab link, test date, batch and lab terpenes saved once, only by the owner");
 else fail(`package scan wrong: ${JSON.stringify({ scanOthers, scanBadLink, scanRow, scanObs })}`);
 
+// Sign in with Google: no profile until /welcome; 21+ still enforced; under-21 accounts removed.
+const gOld = "00000000-0000-0000-0002-000000000001";
+const gYoung = "00000000-0000-0000-0002-000000000002";
+await db.exec(`insert into auth.users (id, raw_user_meta_data) values ('${gOld}', '{"full_name": "Goo Gle"}'), ('${gYoung}', '{"full_name": "Young One"}')`);
+const gNoProfile = await one(`select count(*)::int from public.profiles where id in ('${gOld}', '${gYoung}')`);
+await as(gOld);
+const gTaken = await one(`select public.finish_sign_up('Goo Gle', 'SESH_JT', '1990-05-05')`);
+const gOk = await one(`select public.finish_sign_up('Goo Gle', 'goo.gle', '1990-05-05')`);
+const gAgain = await one(`select public.finish_sign_up('Goo Gle', 'goo.gle2', '1990-05-05')`);
+await as(gYoung);
+const gUnder = await one(`select public.finish_sign_up('Young One', 'young.one', (current_date - interval '20 years')::date)`);
+await db.exec(`select public.delete_unfinished_account()`);
+await as(gOld);
+await db.exec(`select public.delete_unfinished_account()`);
+await db.exec(`reset role;`);
+const gLeft = (await db.query(`select id from auth.users where id in ('${gOld}', '${gYoung}')`)).rows.map((r) => r.id);
+if (gNoProfile === 0 && gTaken === "taken" && gOk === "ok" && gAgain === "exists" && gUnder === "under_21" && gLeft.length === 1 && gLeft[0] === gOld)
+  console.log("ok  Google sign-up: finished on /welcome, username checked, under-21 refused and removed, finished accounts kept");
+else fail(`Google sign-up wrong: ${JSON.stringify({ gNoProfile, gTaken, gOk, gAgain, gUnder, gLeft })}`);
+
+// Visitors (signed out) can browse the Feed and the Terpene Library, but not read journals directly.
+await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;`);
+const vFeed = await one(`select count(*)::int from public.feed_suggested(0, 50)`);
+const vWeek = await db.query(`select * from public.strain_of_the_week()`).then(() => true, () => false);
+const vLib = await one(`select count(*)::int from public.terpene_library()`);
+const vDirect = await db.query(`select count(*)::int as n from public.strain_logs`).then((r) => (r.rows[0].n > 0 ? "readable" : "blocked"), () => "blocked");
+const vLikeYou = await db.query(`select * from public.feed_like_you(5)`).then(() => "readable", () => "blocked");
+await db.exec(`reset role;`);
+const recentLogs = await one(`select count(*)::int from public.strain_logs where logged_on >= current_date - 13`);
+if (vFeed > 0 && vFeed === Math.min(50, recentLogs) && vWeek && vLib === 26 && vDirect === "blocked" && vLikeYou === "blocked")
+  console.log(`ok  visitors: feed shows ${vFeed} recent logs, Terpene Library open, journals and Like You stay private`);
+else fail(`visitor browsing wrong: ${JSON.stringify({ vFeed, recentLogs, vWeek, vLib, vDirect, vLikeYou })}`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

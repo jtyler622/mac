@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import LogCard, { type LogCardData } from "@/components/LogCard";
 import { activityLabel } from "@/lib/activities";
@@ -40,12 +39,12 @@ export default function FeedPage() {
 async function Feed() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
-  if (!auth?.claims) redirect("/sign-in?next=/feed");
-  const myId = auth.claims.sub;
+  // Visitors can browse the feed too; giving Joint Points and logging need an account.
+  const myId = (auth?.claims?.sub as string | undefined) ?? null;
 
   const [{ data: sotwData }, { data: likeData }, { data: suggData }] = await Promise.all([
     supabase.rpc("strain_of_the_week"),
-    supabase.rpc("feed_like_you", { max_results: 30 }),
+    myId ? supabase.rpc("feed_like_you", { max_results: 30 }) : Promise.resolve({ data: [] }),
     supabase.rpc("feed_suggested", { page_offset: 0, page_size: 20 }),
   ]);
   const sotw = ((sotwData ?? []) as StrainOfWeek[])[0] ?? null;
@@ -54,6 +53,13 @@ async function Feed() {
 
   return (
     <>
+      {!myId && (
+        <section className="card visitor-banner">
+          <p>
+            <strong>Welcome to Let&apos;s Sesh!</strong> Browse what the community is smoking. <Link href="/sign-up?next=/feed">Make a free account</Link> to log your own strains, give Joint Points and build your Terpene Profile.
+          </p>
+        </section>
+      )}
       <section className="card sotw">
         <p className="eyebrow">#1 Strain This Week</p>
         {sotw ? (
@@ -81,7 +87,7 @@ async function Feed() {
         )}
       </section>
 
-      <section className="feed-section">
+      {myId && <section className="feed-section">
         <h2>Like You</h2>
         <p className="muted small">Friends&apos; logs this week that share your terpenes.</p>
         {likeYou.length === 0 ? (
@@ -91,11 +97,11 @@ async function Feed() {
             {likeYou.map((r) => <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} />)}
           </div>
         )}
-      </section>
+      </section>}
 
       <section className="feed-section">
-        <h2>Suggested</h2>
-        <p className="muted small">Recent logs from the community, closest to your Terpene Profile first.</p>
+        <h2>{myId ? "Suggested" : "From the community"}</h2>
+        <p className="muted small">{myId ? "Recent logs from the community, closest to your Terpene Profile first." : "Recent logs from people on Let's Sesh."}</p>
         <SuggestedFeed initial={suggested} myId={myId} />
       </section>
     </>

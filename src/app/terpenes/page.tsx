@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import { BODY_NOTE, type LibraryTerpene } from "@/lib/terpenes";
@@ -30,8 +29,6 @@ export default function TerpenesPage() {
 
 async function Library() {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  if (!auth?.claims) redirect("/sign-in?next=/terpenes");
   const [{ data }, { data: effects }] = await Promise.all([
     supabase.rpc("terpene_library"),
     supabase.from("effects").select("name").order("id"),

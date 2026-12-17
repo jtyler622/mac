@@ -789,3 +789,25 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
   border: 3px dashed rgba(255, 255, 255, 0.85); border-radius: 22px; pointer-events: none;
 }
 .scan-note { text-align: center; max-width: 620px; margin: 0 auto 10px; }
+
+/* ---------- Sign in with Google ---------- */
+.oauth { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 4px; }
+.google-button {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+  padding: 11px 16px; border-radius: 999px; border: 1px solid #d6d2c4; background: #fff;
+  font: inherit; font-weight: 600; color: #3c4043; cursor: pointer;
+}
+.google-button:hover { background: #f8f8f6; }
+.google-button:disabled { opacity: 0.6; cursor: wait; }
+.oauth-or { display: flex; align-items: center; gap: 10px; color: #8a8577; font-size: 0.85rem; margin: 2px 0; }
+.oauth-or::before, .oauth-or::after { content: ""; flex: 1; border-top: 1px solid #e4e0d4; }
+.age-answers { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.age-answers button { min-width: 140px; }
+/* Watermark: bottom left of every strain cloud, opposite the Joint Point. */
+.sc-mark {
+  position: absolute; left: 13%; bottom: 20px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+  color: #6f6a5c; pointer-events: none; user-select: none; white-space: nowrap;
+}
+@media (max-width: 520px) { .sc-mark { left: 10%; font-size: 0.66rem; } }
+.site-header .nav-cta { background: #4c1469; color: #fff; padding: 4px 14px; border-radius: 999px; }
+.visitor-banner { text-align: center; }

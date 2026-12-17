@@ -5,8 +5,11 @@ import { updateSession } from "@/lib/supabase/session";
 
 // Pages that work without passing the age gate first.
 const NO_AGE_GATE = ["/age-check", "/api/", "/auth/"];
+// Pages a Google sign-up can see before finishing on /welcome.
+const BEFORE_PROFILE = ["/welcome", "/age-check", "/api/", "/auth/"];
 // Pages that need a signed-in user.
-const SIGNED_IN_ONLY = ["/onboarding", "/profile", "/journal", "/try", "/friends", "/feed", "/u/", "/terpenes", "/points"];
+// The Feed and the Terpene Library are open to visitors (JT, 2026-12-17).
+const SIGNED_IN_ONLY = ["/onboarding", "/profile", "/journal", "/try", "/friends", "/u/", "/points"];
 
 const startsWithAny = (path: string, prefixes: string[]) => prefixes.some((p) => path.startsWith(p));
 
@@ -27,9 +30,20 @@ export async function proxy(request: NextRequest) {
   }
 
   // 2. Keep the sign-in session fresh, and send signed-out visitors to sign in.
-  const { response, userId } = await updateSession(request);
-  if (!userId && startsWithAny(path, SIGNED_IN_ONLY)) {
+  const { response, userId, needsProfile } = await updateSession(request);
+  // Logging a strain is what asks a visitor to make an account.
+  if (!userId && path.startsWith("/journal/new")) {
+    return redirectTo(request, "/sign-up", here);
+  }
+  if (!userId && (startsWithAny(path, SIGNED_IN_ONLY) || path.startsWith("/welcome"))) {
     return redirectTo(request, "/sign-in", here);
+  }
+  // 3. Signed in with Google but no name, username or birthday yet: finish that first.
+  if (needsProfile && !startsWithAny(path, BEFORE_PROFILE)) {
+    const to = redirectTo(request, "/welcome", path.startsWith("/sign-") || path === "/" ? "/onboarding" : here);
+    // Keep any refreshed sign-in cookies.
+    response.cookies.getAll().forEach((c) => to.cookies.set(c));
+    return to;
   }
   return response;
 }

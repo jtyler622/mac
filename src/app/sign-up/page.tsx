@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import GoogleButton from "@/components/GoogleButton";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { BIRTHDAY_COOKIE, parseBirthday } from "@/lib/age";
@@ -12,6 +13,7 @@ export default function SignUpPage() {
       <div className="gate-card wide">
         <p className="brand">Let&apos;s Sesh</p>
         <h1>Create your account</h1>
+        <GoogleButton next={"/onboarding"} />
         <Suspense fallback={<p className="muted">Loading…</p>}>
           <SignUpWithBirthday />
         </Suspense>
