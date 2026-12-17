@@ -37,7 +37,7 @@ async function UserProfile({ params }: { params: PageProps<"/u/[username]">["par
   if (!profile) notFound();
   if (profile.id === auth.claims.sub) redirect("/profile");
 
-  const [{ data: terpenes }, { data: favorites }, { data: picks }, { data: relation }] = await Promise.all([
+  const [{ data: terpenes }, { data: favorites }, { data: picks }, { data: tally }, { data: relation }] = await Promise.all([
     supabase.rpc("profile_terpenes", { profile_id: profile.id }),
     supabase.rpc("profile_favorite_strains", { profile_id: profile.id }),
     supabase
@@ -46,6 +46,7 @@ async function UserProfile({ params }: { params: PageProps<"/u/[username]">["par
       .eq("user_id", profile.id)
       .in("kind", ["effect", "activity"])
       .order("rank"),
+    supabase.rpc("joint_point_tally", { profile_id: profile.id }),
     supabase.rpc("friendship_with", { other_id: profile.id }),
   ]);
 
@@ -61,6 +62,7 @@ async function UserProfile({ params }: { params: PageProps<"/u/[username]">["par
       activities={pickRows.filter((p) => p.kind === "activity").flatMap((p) => (p.activities ? [p.activities.name] : []))}
       terpenes={(terpenes ?? []) as Terpene[]}
       favorites={(favorites ?? []) as Favorite[]}
+      jointPoints={(tally as { sent: number; received: number }[] | null)?.[0] ?? null}
     />
   );
 }

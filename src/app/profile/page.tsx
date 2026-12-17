@@ -36,7 +36,7 @@ async function Profile() {
   if (!profile) redirect("/sign-in?next=/profile");
   if (!profile.onboarded_at) redirect("/onboarding");
 
-  const [{ data: terpenes }, { data: favorites }, { data: picks }] = await Promise.all([
+  const [{ data: terpenes }, { data: favorites }, { data: picks }, { data: tally }] = await Promise.all([
     supabase.rpc("profile_terpenes", { profile_id: userId }),
     supabase.rpc("profile_favorite_strains", { profile_id: userId }),
     supabase
@@ -45,6 +45,7 @@ async function Profile() {
       .eq("user_id", userId)
       .in("kind", ["effect", "activity"])
       .order("rank"),
+    supabase.rpc("joint_point_tally", { profile_id: userId }),
   ]);
 
   const pickRows = (picks ?? []) as unknown as PickRow[];
@@ -57,6 +58,7 @@ async function Profile() {
       activities={pickRows.filter((p) => p.kind === "activity").flatMap((p) => (p.activities ? [p.activities.name] : []))}
       terpenes={(terpenes ?? []) as Terpene[]}
       favorites={(favorites ?? []) as Favorite[]}
+      jointPoints={(tally as { sent: number; received: number }[] | null)?.[0] ?? null}
     />
   );
 }

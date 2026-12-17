@@ -455,3 +455,26 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 .friend-list li.suggestion { align-items: flex-start; }
 .friend-list li.suggestion .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .friend-list li.suggestion .chip { font-size: 0.8rem; padding: 5px 12px; }
+
+/* Feed */
+.sotw { display: grid; gap: 8px; text-align: left; border: 2px solid #f0c64a; }
+.eyebrow { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--orange); }
+.sotw .tag.glow { transform: scale(1.06); }
+.sotw-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; margin-top: 6px; }
+.sotw-notes { display: grid; gap: 10px; flex: 1; min-width: 240px; }
+.sotw-notes ul { list-style: none; display: grid; gap: 12px; }
+.sotw-notes li { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid #f1ebdf; }
+.note-who { display: flex; gap: 8px; align-items: center; color: inherit; text-decoration: none; }
+.feed-section { margin-top: 28px; }
+.feed-more { text-align: center; padding: 12px; min-height: 20px; }
+.card-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
+.jp {
+  display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.85rem;
+  padding: 6px 12px; border-radius: 999px; border: 1.5px solid #e4dcc7; background: var(--white);
+  color: var(--olive-dark); cursor: pointer;
+}
+.jp:hover { border-color: var(--orange); }
+.jp.given { background: #fdebd8; border-color: var(--orange); }
+.jp-own { cursor: default; color: var(--muted); }
+.jp-tally { display: flex; gap: 14px; justify-content: center; font-size: 0.9rem; color: var(--muted); }
+.jp-tally strong { color: var(--olive-dark); }

@@ -39,10 +39,12 @@ export type ProfileViewProps = {
   own?: boolean;
   /** Shown in place of "Edit profile" on someone else's profile (e.g. Add friend). */
   action?: ReactNode;
+  /** Joint Points given and received. */
+  jointPoints?: { sent: number; received: number } | null;
 };
 
 /** The profile layout: profile and Terpene Profile side by side, Favorite Strains below. */
-export default function ProfileView({ displayName, username, avatar, feelings, activities, terpenes: terps, favorites: favs, own = true, action }: ProfileViewProps) {
+export default function ProfileView({ displayName, username, avatar, feelings, activities, terpenes: terps, favorites: favs, own = true, action, jointPoints }: ProfileViewProps) {
   return (
     <div className="profile">
       <section className="profile-top">
@@ -51,6 +53,11 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
           {avatar && <img className="profile-avatar" src={avatar.image_path} alt={avatar.name} width={120} height={120} />}
           <h1>{displayName}</h1>
           <p className="handle">@{username}</p>
+          {jointPoints && (
+            <p className="jp-tally" title="Joint Points are like a thumbs up for a helpful log">
+              <strong>{jointPoints.received}</strong> Joint Points received · <strong>{jointPoints.sent}</strong> given
+            </p>
+          )}
           {feelings.length > 0 && (
             <div className="profile-row">
               <span className="label">Likes to feel</span>

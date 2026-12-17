@@ -240,7 +240,7 @@ await as(a);
 const fr = (await db.query(`select username, relation, online from public.my_friends()`)).rows[0];
 if (fr?.relation === "friend" && fr.online === true) console.log("ok  friends list shows friends and who is online");
 else fail(`friends list wrong: ${JSON.stringify(fr)}`);
-const circle = (await db.query(`select username, strain_name, notes from public.my_circle()`)).rows;
+const circle = (await db.query(`select (card).username, (card).strain_name, (card).notes from public.my_circle()`)).rows;
 if (circle.some((r) => r.username === bName && r.notes === "so good")) console.log("ok  My Circle shows friends' recent logs");
 else fail(`My Circle should show friend's log, got ${JSON.stringify(circle)}`);
 await as(c);
@@ -257,6 +257,34 @@ if (sug[0]?.username === cName && sug[0].mutual_friend === bDisplay && !sug.some
 else fail(`suggested friends wrong: ${JSON.stringify(sug)}`);
 if ((await one(`select public.friendship_with('${c}')`)) !== "none" || (await one(`select public.friendship_with('${b}')`)) !== "friend")
   fail("friendship_with should report none / friend");
+await db.exec(`reset role;`);
+
+// Feed and Joint Points.
+await as(a);
+const sotw = (await db.query(`select name, users, logs from public.strain_of_the_week()`)).rows[0];
+if (sotw?.name === "Blue Dream" && sotw.logs >= 2) console.log(`ok  Strain of the Week: ${sotw.name} (${sotw.logs} logs this week)`);
+else fail(`Strain of the Week should be Blue Dream, got ${JSON.stringify(sotw)}`);
+const bLog = (await db.query(`select id from public.strain_logs where user_id = '${b}' and notes = 'so good'`)).rows[0].id;
+const aLog = (await db.query(`select id from public.strain_logs where user_id = '${a}' limit 1`)).rows[0].id;
+await db.exec(`insert into public.joint_points (giver_id, log_id) values ('${a}', ${bLog})`);
+await expectError(`insert into public.joint_points (giver_id, log_id) values ('${a}', ${aLog})`, "a Joint Point on your own log");
+await expectError(`insert into public.joint_points (giver_id, log_id) values ('${b}', ${aLog})`, "a Joint Point given as someone else");
+const card = (await db.query(`select joint_points, given_by_me from public.log_cards where log_id = ${bLog}`)).rows[0];
+const tally = (await db.query(`select sent, received from public.joint_point_tally('${b}')`)).rows[0];
+if (card.joint_points === 1 && card.given_by_me && tally.received === 1) console.log("ok  Joint Points count on the log and in the tally");
+else fail(`Joint Points wrong: ${JSON.stringify(card)} ${JSON.stringify(tally)}`);
+const notes = (await db.query(`select (n).log_id from public.strain_notes((select id from public.strains where name = 'Blue Dream')) n`)).rows;
+if (notes.length && notes[0].log_id === bLog) console.log("ok  Strain of the Week notes, most Joint Points first");
+else fail(`strain notes wrong: ${JSON.stringify(notes)}`);
+const likeYou = (await db.query(`select (card).username, matching_terpenes from public.feed_like_you()`)).rows;
+const aHasMyrcene = (await db.query(`select ${myrcene} = any(public.my_terpene_ids()) as y`)).rows[0].y;
+if (aHasMyrcene ? likeYou.some((r) => r.username === bName && r.matching_terpenes.includes("Myrcene")) : likeYou.length === 0)
+  console.log("ok  Like You shows friends' logs that share your terpenes");
+else fail(`Like You wrong: ${JSON.stringify(likeYou)} (a has Myrcene: ${aHasMyrcene})`);
+await as(c);
+const sugg = (await db.query(`select (card).username from public.feed_suggested(0, 50)`)).rows.map((r) => r.username);
+if (sugg.includes(aName) && !sugg.includes(bName) && !sugg.includes(cName)) console.log("ok  Suggested feed shows non-friends only");
+else fail(`Suggested feed wrong: ${JSON.stringify(sugg)}`);
 await db.exec(`reset role;`);
 
 await db.close();
