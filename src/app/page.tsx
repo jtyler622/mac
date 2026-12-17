@@ -33,7 +33,8 @@ async function AccountActions() {
   if (!data?.claims) {
     return (
       <div className="actions">
-        <Link className="button-primary" href="/sign-up">Create an account</Link>
+        <Link className="button-primary" href="/feed">Take a look around</Link>
+        <Link className="button-ghost" href="/sign-up">Create an account</Link>
         <Link className="button-ghost" href="/sign-in">Sign in</Link>
       </div>
     );

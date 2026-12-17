@@ -8,7 +8,7 @@ import { SUPABASE_KEY, SUPABASE_URL, supabaseConfigured } from "./config";
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
-  if (!supabaseConfigured) return { response, userId: null as string | null };
+  if (!supabaseConfigured) return { response, userId: null as string | null, needsProfile: false };
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
     cookies: {
@@ -24,5 +24,9 @@ export async function updateSession(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getClaims();
-  return { response, userId: (data?.claims?.sub as string | undefined) ?? null };
+  const userId = (data?.claims?.sub as string | undefined) ?? null;
+  // Email sign-ups carry a birthday from the start; a Google sign-up gets one on /welcome.
+  const meta = (data?.claims?.user_metadata ?? {}) as Record<string, unknown>;
+  const needsProfile = Boolean(userId) && !meta.birthday;
+  return { response, userId, needsProfile };
 }

@@ -8,7 +8,7 @@ import JointPointButton from "@/components/JointPointButton";
 import { Face, formatShortDate, type LogCardData } from "@/components/LogCard";
 
 /** "See notes" on Strain of the Week: every note people wrote on it, each with a Joint Point. */
-export default function StrainNotes({ strainId, count, myId }: { strainId: number; count: number; myId: string }) {
+export default function StrainNotes({ strainId, count, myId }: { strainId: number; count: number; myId: string | null }) {
   const [notes, setNotes] = useState<LogCardData[] | null>(null);
   const [open, setOpen] = useState(false);
 

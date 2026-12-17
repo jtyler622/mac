@@ -1,19 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import BirthdayFields from "@/components/BirthdayFields";
+import { useRef } from "react";
 
+/** "Are you 21 or older?" Yes enters the site; No goes to the sorry page. Your birthday is asked when you make an account. */
 export default function AgeForm() {
   const nextRef = useRef<HTMLInputElement>(null);
-  const [invalid, setInvalid] = useState(false);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    // Reading the URL once after load is the only way to know about a bad date.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setInvalid(params.get("invalid") === "1");
-  }, []);
-
   return (
     <form
       className="age-form"
@@ -24,13 +15,11 @@ export default function AgeForm() {
         if (nextRef.current) nextRef.current.value = next ?? "/";
       }}
     >
-      <fieldset>
-        <legend>Enter your birthday</legend>
-        <BirthdayFields />
-      </fieldset>
       <input ref={nextRef} type="hidden" name="next" defaultValue="/" />
-      {invalid && <p className="age-error" role="alert">That date doesn&apos;t look right. Please check it and try again.</p>}
-      <button type="submit" className="button-primary">Enter</button>
+      <div className="age-answers">
+        <button type="submit" name="answer" value="yes" className="button-primary">Yes, I&apos;m 21+</button>
+        <button type="submit" name="answer" value="no" className="button-ghost">No</button>
+      </div>
     </form>
   );
 }

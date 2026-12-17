@@ -8,7 +8,7 @@ type Row = { card: LogCardData; matching_terpenes: string[] };
 const PAGE = 20;
 
 /** Suggested: other people's recent logs, closest to your terpenes first, loading more as you scroll. */
-export default function SuggestedFeed({ initial, myId }: { initial: Row[]; myId: string }) {
+export default function SuggestedFeed({ initial, myId }: { initial: Row[]; myId: string | null }) {
   const [rows, setRows] = useState(initial);
   const [done, setDone] = useState(initial.length < PAGE);
   const [loading, setLoading] = useState(false);
