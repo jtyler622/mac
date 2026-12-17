@@ -9,6 +9,9 @@ import { terpeneColor } from "@/lib/colors";
 import { createClient } from "@/lib/supabase/server";
 import { activityLabel } from "@/lib/activities";
 import RankPopup, { type RankLog } from "./RankPopup";
+import FavoritesEditor, { type EditableFavorite } from "@/components/FavoritesEditor";
+import RecentStrains from "@/components/RecentStrains";
+import { fetchRecentStrains } from "@/lib/recent";
 
 export const metadata: Metadata = { title: "Strain Journal | Let's Sesh" };
 
@@ -89,22 +92,37 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
     .order("id", { ascending: false })
     .limit(200);
   const entries = (data ?? []) as unknown as Entry[];
-  const { data: favIds } = await supabase.rpc("my_favorite_strain_ids");
+  const [{ data: favIds }, { data: favRows }, recent] = await Promise.all([
+    supabase.rpc("my_favorite_strain_ids"),
+    supabase.rpc("profile_favorite_strains", { profile_id: auth.claims.sub }),
+    fetchRecentStrains(supabase, auth.claims.sub),
+  ]);
   const favorites = new Set(((favIds ?? []) as number[]).map(Number));
+  const favList: EditableFavorite[] = ((favRows ?? []) as { strain_id: number; name: string; source: string }[]).map((f) => ({
+    strainId: Number(f.strain_id),
+    name: f.name,
+    source: f.source,
+  }));
+  const top3 = <FavoritesEditor favorites={favList} />;
 
   if (entries.length === 0) {
     return (
+      <>
+      {top3}
       <div className="card empty">
         <p>Your journal is empty.</p>
         <p className="muted">Log the strains you try to track what you love and grow your Terpene Profile.</p>
         <Link href="/journal/new" className="button-primary">Log your first strain</Link>
       </div>
+      </>
     );
   }
 
   return (
     <>
       {Number.isInteger(rankId) && rankId > 0 && <RankLoader logId={rankId} userId={auth.claims.sub} />}
+      {top3}
+      <RecentStrains items={recent} />
       <nav className="journal-sort" aria-label="Sort the journal">
         <span className="muted small">Sort by</span>
         <Link href="/journal" className={`chip${top ? "" : " selected"}`}>Newest</Link>

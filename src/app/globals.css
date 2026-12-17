@@ -587,3 +587,22 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .entering-line { font-size: 1.2rem; margin-top: 10px; animation: entering-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes entering-pulse { from { opacity: 0.5; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .entering-line { animation: none; } }
+
+/* Recent strains + My Favorites (top of Strain Journal). */
+.recent-strains { margin: 18px 0; }
+.recent-strains h2, .fav-editor h2 { font-size: 1.1rem; }
+.recent-row, .fav-editor-row { list-style: none; display: flex; gap: 10px; overflow-x: auto; padding: 8px 2px 10px; scroll-snap-type: x proximity; }
+.recent-cloud { flex: none; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 18px; border-radius: 999px; background: var(--white); border: 1.5px solid #e3dccb; box-shadow: 0 2px 0 rgba(129, 123, 77, 0.1); min-width: 120px; text-align: center; }
+.recent-cloud a, .recent-cloud span { font-weight: 600; color: var(--olive-dark); text-decoration: none; }
+.recent-cloud small { font-size: 0.72rem; color: var(--muted); }
+.recent-cloud small { letter-spacing: 0.02em; }
+.fav-editor { margin: 6px 0 4px; padding: 14px 16px; border-radius: 28px; background: var(--cream); border: 1.5px solid #efe2cc; }
+.fav-editor-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.fav-cloud { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 20px; border-radius: 40px; background: var(--white); border: 1.5px solid #e8d7b8; min-width: 150px; text-align: center; }
+.fav-cloud.replacing { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(219, 149, 83, 0.2); }
+.fav-cloud.empty { border-style: dashed; justify-content: center; background: transparent; }
+.fav-cloud-star { color: var(--orange); font-size: 1.1rem; line-height: 1; }
+.fav-cloud-actions { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.fav-cloud small { font-size: 0.72rem; }
+.fav-editor-search { margin-top: 6px; }
+.fav-editor-search .link-button { margin-top: 8px; }
