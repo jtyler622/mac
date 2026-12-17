@@ -8,10 +8,11 @@ import SiteHeader from "@/components/SiteHeader";
 import { terpeneColor } from "@/lib/colors";
 import { createClient } from "@/lib/supabase/server";
 import { activityLabel } from "@/lib/activities";
+import RankPopup, { type RankLog } from "./RankPopup";
 
 export const metadata: Metadata = { title: "Strain Journal | Let's Sesh" };
 
-export default function JournalPage() {
+export default function JournalPage({ searchParams }: PageProps<"/journal">) {
   return (
     <>
       <SiteHeader />
@@ -24,7 +25,7 @@ export default function JournalPage() {
           </div>
         </div>
         <Suspense fallback={<p className="muted">Loading your journal…</p>}>
-          <Journal />
+          <Journal searchParams={searchParams} />
         </Suspense>
       </main>
     </>
@@ -64,18 +65,26 @@ function formatDate(iso: string) {
   });
 }
 
-async function Journal() {
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["searchParams"] }) {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims) redirect("/sign-in?next=/journal");
+  const params = await searchParams;
+  const top = first(params.sort) === "top";
+  const rankId = Number(first(params.rank));
 
-  const { data } = await supabase
+  let query = supabase
     .from("strain_logs")
     .select(
       "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, strains (id, name), " +
         "log_tags (kind, terpenes (name, color), effects (name), activities (name))",
     )
-    .eq("user_id", auth.claims.sub)
+    .eq("user_id", auth.claims.sub);
+  // Top rated: most hearts first, then the order picked in "Which do you like more?".
+  if (top) query = query.order("hearts", { ascending: false, nullsFirst: false }).order("rank_score", { ascending: false, nullsFirst: false });
+  const { data } = await query
     .order("logged_on", { ascending: false })
     .order("id", { ascending: false })
     .limit(200);
@@ -94,6 +103,13 @@ async function Journal() {
   }
 
   return (
+    <>
+      {Number.isInteger(rankId) && rankId > 0 && <RankLoader logId={rankId} userId={auth.claims.sub} />}
+      <nav className="journal-sort" aria-label="Sort the journal">
+        <span className="muted small">Sort by</span>
+        <Link href="/journal" className={`chip${top ? "" : " selected"}`}>Newest</Link>
+        <Link href="/journal?sort=top" className={`chip${top ? " selected" : ""}`}>Top rated</Link>
+      </nav>
     <div className="journal-list">
       {entries.map((e) => {
         const terps = e.log_tags.filter((t) => t.kind === "terpene" && t.terpenes).map((t) => t.terpenes!);
@@ -145,5 +161,35 @@ async function Journal() {
         );
       })}
     </div>
+    </>
   );
+}
+
+type RankRow = { id: number; logged_on: string; hearts: number; strain_id: number; strains: { name: string } | null };
+const toRankLog = (r: RankRow): RankLog => ({ id: r.id, name: r.strains?.name ?? "Unknown strain", loggedOn: r.logged_on, hearts: r.hearts });
+
+/** Loads the "Which do you like more?" pop-up for a log that was just rated and has no place yet. */
+async function RankLoader({ logId, userId }: { logId: number; userId: string }) {
+  const supabase = await createClient();
+  const { data: row } = await supabase
+    .from("strain_logs")
+    .select("id, logged_on, hearts, strain_id, rank_score, strains (name)")
+    .eq("id", logId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  const log = row as unknown as (RankRow & { rank_score: number | null }) | null;
+  if (!log || !log.hearts || log.rank_score !== null) return null;
+  const { data } = await supabase
+    .from("strain_logs")
+    .select("id, logged_on, hearts, strain_id, strains (name)")
+    .eq("user_id", userId)
+    .eq("hearts", log.hearts)
+    .neq("id", log.id)
+    .neq("strain_id", log.strain_id)
+    .not("rank_score", "is", null)
+    .order("rank_score", { ascending: false })
+    .limit(64);
+  const others = ((data ?? []) as unknown as RankRow[]).map(toRankLog);
+  if (others.length === 0) return null;
+  return <RankPopup key={log.id} log={toRankLog(log)} others={others} />;
 }
