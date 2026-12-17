@@ -1,0 +1,81 @@
+/* Starting palette from the 2024 XD mood board. Milestone 7 replaces this with the sunset look. */
+:root {
+  --olive-dark: #514b2b;
+  --olive: #817b4d;
+  --orange: #db9553;
+  --mauve: #a16f86;
+  --cream: #fff5eb;
+  --white: #ffffff;
+  --text: #2f2b18;
+  --muted: #6b6545;
+  --error: #a3362b;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { min-height: 100%; }
+
+body {
+  font-family: var(--font-poppins), system-ui, sans-serif;
+  color: var(--text);
+  background: var(--cream);
+  -webkit-font-smoothing: antialiased;
+}
+
+.gate {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 20% 10%, #ffe6cc 0%, var(--cream) 55%);
+}
+
+.gate-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--white);
+  border-radius: 24px;
+  padding: 40px 32px;
+  box-shadow: 0 12px 40px rgba(81, 75, 43, 0.12);
+  text-align: center;
+  display: grid;
+  gap: 16px;
+}
+
+.brand { font-weight: 600; font-size: 1.1rem; color: var(--mauve); letter-spacing: 0.02em; }
+h1 { font-size: 1.6rem; line-height: 1.25; color: var(--olive-dark); font-weight: 600; }
+.muted { color: var(--muted); line-height: 1.5; }
+
+.age-form { display: grid; gap: 16px; margin-top: 8px; }
+.age-form fieldset { border: 0; }
+.age-form legend { font-weight: 500; margin-bottom: 10px; }
+.age-fields { display: grid; grid-template-columns: 2fr 1fr 1.3fr; gap: 10px; }
+.age-fields label { display: grid; gap: 4px; text-align: left; font-size: 0.8rem; color: var(--muted); }
+.age-fields select,
+.age-fields input {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  padding: 10px 12px;
+  border: 1.5px solid #d9d2bd;
+  border-radius: 12px;
+  background: var(--white);
+  width: 100%;
+}
+.age-fields select:focus,
+.age-fields input:focus { outline: 2px solid var(--orange); outline-offset: 1px; border-color: var(--orange); }
+.age-error { color: var(--error); font-size: 0.9rem; }
+
+.button-primary {
+  font: inherit;
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--white);
+  background: var(--olive);
+  border: 0;
+  border-radius: 999px;
+  padding: 12px 20px;
+  cursor: pointer;
+}
+.button-primary:hover { background: var(--olive-dark); }
+.button-primary:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
