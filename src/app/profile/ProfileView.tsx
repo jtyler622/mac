@@ -54,6 +54,13 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
           {avatar && <img className="profile-avatar" src={avatar.image_path} alt={avatar.name} width={120} height={120} />}
           <h1>{displayName}</h1>
           <p className="handle">@{username}</p>
+          {favs.length > 0 && (
+            <ul className="fav-bubbles" aria-label="Favorite strains">
+              {favs.slice(0, 3).map((f) => (
+                <li key={f.strain_id} className="fav-bubble">{f.name}</li>
+              ))}
+            </ul>
+          )}
           {jointPoints && (
             <div className="jp-box" title="Joint Points are a thumbs up others give your logs">
               <JointIcon />
