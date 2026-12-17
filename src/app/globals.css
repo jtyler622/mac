@@ -614,3 +614,39 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 @keyframes float-cta { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.05); } }
 @keyframes float-cta-glow { 0% { box-shadow: 0 0 0 0 rgba(219, 149, 83, 0.45); } 70%, 100% { box-shadow: 0 0 0 12px rgba(219, 149, 83, 0); } }
 @media (prefers-reduced-motion: reduce) { .float-cta, .float-cta::after { animation: none; } }
+
+/* Strain clouds (JT's sketch): every strain entry drawn as a puffy cloud. */
+.strain-cloud {
+  position: relative; background: var(--white); border-radius: 64px; padding: 30px 30px 24px; margin: 22px 0 10px;
+  text-align: center; filter: drop-shadow(0 2px 0 #e7dcc6) drop-shadow(0 10px 20px rgba(81, 75, 43, 0.1));
+}
+.strain-cloud::before, .strain-cloud::after {
+  content: ""; position: absolute; left: 9%; right: 9%; height: 44px; pointer-events: none;
+  background: radial-gradient(circle at 22px 22px, var(--white) 21px, transparent 22px) 0 0 / 44px 44px space no-repeat;
+}
+.strain-cloud::before { top: -18px; }
+.strain-cloud::after { bottom: -18px; transform: scaleY(-1); }
+.sc-who { justify-content: center; margin-bottom: 6px; }
+.sc-corners { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: 0.78rem; color: var(--muted); text-align: left; }
+.sc-where { display: flex; flex-direction: column; line-height: 1.25; max-width: 45%; }
+.sc-where span:first-child { font-weight: 600; color: var(--olive-dark); }
+.sc-date { font-weight: 600; white-space: nowrap; }
+.sc-head { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: -4px; }
+.sc-head .hearts { font-size: 1rem; }
+.sc-name { font-size: 1.6rem; line-height: 1.15; color: var(--olive-dark); max-width: 80%; }
+.sc-brand { font-size: 0.8rem; color: #9a9483; font-style: italic; }
+.sc-head .type { margin-top: 4px; }
+.sc-terps, .sc-puffs { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.sc-terp { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid; font-size: 0.88rem; font-weight: 600; color: var(--text); }
+.sc-terp .dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px var(--white); }
+.sc-terp small { font-weight: 500; color: var(--muted); }
+.sc-terp.glow { box-shadow: 0 0 0 3px color-mix(in srgb, var(--terp) 35%, transparent); }
+.sc-more { align-self: center; font-size: 0.8rem; color: var(--muted); }
+.sc-puffs { margin-top: 8px; gap: 6px; }
+.sc-puff { padding: 4px 12px; border-radius: 999px; background: #f6f1e6; border: 1px solid #ebe2cf; font-size: 0.82rem; }
+.sc-smells .sc-puff { background: #fbf3ea; }
+.sc-acts .sc-puff { background: #f0f4ea; }
+.sc-quote { margin-top: 12px; font-style: italic; color: var(--olive-dark); }
+.sc-foot { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 12px; flex-wrap: wrap; }
+.sc-actions { display: inline-flex; align-items: center; gap: 10px; }
+.journal-list .strain-cloud, .strain-cloud + .strain-cloud { margin-top: 30px; }

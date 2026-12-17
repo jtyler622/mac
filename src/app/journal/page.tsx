@@ -3,11 +3,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import FavoriteStar from "@/components/FavoriteStar";
 import { redirect } from "next/navigation";
-import Hearts from "@/components/Hearts";
+import StrainCloud from "@/components/StrainCloud";
 import SiteHeader from "@/components/SiteHeader";
-import { terpeneColor } from "@/lib/colors";
 import { createClient } from "@/lib/supabase/server";
-import { activityLabel } from "@/lib/activities";
 import RankPopup, { type RankLog } from "./RankPopup";
 import FavoritesEditor, { type EditableFavorite } from "@/components/FavoritesEditor";
 import RecentStrains from "@/components/RecentStrains";
@@ -36,7 +34,9 @@ export default function JournalPage({ searchParams }: PageProps<"/journal">) {
 }
 
 type Tag = {
+  id: number;
   kind: "terpene" | "effect" | "activity";
+  percent: number | null;
   terpenes: { name: string; color: string | null } | null;
   effects: { name: string } | null;
   activities: { name: string } | null;
@@ -56,18 +56,6 @@ type Entry = {
   log_tags: Tag[];
 };
 
-const TYPE_LABELS: Record<string, string> = { indica: "Indica", sativa: "Sativa", hybrid: "Hybrid" };
-
-function formatDate(iso: string) {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["searchParams"] }) {
@@ -82,7 +70,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
     .from("strain_logs")
     .select(
       "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, strains (id, name), " +
-        "log_tags (kind, terpenes (name, color), effects (name), activities (name))",
+        "log_tags (id, kind, percent, terpenes (name, color), effects (name), activities (name))",
     )
     .eq("user_id", auth.claims.sub);
   // Top rated: most hearts first, then the order picked in "Which do you like more?".
@@ -130,52 +118,36 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
       </nav>
     <div className="journal-list">
       {entries.map((e) => {
-        const terps = e.log_tags.filter((t) => t.kind === "terpene" && t.terpenes).map((t) => t.terpenes!);
-        const feels = e.log_tags.filter((t) => t.kind === "effect" && t.effects).map((t) => t.effects!.name);
-        const acts = e.log_tags.filter((t) => t.kind === "activity" && t.activities).map((t) => activityLabel(t.activities!.name));
-        const where = [e.dispensary_name, [e.dispensary_city, e.dispensary_state].filter(Boolean).join(", ")]
-          .filter(Boolean)
-          .join(" · ");
+        const tags = [...e.log_tags].sort((a, b) => a.id - b.id);
+        const terps = tags
+          .filter((t) => t.kind === "terpene" && t.terpenes)
+          .map((t) => ({ name: t.terpenes!.name, color: t.terpenes!.color, percent: t.percent }))
+          .sort((a, b) => (b.percent ?? -1) - (a.percent ?? -1));
         return (
-          <article key={e.id} className="card entry">
-            <header>
-              <div>
-                <h3>
-                  {e.strains?.name ?? "Unknown strain"}{" "}
-                  {e.strains && <FavoriteStar strainId={e.strains.id} starred={favorites.has(e.strains.id)} />}
-                </h3>
-                <p className="muted small">
-                  {formatDate(e.logged_on)}
-                  {e.brand ? ` · ${e.brand}` : ""}
-                </p>
-              </div>
-              <div className="entry-side">
-                {e.type && <span className={`type type-${e.type}`}>{TYPE_LABELS[e.type] ?? e.type}</span>}
+          <StrainCloud
+            key={e.id}
+            data={{
+              strainName: e.strains?.name ?? "Unknown strain",
+              brand: e.brand,
+              dispensaryName: e.dispensary_name,
+              city: e.dispensary_city,
+              state: e.dispensary_state,
+              loggedOn: e.logged_on,
+              type: e.type,
+              hearts: e.hearts,
+              notes: e.notes,
+              terpenes: terps,
+              effects: tags.filter((t) => t.kind === "effect" && t.effects).map((t) => t.effects!.name),
+              smells: e.smells ?? [],
+              activities: tags.filter((t) => t.kind === "activity" && t.activities).map((t) => t.activities!.name),
+            }}
+            actions={
+              <>
+                {e.strains && <FavoriteStar strainId={e.strains.id} starred={favorites.has(e.strains.id)} />}
                 <Link href={`/journal/${e.id}/edit`} className="link-button">Edit</Link>
-              </div>
-            </header>
-            <Hearts value={e.hearts} />
-            {terps.length > 0 && (
-              <div className="tags">
-                {terps.map((t) => (
-                  <span key={t.name} className="tag small with-dot">
-                    <span className="dot" style={{ background: terpeneColor(t.color) }} aria-hidden="true" />
-                    {t.name}
-                  </span>
-                ))}
-              </div>
-            )}
-            {(feels.length > 0 || acts.length > 0) && (
-              <p className="small">
-                {feels.length > 0 && <>Felt <strong>{feels.join(", ")}</strong></>}
-                {feels.length > 0 && acts.length > 0 && " · "}
-                {acts.length > 0 && <>while <strong>{acts.join(", ")}</strong></>}
-              </p>
-            )}
-            {e.smells?.length > 0 && <p className="small">Smelled <strong>{e.smells.join(", ")}</strong></p>}
-            {e.notes && <p className="notes">“{e.notes}”</p>}
-            {where && <p className="muted small">{where}</p>}
-          </article>
+              </>
+            }
+          />
         );
       })}
     </div>
