@@ -50,14 +50,18 @@ npm run seed:generate  # rebuild supabase/seed.sql after editing data/
    environment variables. Never put the secret key in the site.
 4. **Auth > URL Configuration:** set Site URL to the live address, and add
    `http://localhost:3000/**` and the Amplify address under Redirect URLs.
-5. **Auth > Email Templates > Confirm signup:** change the link to
+5. **Confirm-email link:** works with Supabase's default email, as long as the site's address is
+   in Redirect URLs (step 4). Editing email templates needs custom SMTP (step 8). Once that's set up,
+   the Confirm signup link can be changed to
    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/onboarding`
+   so the link also works when opened in a different browser.
 6. **Auth > Sign In / Providers > Email:** keep "Confirm email" on. Set the minimum password length to 8.
 7. **Robot check (optional until launch):** create a free Cloudflare Turnstile widget. Put its
    site key in `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, and its secret key in Supabase under
    Auth > Attack Protection > CAPTCHA (provider: Turnstile).
-8. **Emails at launch:** Supabase's built-in email only sends a few messages an hour. Before
-   launch, connect Amazon SES under Auth > SMTP Settings.
+8. **Emails at launch:** Supabase's built-in email only sends a few messages an hour and its
+   templates can't be edited. Before launch, connect Amazon SES (or another email sender) under
+   Auth > SMTP Settings.
 
 ## Deploy on AWS Amplify
 
