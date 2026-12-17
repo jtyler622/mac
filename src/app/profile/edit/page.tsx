@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import SiteHeader from "@/components/SiteHeader";
+import { createClient } from "@/lib/supabase/server";
+import EditProfileForm from "./EditProfileForm";
+
+export const metadata: Metadata = { title: "Edit profile | Let's Sesh" };
+
+export default function EditProfilePage() {
+  return (
+    <>
+      <SiteHeader />
+      <main className="page">
+        <div className="card narrow">
+          <h1>Edit profile</h1>
+          <Suspense fallback={<p className="muted">Loading…</p>}>
+            <EditProfile />
+          </Suspense>
+        </div>
+      </main>
+    </>
+  );
+}
+
+async function EditProfile() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) redirect("/sign-in?next=/profile/edit");
+  const [{ data: profile }, { data: avatars }] = await Promise.all([
+    supabase.from("profiles").select("display_name, username, avatar_id").eq("id", auth.claims.sub).single(),
+    supabase.from("avatars").select("id, name, image_path").order("id"),
+  ]);
+  if (!profile) redirect("/sign-in?next=/profile/edit");
+  return (
+    <EditProfileForm
+      current={{ displayName: profile.display_name, username: profile.username, avatarId: profile.avatar_id }}
+      avatars={avatars ?? []}
+    />
+  );
+}

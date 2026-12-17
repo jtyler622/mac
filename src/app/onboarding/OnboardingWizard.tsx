@@ -59,7 +59,7 @@ export default function OnboardingWizard({ data }: { data: OnboardingData }) {
         return;
       }
       setDone(true);
-      setTimeout(() => router.push("/"), 1800);
+      setTimeout(() => router.push("/profile"), 1800);
     });
   }
 

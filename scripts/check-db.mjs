@@ -138,6 +138,29 @@ const popular = (await db.query(`select name from public.popular_strains(6)`)).r
 if (popular[0] !== (await db.query(`select name from public.strains where id = 1`)).rows[0].name || popular.length !== 6) {
   fail(`popular_strains should lead with this week's logged strain: ${popular}`);
 } else console.log(`ok  Popular This Week: ${popular.join(", ")}`);
+// Profile page: learned terpenes and earned favorite strains.
+const linalool = await id("terpenes", "Linalool");
+await db.exec(`select public.save_onboarding('{${limonene},${myrcene}}', '{${relax}}', '{}', '{3,4}', 2)`);
+for (const [day, note] of [["2026-01-01", "first"], ["2026-02-01", "so good"]]) {
+  const log = (await db.query(
+    `insert into public.strain_logs (user_id, strain_id, hearts, logged_on, notes, type)
+     values ('${b}', 5, 5, '${day}', '${note}', 'hybrid') returning id`)).rows[0].id;
+  await db.exec(`insert into public.log_tags (log_id, kind, terpene_id) values (${log}, 'terpene', ${linalool})`);
+}
+const terps = (await db.query(`select name, source from public.profile_terpenes('${b}')`)).rows;
+if (terps.map((t) => t.name).join(",") !== "Linalool,Limonene,Myrcene" || terps[0].source !== "learned") {
+  fail(`profile terpenes should put learned Linalool first: ${JSON.stringify(terps)}`);
+} else console.log(`ok  Terpene Profile learns from 5-heart logs: ${terps.map((t) => t.name).join(", ")}`);
+const favs = (await db.query(`select strain_id, source, notes, terpenes from public.profile_favorite_strains('${b}')`)).rows;
+if (favs.map((f) => `${f.strain_id}:${f.source}`).join(",") !== "5:earned,3:picked,4:picked" || favs[0].notes !== "so good"
+  || favs[0].terpenes[0] !== "Linalool") {
+  fail(`favorite strains should be earned first, then picks: ${JSON.stringify(favs)}`);
+} else console.log("ok  favorite strains: earned first with latest log, then sign-up picks");
+await db.exec(`update public.profiles set display_name = 'New Name', username = 'friend.2' where id = '${b}'`);
+await db.exec(`update public.profiles set display_name = 'Hacked' where id = '${a}'`);
+const names = (await db.query(`select display_name from public.profiles order by username`)).rows.map((r) => r.display_name);
+if (names.includes("Hacked") || !names.includes("New Name")) fail(`profile edits: ${names}`);
+else console.log("ok  users can edit only their own profile");
 await db.exec(`reset role;`);
 
 await db.close();

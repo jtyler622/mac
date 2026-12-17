@@ -31,5 +31,5 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
     .select("onboarded_at")
     .eq("id", data.user.id)
     .single();
-  redirect(profile?.onboarded_at ? safeNextPath(text(form, "next") || "/") : "/onboarding");
+  redirect(profile?.onboarded_at ? safeNextPath(text(form, "next") || "/profile") : "/onboarding");
 }

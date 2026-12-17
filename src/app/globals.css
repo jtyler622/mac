@@ -212,3 +212,68 @@ a { color: var(--mauve); }
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Signed-in pages ----------------------------------------------------------- */
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 24px;
+  background: var(--white);
+  border-bottom: 1px solid #ece3cf;
+}
+.site-header .brand { text-decoration: none; }
+.site-header nav { display: flex; gap: 18px; align-items: center; }
+.site-header nav a { color: var(--olive-dark); text-decoration: none; font-weight: 500; }
+
+.page { max-width: 1040px; margin: 0 auto; padding: 28px 20px 60px; }
+.card {
+  background: var(--white);
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: 0 12px 40px rgba(81, 75, 43, 0.1);
+}
+.card.narrow { max-width: 520px; margin: 0 auto; display: grid; gap: 16px; }
+h2 { font-size: 1.25rem; color: var(--olive-dark); font-weight: 600; }
+h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
+.small { font-size: 0.85rem; }
+
+.profile { display: grid; gap: 28px; }
+.profile-top { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.profile-card { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.profile-avatar { width: 120px; height: 120px; border-radius: 50%; }
+.handle { color: var(--mauve); font-weight: 500; margin-top: -8px; }
+.profile-row { display: grid; gap: 6px; justify-items: center; }
+.label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: inherit; }
+.profile-row .tags { justify-content: center; }
+.tag {
+  background: #f4eddc;
+  color: var(--olive-dark);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+.tag.small { font-size: 0.75rem; padding: 3px 10px; }
+
+.terpene-card { display: grid; gap: 16px; }
+.terpene-list { list-style: none; display: grid; gap: 16px; }
+.terpene-list li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; }
+.terpene-dot { width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.6); }
+.terpene-name { font-weight: 600; margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.learned { font-size: 0.7rem; font-weight: 500; color: var(--white); background: var(--mauve); border-radius: 999px; padding: 2px 8px; }
+
+.favorites { display: grid; gap: 16px; text-align: center; }
+.favorite-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; text-align: left; }
+.strain-card { display: grid; gap: 10px; align-content: start; }
+.strain-card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.type { font-size: 0.75rem; font-weight: 600; border-radius: 999px; padding: 3px 10px; color: var(--white); background: var(--olive); }
+.type-indica { background: #6f5a8f; }
+.type-sativa { background: var(--orange); }
+.hearts { color: #c4566b; font-size: 1.2rem; letter-spacing: 2px; }
+.hearts .off { color: #d9cdbb; }
+.notes { font-style: italic; color: var(--text); line-height: 1.5; }
+
+@media (max-width: 760px) {
+  .profile-top { grid-template-columns: 1fr; }
+}
