@@ -11,12 +11,15 @@
     "db:check": "node scripts/check-db.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@marsidev/react-turnstile": "^1.7.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
+    "jsqr": "^1.4.0",
     "next": "16.5.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "unpdf": "^3.1.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
