@@ -44,7 +44,9 @@ async function AccountActions() {
   return (
     <div className="actions">
       <p>Welcome{profile?.display_name ? `, ${profile.display_name}` : ""}!</p>
-      {!profile?.onboarded_at && (
+      {profile?.onboarded_at ? (
+        <Link className="button-primary" href="/profile">Go to your profile</Link>
+      ) : (
         <Link className="button-primary" href="/onboarding">Finish your Terpene Profile</Link>
       )}
       <form action="/auth/sign-out" method="post">

@@ -6,7 +6,7 @@ import { updateSession } from "@/lib/supabase/session";
 // Pages that work without passing the age gate first.
 const NO_AGE_GATE = ["/age-check", "/api/", "/auth/"];
 // Pages that need a signed-in user.
-const SIGNED_IN_ONLY = ["/onboarding"];
+const SIGNED_IN_ONLY = ["/onboarding", "/profile"];
 
 const startsWithAny = (path: string, prefixes: string[]) => prefixes.some((p) => path.startsWith(p));
 

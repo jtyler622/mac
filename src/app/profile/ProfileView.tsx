@@ -1,0 +1,126 @@
+import Link from "next/link";
+import Hearts from "@/components/Hearts";
+import { terpeneColor } from "@/lib/colors";
+
+export type Terpene = { terpene_id: number; name: string; color: string | null; effects: string[]; five_heart_logs: number; source: string };
+export type Favorite = {
+  strain_id: number;
+  name: string;
+  source: string;
+  five_heart_logs: number;
+  log_id: number | null;
+  logged_on: string | null;
+  type: string | null;
+  brand: string | null;
+  notes: string | null;
+  hearts: number | null;
+  terpenes: string[];
+};
+export type Avatar = { name: string; image_path: string };
+
+const TYPE_LABELS: Record<string, string> = { indica: "Indica", sativa: "Sativa", hybrid: "Hybrid" };
+
+function formatDate(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+export type ProfileViewProps = {
+  displayName: string;
+  username: string;
+  avatar: Avatar | null;
+  feelings: string[];
+  activities: string[];
+  terpenes: Terpene[];
+  favorites: Favorite[];
+};
+
+/** The profile layout: profile and Terpene Profile side by side, Favorite Strains below. */
+export default function ProfileView({ displayName, username, avatar, feelings, activities, terpenes: terps, favorites: favs }: ProfileViewProps) {
+  return (
+    <div className="profile">
+      <section className="profile-top">
+        <div className="card profile-card">
+          {/* eslint-disable-next-line @next/next/no-img-element -- small local SVGs */}
+          {avatar && <img className="profile-avatar" src={avatar.image_path} alt={avatar.name} width={120} height={120} />}
+          <h1>{displayName}</h1>
+          <p className="handle">@{username}</p>
+          {feelings.length > 0 && (
+            <div className="profile-row">
+              <span className="label">Likes to feel</span>
+              <div className="tags">{feelings.map((f) => <span key={f} className="tag">{f}</span>)}</div>
+            </div>
+          )}
+          {activities.length > 0 && (
+            <div className="profile-row">
+              <span className="label">Favorite activities</span>
+              <div className="tags">{activities.map((a) => <span key={a} className="tag">{a}</span>)}</div>
+            </div>
+          )}
+          <Link href="/profile/edit" className="button-ghost">Edit profile</Link>
+        </div>
+
+        <div className="card terpene-card">
+          <h2>Terpene Profile</h2>
+          {terps.length === 0 ? (
+            <p className="muted">Pick your terpenes to build your Terpene Profile.</p>
+          ) : (
+            <ol className="terpene-list">
+              {terps.map((t) => (
+                <li key={t.terpene_id}>
+                  <span className="terpene-dot" style={{ background: terpeneColor(t.color) }} aria-hidden="true" />
+                  <div>
+                    <p className="terpene-name">
+                      {t.name}
+                      {t.source === "learned" && (
+                        <span className="learned" title={`On ${t.five_heart_logs} of your 5-heart logs`}>
+                          from your 5-heart logs
+                        </span>
+                      )}
+                    </p>
+                    <div className="tags">{t.effects.map((e) => <span key={e} className="tag small">{e}</span>)}</div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className="muted small">Terpenes on strains you rate 5 hearts more than once move to the top.</p>
+        </div>
+      </section>
+
+      <section className="favorites">
+        <h2>Favorite Strains</h2>
+        {favs.length === 0 ? (
+          <p className="muted">Log strains you love with 5 hearts and they&apos;ll show up here.</p>
+        ) : (
+          <div className="favorite-grid">
+            {favs.map((f) => (
+              <article key={f.strain_id} className="card strain-card">
+                <header>
+                  <h3>{f.name}</h3>
+                  {f.type && <span className={`type type-${f.type}`}>{TYPE_LABELS[f.type] ?? f.type}</span>}
+                </header>
+                {f.log_id ? (
+                  <>
+                    <Hearts value={f.hearts} />
+                    {f.terpenes.length > 0 && (
+                      <div className="tags">{f.terpenes.map((t) => <span key={t} className="tag small">{t}</span>)}</div>
+                    )}
+                    {f.notes && <p className="notes">“{f.notes}”</p>}
+                    <p className="muted small">
+                      Last logged {f.logged_on && formatDate(f.logged_on)}
+                      {f.brand ? ` · ${f.brand}` : ""}
+                      {f.source === "earned" ? ` · ${f.five_heart_logs}× 5 hearts` : ""}
+                    </p>
+                  </>
+                ) : (
+                  <p className="muted small">Picked at sign-up. Log it to add your notes and rating.</p>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
