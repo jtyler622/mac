@@ -1,0 +1,73 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+export type LogInput = {
+  entryId: number | null;
+  strainId: number;
+  loggedOn: string;
+  type: "indica" | "sativa" | "hybrid" | null;
+  brand: string;
+  dispensary: string;
+  city: string;
+  state: string;
+  hearts: number | null;
+  notes: string;
+  terpeneIds: number[];
+  effectIds: number[];
+  activityIds: number[];
+};
+
+const ids = (v: unknown) =>
+  Array.isArray(v) && v.length <= 5 && v.every((x) => Number.isInteger(x) && x > 0) ? (v as number[]) : null;
+const short = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+export async function saveLog(input: LogInput): Promise<{ error?: string }> {
+  const terpeneIds = ids(input.terpeneIds);
+  const effectIds = ids(input.effectIds);
+  const activityIds = ids(input.activityIds);
+  if (!Number.isInteger(input.strainId)) return { error: "Pick a strain." };
+  if (!terpeneIds || !effectIds || !activityIds) return { error: "Pick up to 5 of each." };
+  if (input.hearts !== null && !(Number.isInteger(input.hearts) && input.hearts >= 1 && input.hearts <= 5)) {
+    return { error: "Ratings are 1 to 5 hearts." };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.loggedOn)) return { error: "Pick a date." };
+  const type = input.type && ["indica", "sativa", "hybrid"].includes(input.type) ? input.type : null;
+  const notes = short(input.notes, 2000);
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) return { error: "Please sign in again." };
+
+  const { error } = await supabase.rpc("save_strain_log", {
+    entry_id: input.entryId,
+    strain: input.strainId,
+    logged: input.loggedOn,
+    strain_kind: type,
+    brand_name: short(input.brand, 80),
+    dispensary: short(input.dispensary, 80),
+    city: short(input.city, 60),
+    state_code: short(input.state, 30),
+    heart_count: input.hearts,
+    note: notes,
+    terpene_ids: terpeneIds,
+    effect_ids: effectIds,
+    activity_ids: activityIds,
+  });
+  if (error) {
+    if (error.message.includes("future")) return { error: "That date is in the future." };
+    return { error: "We couldn't save that entry. Please try again." };
+  }
+  redirect("/journal");
+}
+
+export async function deleteLog(entryId: number): Promise<{ error?: string }> {
+  if (!Number.isInteger(entryId)) return { error: "Entry not found." };
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) return { error: "Please sign in again." };
+  const { error } = await supabase.from("strain_logs").delete().eq("id", entryId).eq("user_id", auth.claims.sub);
+  if (error) return { error: "We couldn't delete that entry. Please try again." };
+  redirect("/journal");
+}

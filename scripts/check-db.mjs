@@ -161,6 +161,30 @@ await db.exec(`update public.profiles set display_name = 'Hacked' where id = '${
 const names = (await db.query(`select display_name from public.profiles order by username`)).rows.map((r) => r.display_name);
 if (names.includes("Hacked") || !names.includes("New Name")) fail(`profile edits: ${names}`);
 else console.log("ok  users can edit only their own profile");
+// Strain Journal.
+const blueDream = (await db.query(`select id from public.strains where name = 'Blue Dream'`)).rows[0].id;
+const added = (await db.query(`select public.add_strain('  blue   dream ') as a, public.add_strain('Brand New Kush') as b`)).rows[0];
+if (String(added.a) !== String(blueDream) || !added.b) fail("add_strain should reuse names and add new ones");
+else console.log("ok  adding a strain reuses existing names");
+const save = (entry, brand, hearts, terps) => db.query(
+  `select public.save_strain_log(${entry}, ${blueDream}, '2026-12-01', 'hybrid', ${brand ? `'${brand}'` : "null"}, null, null, null,
+    ${hearts}::smallint, 'tasty', '{${terps}}', '{${relax}}', '{${chill}}') as id`);
+const entry = (await save("null", "Cookies", 5, `${myrcene},${limonene}`)).rows[0].id;
+const stCount = async (brand) => (await db.query(
+  `select coalesce(sum(log_count), 0)::int as n from public.strain_terpenes where strain_id = ${blueDream}
+   and brand is not distinct from ${brand ? `'${brand}'` : "null"}`)).rows[0].n;
+if ((await stCount("Cookies")) !== 2) fail("logging terpenes should count them for the strain and brand");
+await save(entry, "Jeeter", 4, `${myrcene}`);
+if ((await stCount("Cookies")) !== 0 || (await stCount("Jeeter")) !== 1) fail("editing an entry should move terpene counts");
+else console.log("ok  logged terpenes count per strain and brand, and edits move them");
+await expectError(`select public.save_strain_log(null, ${blueDream}, null, null, null, null, null, null, 6::smallint, null, '{}', '{}', '{}')`, "6 hearts");
+await db.exec(`delete from public.strain_logs where id = ${entry}`);
+if ((await stCount("Jeeter")) !== 0) fail("deleting an entry should remove its terpene counts");
+else console.log("ok  deleting an entry removes its terpene counts");
+await db.exec(`reset role; select set_config('request.jwt.claim.sub', '${a}', false); set role authenticated;`);
+const other = (await db.query(`select id from public.strain_logs where user_id = '${b}' limit 1`)).rows[0].id;
+await expectError(`select public.save_strain_log(${other}, ${blueDream}, null, null, null, null, null, null, 5::smallint, null, '{}', '{}', '{}')`, "editing someone else's entry");
+await expectError(`insert into public.strain_terpenes (strain_id, terpene_id) values (${blueDream}, 1)`, "writing strain terpenes directly");
 await db.exec(`reset role;`);
 
 await db.close();

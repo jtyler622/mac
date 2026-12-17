@@ -277,3 +277,71 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 @media (max-width: 760px) {
   .profile-top { grid-template-columns: 1fr; }
 }
+
+/* Strain Journal ------------------------------------------------------------ */
+.page-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+.page-title .button-primary { text-decoration: none; }
+.journal-list { display: grid; gap: 16px; }
+.entry { display: grid; gap: 10px; }
+.entry header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.entry-side { display: flex; gap: 12px; align-items: center; }
+.empty { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.tag.with-dot { display: inline-flex; align-items: center; gap: 6px; }
+.tag .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+.log-card { max-width: 720px; margin: 0 auto; display: grid; gap: 8px; }
+.log-form { display: grid; gap: 22px; margin-top: 8px; }
+.log-section { display: grid; gap: 10px; }
+.log-section h2 { font-size: 1.05rem; }
+.log-form .chips { margin-top: 0; }
+.chips.tight { gap: 6px; }
+.terpene-chip::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  background: var(--dot);
+}
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.log-form .field { display: grid; gap: 6px; text-align: left; }
+.log-form .field > span { font-size: 0.85rem; color: var(--muted); }
+.log-form input:not([type="search"]),
+.log-form textarea {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1.5px solid #d9d2bd;
+  border-radius: 12px;
+  background: var(--white);
+  width: 100%;
+}
+.log-form textarea { resize: vertical; }
+.heart-picker { display: flex; gap: 6px; }
+.heart-picker button {
+  border: 0;
+  background: none;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #d9cdbb;
+  padding: 2px;
+}
+.heart-picker button.on { color: #c4566b; }
+.picked-strain {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #f4eddc;
+  font-size: 1.1rem;
+}
+.strain-picker .add-new { color: var(--mauve); font-weight: 500; }
+.form-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.form-actions .button-ghost { text-decoration: none; }
+.button-ghost.danger { color: var(--error); border-color: #e6b8b2; }
+
+@media (max-width: 600px) {
+  .row-2 { grid-template-columns: 1fr; }
+}
