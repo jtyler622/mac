@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import SiteNav from "./SiteNav";
 
@@ -6,7 +7,10 @@ export default function SiteHeader() {
   return (
     <header className="site-header">
       <Link href="/feed" className="brand">Let&apos;s Sesh</Link>
-      <SiteNav />
+      {/* SiteNav reads the current page to mark it in the menu, so it waits for the URL. */}
+      <Suspense fallback={<nav aria-busy="true" aria-label="Main" className="site-nav" />}>
+        <SiteNav />
+      </Suspense>
     </header>
   );
 }
