@@ -118,10 +118,41 @@ for (let i = 0; i < unique.length; i += 1000) {
   );
 }
 
+// Licensed dispensaries (from scripts/import-dispensaries.mjs)
+const parseCsvLine = (line) => {
+  const cells = [];
+  let cur = "", inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (inQ) {
+      if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (c === '"') inQ = false;
+      else cur += c;
+    } else if (c === '"') inQ = true;
+    else if (c === ",") { cells.push(cur); cur = ""; }
+    else cur += c;
+  }
+  cells.push(cur);
+  return cells;
+};
+const [header, ...shopLines] = readFileSync(path.join(root, "data/dispensaries.csv"), "utf8").trim().split("\n");
+const cols = header.split(",");
+const shops = shopLines.map((l) => Object.fromEntries(parseCsvLine(l).map((v, i) => [cols[i], v])));
+const num = (v) => (v === "" ? "null" : String(Number(v)));
+out.push(`\n-- Licensed dispensaries (${shops.length}, from official state lists)`);
+for (let i = 0; i < shops.length; i += 500) {
+  const chunk = shops.slice(i, i + 500);
+  out.push(
+    `insert into public.dispensaries (source_id, name, address, city, state, zip, lat, lng) values\n${chunk
+      .map((d) => `  (${q(d.source_id)}, ${q(d.name)}, ${q(d.address)}, ${q(d.city)}, ${q(d.state)}, ${q(d.zip)}, ${num(d.lat)}, ${num(d.lng)})`)
+      .join(",\n")}\non conflict (source_id) do update set name = excluded.name, address = excluded.address, city = excluded.city,\n  state = excluded.state, zip = excluded.zip, lat = excluded.lat, lng = excluded.lng;`,
+  );
+}
+
 out.push("\ncommit;\n");
 writeFileSync(path.join(root, "supabase/seed.sql"), out.join("\n"));
 console.log(
   `Wrote supabase/seed.sql: ${ref.effects.length} effects, ${activities.length} activities, ` +
     `${ref.avatars.length} avatars, ${ref.terpenes.length} terpenes, ${te.length} terpene-effect links, ${ea.length} effect-activity links, ` +
-    `${unique.length} strains.`,
+    `${unique.length} strains, ${shops.length} dispensaries.`,
 );

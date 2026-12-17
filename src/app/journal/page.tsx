@@ -1,0 +1,141 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import Hearts from "@/components/Hearts";
+import SiteHeader from "@/components/SiteHeader";
+import { terpeneColor } from "@/lib/colors";
+import { createClient } from "@/lib/supabase/server";
+import { activityLabel } from "@/lib/activities";
+
+export const metadata: Metadata = { title: "Strain Journal | Let's Sesh" };
+
+export default function JournalPage() {
+  return (
+    <>
+      <SiteHeader />
+      <main className="page">
+        <div className="page-title">
+          <h1>Strain Journal</h1>
+          <div className="title-actions">
+            <Link href="/try" className="button-ghost">List To Try</Link>
+            <Link href="/journal/new" className="button-primary">+ Log a strain</Link>
+          </div>
+        </div>
+        <Suspense fallback={<p className="muted">Loading your journal…</p>}>
+          <Journal />
+        </Suspense>
+      </main>
+    </>
+  );
+}
+
+type Tag = {
+  kind: "terpene" | "effect" | "activity";
+  terpenes: { name: string; color: string | null } | null;
+  effects: { name: string } | null;
+  activities: { name: string } | null;
+};
+type Entry = {
+  id: number;
+  logged_on: string;
+  type: string | null;
+  brand: string | null;
+  dispensary_name: string | null;
+  dispensary_city: string | null;
+  dispensary_state: string | null;
+  hearts: number | null;
+  notes: string | null;
+  strains: { name: string } | null;
+  log_tags: Tag[];
+};
+
+const TYPE_LABELS: Record<string, string> = { indica: "Indica", sativa: "Sativa", hybrid: "Hybrid" };
+
+function formatDate(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+async function Journal() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) redirect("/sign-in?next=/journal");
+
+  const { data } = await supabase
+    .from("strain_logs")
+    .select(
+      "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, strains (name), " +
+        "log_tags (kind, terpenes (name, color), effects (name), activities (name))",
+    )
+    .eq("user_id", auth.claims.sub)
+    .order("logged_on", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(200);
+  const entries = (data ?? []) as unknown as Entry[];
+
+  if (entries.length === 0) {
+    return (
+      <div className="card empty">
+        <p>Your journal is empty.</p>
+        <p className="muted">Log the strains you try to track what you love and grow your Terpene Profile.</p>
+        <Link href="/journal/new" className="button-primary">Log your first strain</Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="journal-list">
+      {entries.map((e) => {
+        const terps = e.log_tags.filter((t) => t.kind === "terpene" && t.terpenes).map((t) => t.terpenes!);
+        const feels = e.log_tags.filter((t) => t.kind === "effect" && t.effects).map((t) => t.effects!.name);
+        const acts = e.log_tags.filter((t) => t.kind === "activity" && t.activities).map((t) => activityLabel(t.activities!.name));
+        const where = [e.dispensary_name, [e.dispensary_city, e.dispensary_state].filter(Boolean).join(", ")]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <article key={e.id} className="card entry">
+            <header>
+              <div>
+                <h3>{e.strains?.name ?? "Unknown strain"}</h3>
+                <p className="muted small">
+                  {formatDate(e.logged_on)}
+                  {e.brand ? ` · ${e.brand}` : ""}
+                </p>
+              </div>
+              <div className="entry-side">
+                {e.type && <span className={`type type-${e.type}`}>{TYPE_LABELS[e.type] ?? e.type}</span>}
+                <Link href={`/journal/${e.id}/edit`} className="link-button">Edit</Link>
+              </div>
+            </header>
+            <Hearts value={e.hearts} />
+            {terps.length > 0 && (
+              <div className="tags">
+                {terps.map((t) => (
+                  <span key={t.name} className="tag small with-dot">
+                    <span className="dot" style={{ background: terpeneColor(t.color) }} aria-hidden="true" />
+                    {t.name}
+                  </span>
+                ))}
+              </div>
+            )}
+            {(feels.length > 0 || acts.length > 0) && (
+              <p className="small">
+                {feels.length > 0 && <>Felt <strong>{feels.join(", ")}</strong></>}
+                {feels.length > 0 && acts.length > 0 && " · "}
+                {acts.length > 0 && <>while <strong>{acts.join(", ")}</strong></>}
+              </p>
+            )}
+            {e.notes && <p className="notes">“{e.notes}”</p>}
+            {where && <p className="muted small">{where}</p>}
+          </article>
+        );
+      })}
+    </div>
+  );
+}

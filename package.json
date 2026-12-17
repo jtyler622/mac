@@ -25,6 +25,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
-    "typescript": "^5"
+    "typescript": "^5",
+    "zipcodes": "^8.0.0"
   }
 }

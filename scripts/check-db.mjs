@@ -43,13 +43,13 @@ if ((await db.query(`select 1 from public.strains where name = 'Original Haze'`)
 const terpinolene = (await db.query(`select e.name from public.terpene_effects te
   join public.terpenes t on t.id = te.terpene_id join public.effects e on e.id = te.effect_id
   where t.name = 'Terpinolene' order by e.name`)).rows.map((r) => r.name).join(", ");
-if (terpinolene !== "Focused, Uplifted") {
-  console.error(`FAIL Terpinolene should be Focused, Uplifted, got ${terpinolene}`);
+if (terpinolene !== "Energetic, Focused, Uplifted") {
+  console.error(`FAIL Terpinolene should be Energetic, Focused, Uplifted, got ${terpinolene}`);
   process.exitCode = 1;
 }
 
 const count = async (t) => (await db.query(`select count(*)::int as n from ${t}`)).rows[0].n;
-for (const t of ["terpenes", "effects", "activities", "avatars", "terpene_effects", "effect_activities", "strains"]) {
+for (const t of ["terpenes", "effects", "activities", "avatars", "terpene_effects", "effect_activities", "strains", "dispensaries"]) {
   console.log(`    ${t}: ${await count(`public.${t}`)}`);
 }
 
@@ -161,6 +161,46 @@ await db.exec(`update public.profiles set display_name = 'Hacked' where id = '${
 const names = (await db.query(`select display_name from public.profiles order by username`)).rows.map((r) => r.display_name);
 if (names.includes("Hacked") || !names.includes("New Name")) fail(`profile edits: ${names}`);
 else console.log("ok  users can edit only their own profile");
+// Strain Journal.
+const blueDream = (await db.query(`select id from public.strains where name = 'Blue Dream'`)).rows[0].id;
+const added = (await db.query(`select public.add_strain('  blue   dream ') as a, public.add_strain('Brand New Kush') as b`)).rows[0];
+if (String(added.a) !== String(blueDream) || !added.b) fail("add_strain should reuse names and add new ones");
+else console.log("ok  adding a strain reuses existing names");
+const save = (entry, brand, hearts, terps) => db.query(
+  `select public.save_strain_log(${entry}, ${blueDream}, '2026-12-01', 'hybrid', ${brand ? `'${brand}'` : "null"}, null, null, null,
+    ${hearts}::smallint, 'tasty', '{${terps}}', '{${relax}}', '{${chill}}') as id`);
+const entry = (await save("null", "Cookies", 5, `${myrcene},${limonene}`)).rows[0].id;
+const stCount = async (brand) => (await db.query(
+  `select coalesce(sum(log_count), 0)::int as n from public.strain_terpenes where strain_id = ${blueDream}
+   and brand is not distinct from ${brand ? `'${brand}'` : "null"}`)).rows[0].n;
+if ((await stCount("Cookies")) !== 2) fail("logging terpenes should count them for the strain and brand");
+await save(entry, "Jeeter", 4, `${myrcene}`);
+if ((await stCount("Cookies")) !== 0 || (await stCount("Jeeter")) !== 1) fail("editing an entry should move terpene counts");
+else console.log("ok  logged terpenes count per strain and brand, and edits move them");
+await expectError(`select public.save_strain_log(null, ${blueDream}, null, null, null, null, null, null, 6::smallint, null, '{}', '{}', '{}')`, "6 hearts");
+await db.exec(`delete from public.strain_logs where id = ${entry}`);
+if ((await stCount("Jeeter")) !== 0) fail("deleting an entry should remove its terpene counts");
+else console.log("ok  deleting an entry removes its terpene counts");
+await db.exec(`reset role; select set_config('request.jwt.claim.sub', '${a}', false); set role authenticated;`);
+const other = (await db.query(`select id from public.strain_logs where user_id = '${b}' limit 1`)).rows[0].id;
+await expectError(`select public.save_strain_log(${other}, ${blueDream}, null, null, null, null, null, null, 5::smallint, null, '{}', '{}', '{}')`, "editing someone else's entry");
+await expectError(`insert into public.strain_terpenes (strain_id, terpene_id) values (${blueDream}, 1)`, "writing strain terpenes directly");
+
+// Dispensaries: picking a licensed shop links to it; a new shop is added once and reused.
+const shopLog = (name, city) => db.query(
+  `select public.save_strain_log(null, ${blueDream}, null, null, null, '${name}', '${city}', 'NY', 4::smallint, null, '{}', '{}', '{}') as id`);
+const linked = async (id) => (await db.query(`select d.name, d.source_id from public.strain_logs l
+  join public.dispensaries d on d.id = l.dispensary_id where l.id = ${id}`)).rows[0];
+const buzzy = await linked((await shopLog("Buzzy NY", "Brooklyn")).rows[0].id);
+if (buzzy?.source_id?.startsWith("ny-ocm:")) console.log("ok  logging Buzzy NY links to the licensed shop");
+else fail(`logging Buzzy NY should link to the licensed shop, got ${JSON.stringify(buzzy)}`);
+const n1 = await linked((await shopLog("Corner Weed Spot", "Albany")).rows[0].id);
+const n2 = await linked((await shopLog("corner weed spot", "albany")).rows[0].id);
+const added2 = (await db.query(`select count(*)::int as n from public.dispensaries where lower(name) = 'corner weed spot'`)).rows[0].n;
+if (n1 && !n1.source_id && n2 && added2 === 1) console.log("ok  a shop people type in is added once and reused");
+else fail(`new shops should be added once, got ${added2}`);
+await expectError(`insert into public.dispensaries (name) values ('Fake Shop')`, "adding dispensaries directly");
+if ((await db.query(`select count(*)::int as n from public.dispensaries`)).rows[0].n < 700) fail("signed-in users should see the dispensary list");
 await db.exec(`reset role;`);
 
 await db.close();

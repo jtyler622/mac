@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { terpeneColor } from "@/lib/colors";
 import { saveOnboarding } from "./actions";
+import { activityLabel } from "@/lib/activities";
 
 type Terpene = { id: number; name: string; effect_words: string; smells: string[]; color: string | null };
 type Named = { id: number; name: string };
@@ -139,7 +140,7 @@ export default function OnboardingWizard({ data }: { data: OnboardingData }) {
                 aria-pressed={activityIds.includes(a.id)}
                 onClick={() => setActivityIds((l) => toggle(l, a.id, 5))}
               >
-                {a.name}
+                {activityLabel(a.name)}
               </button>
             ))}
           </div>

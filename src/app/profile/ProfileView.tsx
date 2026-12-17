@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Hearts from "@/components/Hearts";
 import { terpeneColor } from "@/lib/colors";
+import { activityLabel } from "@/lib/activities";
 
 export type Terpene = { terpene_id: number; name: string; color: string | null; effects: string[]; five_heart_logs: number; source: string };
 export type Favorite = {
@@ -54,7 +55,7 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
           {activities.length > 0 && (
             <div className="profile-row">
               <span className="label">Favorite activities</span>
-              <div className="tags">{activities.map((a) => <span key={a} className="tag">{a}</span>)}</div>
+              <div className="tags">{activities.map((a) => <span key={a} className="tag">{activityLabel(a)}</span>)}</div>
             </div>
           )}
           <Link href="/profile/edit" className="button-ghost">Edit profile</Link>
@@ -90,8 +91,12 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
 
       <section className="favorites">
         <h2>Favorite Strains</h2>
+        <p className="small"><Link href="/journal">See your full Strain Journal</Link></p>
         {favs.length === 0 ? (
-          <p className="muted">Log strains you love with 5 hearts and they&apos;ll show up here.</p>
+          <p className="muted">
+            Log strains you love with 5 hearts and they&apos;ll show up here.{" "}
+            <Link href="/journal/new">Log a strain</Link>
+          </p>
         ) : (
           <div className="favorite-grid">
             {favs.map((f) => (
