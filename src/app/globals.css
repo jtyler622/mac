@@ -1,9 +1,9 @@
 /* Starting palette from the 2024 XD mood board. Milestone 7 replaces this with the sunset look. */
 :root {
   --olive-dark: #514b2b;
-  --olive: #817b4d;
+  --olive: #757044; /* was #817b4d; darkened so white button text passes WCAG AA (5:1) */
   --orange: #db9553;
-  --mauve: #a16f86;
+  --mauve: #8a5a72; /* was #a16f86; darkened so links pass WCAG AA on cream (5:1) */
   --cream: #fff5eb;
   --white: #ffffff;
   --text: #2f2b18;
@@ -215,16 +215,16 @@ a { color: var(--mauve); }
 
 /* Signed-in pages ----------------------------------------------------------- */
 .site-header {
+  position: sticky; top: 0; z-index: 40;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 24px;
+  gap: 16px;
+  padding: 10px 24px;
   background: var(--white);
   border-bottom: 1px solid #ece3cf;
 }
-.site-header .brand { text-decoration: none; }
-.site-header nav { display: flex; gap: 18px; align-items: center; }
-.site-header nav a { color: var(--olive-dark); text-decoration: none; font-weight: 500; }
+.site-header .brand { text-decoration: none; flex: none; display: inline-flex; align-items: center; min-height: 44px; }
 
 .page { max-width: 1040px; margin: 0 auto; padding: 28px 20px 60px; }
 .card {
@@ -238,7 +238,7 @@ h2 { font-size: 1.25rem; color: var(--olive-dark); font-weight: 600; }
 h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 .small { font-size: 0.85rem; }
 
-.profile { display: grid; gap: 28px; }
+.profile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 .profile-top { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 .profile-card { display: grid; gap: 12px; justify-items: center; text-align: center; }
 .profile-avatar { width: 120px; height: 120px; border-radius: 50%; }
@@ -269,7 +269,7 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 .strain-card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .type { font-size: 0.75rem; font-weight: 600; border-radius: 999px; padding: 3px 10px; color: var(--white); background: var(--olive); }
 .type-indica { background: #6f5a8f; }
-.type-sativa { background: var(--orange); }
+.type-sativa { background: var(--orange); color: var(--text); }
 .hearts { color: #c4566b; font-size: 1.2rem; letter-spacing: 2px; }
 .hearts .off { color: #d9cdbb; }
 .notes { font-style: italic; color: var(--text); line-height: 1.5; }
@@ -390,7 +390,7 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 .friends-fab:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .fab-badge {
   position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px;
-  border-radius: 999px; background: var(--orange); color: var(--white); font-size: 0.75rem; font-weight: 600;
+  border-radius: 999px; background: var(--orange); color: var(--text); font-size: 0.75rem; font-weight: 600;
   display: grid; place-items: center;
 }
 .friends-popup {
@@ -724,7 +724,7 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .terp-card-smell { font-size: 0.82rem; color: var(--muted); }
 .terp-card-known { display: flex; flex-wrap: wrap; gap: 4px; }
 .terp-card-known .sc-puff { font-size: 0.75rem; padding: 2px 9px; }
-.sc-puff.hit { background: var(--orange); border-color: var(--orange); color: var(--white); }
+.sc-puff.hit { background: var(--orange); border-color: var(--orange); color: var(--text); }
 .terp-card-you { font-size: 0.78rem; color: var(--olive-dark); border-top: 1px dashed #e6dcc8; padding-top: 6px; }
 .terp-hero { max-width: 640px; margin: 30px auto 24px; }
 .terp-hero h1 { font-size: 2rem; color: var(--olive-dark); }
@@ -799,7 +799,7 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 }
 .google-button:hover { background: #f8f8f6; }
 .google-button:disabled { opacity: 0.6; cursor: wait; }
-.oauth-or { display: flex; align-items: center; gap: 10px; color: #8a8577; font-size: 0.85rem; margin: 2px 0; }
+.oauth-or { display: flex; align-items: center; gap: 10px; color: #6f6a5c; font-size: 0.85rem; margin: 2px 0; }
 .oauth-or::before, .oauth-or::after { content: ""; flex: 1; border-top: 1px solid #e4e0d4; }
 .age-answers { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .age-answers button { min-width: 140px; }
@@ -811,3 +811,86 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 @media (max-width: 520px) { .sc-mark { left: 10%; font-size: 0.66rem; } }
 .site-header .nav-cta { background: #4c1469; color: #fff; padding: 4px 14px; border-radius: 999px; }
 .visitor-banner { text-align: center; }
+
+/* ---------- Site menu: one row on wide screens, a "Menu" cloud on phones ---------- */
+.site-nav { position: relative; }
+.nav-toggle { display: none; }
+.nav-links { list-style: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; }
+.nav-links a, .nav-signout {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px;
+  border-radius: 999px; color: var(--olive-dark); font-weight: 500; text-decoration: none; white-space: nowrap;
+}
+.nav-signout { color: var(--mauve); }
+.nav-links a:hover, .nav-signout:hover { background: #f4eddc; }
+.nav-links a[aria-current="page"] { background: #f4eddc; box-shadow: inset 0 0 0 1.5px #e3dccb; font-weight: 600; }
+.nav-links a:focus-visible, .nav-signout:focus-visible, .nav-toggle:focus-visible, .site-header .brand:focus-visible {
+  outline: 3px solid var(--orange); outline-offset: 2px; border-radius: 999px;
+}
+.site-header .nav-links .nav-cta { background: #4c1469; color: #fff; padding: 0 18px; }
+
+@media (max-width: 900px) {
+  .site-header { padding: 8px 16px; }
+  .nav-toggle {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px;
+    font: inherit; font-weight: 600; color: var(--olive-dark); cursor: pointer;
+    background: var(--white); border: 1.5px solid #e3dccb; border-radius: 999px; box-shadow: 0 2px 0 #eadfca;
+  }
+  .nav-toggle-icon, .nav-toggle-icon::before, .nav-toggle-icon::after {
+    display: block; width: 18px; height: 2px; border-radius: 2px; background: currentColor; position: relative;
+  }
+  .nav-toggle-icon::before, .nav-toggle-icon::after { content: ""; position: absolute; left: 0; }
+  .nav-toggle-icon::before { top: -6px; }
+  .nav-toggle-icon::after { top: 6px; }
+  .site-nav.open .nav-toggle-icon { background: transparent; }
+  .site-nav.open .nav-toggle-icon::before { top: 0; transform: rotate(45deg); }
+  .site-nav.open .nav-toggle-icon::after { top: 0; transform: rotate(-45deg); }
+
+  /* The open menu is a cloud of bubbles under the button. */
+  .nav-links {
+    display: none; position: absolute; right: 0; top: calc(100% + 14px); z-index: 45;
+    width: min(330px, calc(100vw - 32px)); grid-template-columns: 1fr 1fr; gap: 10px; padding: 22px 16px 18px;
+    background: var(--white); border: 1.5px solid #e3dccb; border-radius: 32px;
+    box-shadow: 0 14px 36px rgba(81, 75, 43, 0.22);
+  }
+  .nav-links::before {
+    content: ""; position: absolute; top: -16px; right: 36px; width: 46px; height: 46px; border-radius: 50%;
+    background: var(--white); border: 1.5px solid #e3dccb; border-bottom-color: transparent; border-left-color: transparent;
+    transform: rotate(-45deg); z-index: -1;
+  }
+  .site-nav.open .nav-links { display: grid; }
+  .nav-links li { display: flex; }
+  .nav-links a, .nav-signout { width: 100%; min-height: 48px; background: #fbf6ec; border: 1.5px solid #ece3cf; }
+  .nav-links form { width: 100%; }
+  .nav-signout { text-decoration: none; }
+}
+
+/* ---------- Phones: everything centered, nothing wider than the screen ---------- */
+.cloud-grid { margin-inline: auto; }
+/* Favorites, recent strains and sort sit centered over the clouds (JT: clouds front and center). */
+.recent-strains, .fav-editor, .journal-sort { text-align: center; }
+.fav-editor-head, .journal-sort { justify-content: center; }
+.recent-row, .fav-editor-row { justify-content: safe center; }
+@media (min-width: 761px) {
+  /* An odd last cloud sits in the middle instead of hanging off to the left. */
+  .cloud-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 28px); }
+}
+@media (max-width: 760px) {
+  /* Cloud puffs draw an invisible box past the card; clip it so the page can't scroll sideways. */
+  .page { padding: 20px 16px 110px; overflow-x: clip; }
+  .page-title { justify-content: center; text-align: center; }
+  .title-actions { justify-content: center; flex-wrap: wrap; }
+  /* "+ Log a strain" floats at the bottom of the screen on the Strain Journal. */
+  .log-fab {
+    position: fixed; left: 0; right: 0; bottom: 22px; z-index: 45; width: max-content; margin: 0 auto;
+    min-height: 52px; padding: 14px 26px;
+  }
+}
+/* Small phones: keep "+ Log a strain" clear of the friends cloud button at the bottom right. */
+@media (max-width: 380px) { .log-fab { margin: 0 0 0 16px; } }
+/* Cards never grow wider than a phone screen. */
+.gate { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.field input, .field select, .field textarea { min-width: 0; }
+.profile-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.favorite-grid { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+@media (max-width: 760px) { .profile-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .gate { padding: 16px; } }

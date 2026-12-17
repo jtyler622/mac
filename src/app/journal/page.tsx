@@ -23,7 +23,7 @@ export default function JournalPage({ searchParams }: PageProps<"/journal">) {
           <h1>Strain Journal</h1>
           <div className="title-actions">
             <Link href="/try" className="button-ghost">List To Try</Link>
-            <Link href="/journal/new" className="button-primary float-cta">+ Log a strain</Link>
+            <Link href="/journal/new" className="button-primary float-cta log-fab">+ Log a strain</Link>
           </div>
         </div>
         <Suspense fallback={<p className="muted">Loading your journal…</p>}>
