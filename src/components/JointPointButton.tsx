@@ -1,14 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-/** Give (or take back) a Joint Point on someone else's log. */
+// Whether the signed-in person is an admin or moderator; asked once per page.
+let staffCheck: Promise<boolean> | null = null;
+const amStaff = () => (staffCheck ??= Promise.resolve(createClient().rpc("is_staff")).then(({ data }) => data === true, () => false));
+
+/** Give (or take back) a Joint Point on someone else's log. Admins and moderators can on their own too. */
 export default function JointPointButton({ logId, count, given, own }: { logId: number; count: number; given: boolean; own: boolean }) {
   const [state, setState] = useState({ count, given });
   const [busy, setBusy] = useState(false);
+  const [staff, setStaff] = useState(false);
 
-  if (own) {
+  useEffect(() => {
+    if (!own) return;
+    let live = true;
+    amStaff().then((yes) => live && setStaff(yes));
+    return () => {
+      live = false;
+    };
+  }, [own]);
+
+  if (own && !staff) {
     return (
       <span className="jp jp-own" title="Joint Points on your log">
         <JointIcon /> {state.count}
