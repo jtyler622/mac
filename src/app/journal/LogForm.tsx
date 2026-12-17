@@ -9,7 +9,7 @@ import { deleteLog, saveLog, type LogInput } from "./actions";
 import { activityLabel } from "@/lib/activities";
 
 type Named = { id: number; name: string };
-type Terpene = Named & { color: string | null };
+type Terpene = Named & { color: string | null; smells: string[]; effectIds: number[] };
 
 export type LogFormOptions = { terpenes: Terpene[]; effects: Named[]; activities: Named[] };
 export type LogFormInitial = Omit<LogInput, "strainId"> & { strain: Strain | null };
@@ -37,6 +37,10 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   const [terpeneIds, setTerpeneIds] = useState(initial.terpeneIds);
   const [effectIds, setEffectIds] = useState(initial.effectIds);
   const [activityIds, setActivityIds] = useState(initial.activityIds);
+  const [smells, setSmells] = useState<string[]>(initial.smells);
+  const [smellText, setSmellText] = useState("");
+  // Feelings filled in from terpenes (not picked by hand), so they can come off again with the terpene.
+  const [autoEffects, setAutoEffects] = useState<number[]>([]);
   const [notes, setNotes] = useState(initial.notes);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
@@ -49,6 +53,37 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the browser's date isn't known during server render
     setLoggedOn(new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10));
   }, [loggedOn]);
+
+  const pickedTerpenes = options.terpenes.filter((t) => terpeneIds.includes(t.id));
+  const suggestedSmells = [...new Set(pickedTerpenes.flatMap((t) => t.smells))].filter(
+    (sm) => !smells.some((x) => x.toLowerCase() === sm.toLowerCase()),
+  );
+
+  function addSmell(raw: string) {
+    const sm = raw.trim().replace(/,$/, "").slice(0, 30);
+    setSmellText("");
+    if (!sm) return;
+    setSmells((l) => (l.length >= 10 || l.some((x) => x.toLowerCase() === sm.toLowerCase()) ? l : [...l, sm]));
+  }
+
+  // Picking a terpene fills in its feelings; removing it takes back the ones it filled in.
+  function toggleTerpene(id: number) {
+    const next = toggle(terpeneIds, id);
+    if (next === terpeneIds) return;
+    setTerpeneIds(next);
+    const suggested = new Set(options.terpenes.filter((t) => next.includes(t.id)).flatMap((t) => t.effectIds));
+    if (next.includes(id)) {
+      const add = (options.terpenes.find((t) => t.id === id)?.effectIds ?? []).filter((e) => !effectIds.includes(e));
+      const room = Math.max(0, 10 - effectIds.length);
+      const added = add.slice(0, room);
+      setEffectIds([...effectIds, ...added]);
+      setAutoEffects([...autoEffects, ...added]);
+    } else {
+      const drop = autoEffects.filter((e) => !suggested.has(e));
+      setEffectIds(effectIds.filter((e) => !drop.includes(e)));
+      setAutoEffects(autoEffects.filter((e) => suggested.has(e)));
+    }
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -72,6 +107,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
         terpeneIds,
         effectIds,
         activityIds,
+        smells,
       });
       if (result?.error) setError(result.error);
     });
@@ -144,7 +180,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
               className={`chip terpene-chip ${terpeneIds.includes(t.id) ? "selected" : ""}`}
               style={{ "--dot": terpeneColor(t.color) } as React.CSSProperties}
               aria-pressed={terpeneIds.includes(t.id)}
-              onClick={() => setTerpeneIds((l) => toggle(l, t.id))}
+              onClick={() => toggleTerpene(t.id)}
             >
               {t.name}
             </button>
@@ -153,7 +189,8 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
       </section>
 
       <section className="log-section">
-        <h2>How it made you feel</h2>
+        <h2>Choose how it made you feel</h2>
+        <p className="muted small">Filled in from the terpenes you picked. Tap to change. Up to 10.</p>
         <div className="chips">
           {options.effects.map((x) => (
             <button
@@ -161,12 +198,54 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
               type="button"
               className={`chip ${effectIds.includes(x.id) ? "selected" : ""}`}
               aria-pressed={effectIds.includes(x.id)}
-              onClick={() => setEffectIds((l) => toggle(l, x.id))}
+              onClick={() => {
+                setAutoEffects((a) => a.filter((id) => id !== x.id));
+                setEffectIds((l) => toggle(l, x.id, 10));
+              }}
             >
               {x.name}
             </button>
           ))}
         </div>
+        <p className="count">{effectIds.length} of 10 picked</p>
+      </section>
+
+      <section className="log-section">
+        <h2>Smells</h2>
+        <p className="muted small">Grey ones come from your terpenes. Tap one (or press Tab) to add it, or type your own.</p>
+        <div className="chips">
+          {smells.map((sm) => (
+            <button key={`s-${sm}`} type="button" className="chip selected" onClick={() => setSmells((l) => l.filter((x) => x !== sm))} aria-label={`Remove ${sm}`}>
+              {sm} ×
+            </button>
+          ))}
+          {smells.length < 10 &&
+            suggestedSmells.map((sm) => (
+              <button key={`g-${sm}`} type="button" className="chip ghost" onClick={() => addSmell(sm)} aria-label={`Add ${sm}`}>
+                + {sm}
+              </button>
+            ))}
+        </div>
+        {smells.length < 10 && (
+          <input
+            className="smell-input"
+            value={smellText}
+            onChange={(e) => setSmellText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Tab" && !e.shiftKey && !smellText.trim() && suggestedSmells.length > 0) {
+                e.preventDefault();
+                addSmell(suggestedSmells[0]);
+              } else if (e.key === "Enter" || e.key === ",") {
+                e.preventDefault();
+                addSmell(smellText);
+              }
+            }}
+            onBlur={() => smellText.trim() && addSmell(smellText)}
+            maxLength={30}
+            placeholder={suggestedSmells.length > 0 ? `${suggestedSmells[0]} (press Tab to add)` : "Type a smell and press Enter"}
+            aria-label="Add a smell"
+          />
+        )}
       </section>
 
       <section className="log-section">

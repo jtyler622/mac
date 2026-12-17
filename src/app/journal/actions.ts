@@ -17,18 +17,22 @@ export type LogInput = {
   terpeneIds: number[];
   effectIds: number[];
   activityIds: number[];
+  smells: string[];
 };
 
-const ids = (v: unknown) =>
-  Array.isArray(v) && v.length <= 5 && v.every((x) => Number.isInteger(x) && x > 0) ? (v as number[]) : null;
+const ids = (v: unknown, max = 5) =>
+  Array.isArray(v) && v.length <= max && v.every((x) => Number.isInteger(x) && x > 0) ? (v as number[]) : null;
 const short = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 export async function saveLog(input: LogInput): Promise<{ error?: string }> {
   const terpeneIds = ids(input.terpeneIds);
-  const effectIds = ids(input.effectIds);
+  const effectIds = ids(input.effectIds, 10);
   const activityIds = ids(input.activityIds);
   if (!Number.isInteger(input.strainId)) return { error: "Pick a strain." };
-  if (!terpeneIds || !effectIds || !activityIds) return { error: "Pick up to 5 of each." };
+  if (!terpeneIds || !effectIds || !activityIds) return { error: "Pick up to 5 terpenes, 10 feelings and 5 activities." };
+  const smells = Array.isArray(input.smells)
+    ? input.smells.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 30)).filter(Boolean).slice(0, 10)
+    : [];
   if (input.hearts !== null && !(Number.isInteger(input.hearts) && input.hearts >= 1 && input.hearts <= 5)) {
     return { error: "Ratings are 1 to 5 hearts." };
   }
@@ -54,10 +58,13 @@ export async function saveLog(input: LogInput): Promise<{ error?: string }> {
     terpene_ids: terpeneIds,
     effect_ids: effectIds,
     activity_ids: activityIds,
+    smell_words: smells,
   });
   if (error) {
     if (error.message.includes("future")) return { error: "That date is in the future." };
-    return { error: "We couldn't save that entry. Please try again." };
+    console.error("save_strain_log failed", error);
+    // Show the database's reason too, so a setup problem (e.g. a missing SQL step) is easy to spot.
+    return { error: `We couldn't save that entry. Please try again. (${error.message})` };
   }
   redirect("/journal");
 }

@@ -186,6 +186,15 @@ const other = (await db.query(`select id from public.strain_logs where user_id =
 await expectError(`select public.save_strain_log(${other}, ${blueDream}, null, null, null, null, null, null, 5::smallint, null, '{}', '{}', '{}')`, "editing someone else's entry");
 await expectError(`insert into public.strain_terpenes (strain_id, terpene_id) values (${blueDream}, 1)`, "writing strain terpenes directly");
 
+// Up to 10 feelings, and smells saved cleanly.
+const tenFeelings = (await db.query(`select array_agg(id) as a from (select id from public.effects order by id limit 11) e`)).rows[0].a;
+const smelly = (await db.query(`select public.save_strain_log(null, ${blueDream}, null, null, null, null, null, null, 4::smallint, null,
+  '{}', '{${tenFeelings.slice(0, 10).join(",")}}', '{}', array[' Citrus ', 'citrus', 'Pine', '']) as id`)).rows[0].id;
+const sm = (await db.query(`select smells from public.strain_logs where id = ${smelly}`)).rows[0].smells;
+if (JSON.stringify(sm) === '["Citrus","Pine"]') console.log("ok  10 feelings allowed; smells saved without repeats");
+else fail(`smells should be Citrus, Pine, got ${JSON.stringify(sm)}`);
+await expectError(`select public.save_strain_log(null, ${blueDream}, null, null, null, null, null, null, 4::smallint, null, '{}', '{${tenFeelings.join(",")}}', '{}')`, "11 feelings");
+
 // Dispensaries: picking a licensed shop links to it; a new shop is added once and reused.
 const shopLog = (name, city) => db.query(
   `select public.save_strain_log(null, ${blueDream}, null, null, null, '${name}', '${city}', 'NY', 4::smallint, null, '{}', '{}', '{}') as id`);
