@@ -116,7 +116,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
         <Link href="/journal" className={`chip${top ? "" : " selected"}`}>Newest</Link>
         <Link href="/journal?sort=top" className={`chip${top ? " selected" : ""}`}>Top rated</Link>
       </nav>
-    <div className="journal-list">
+    <div className={`journal-list cloud-grid size-${entries.length <= 2 ? "l" : entries.length <= 8 ? "m" : "s"}`}>
       {entries.map((e) => {
         const tags = [...e.log_tags].sort((a, b) => a.id - b.id);
         const terps = tags

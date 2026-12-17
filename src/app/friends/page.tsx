@@ -39,7 +39,7 @@ async function Friends() {
           Nothing from friends in the last 2 weeks yet. Tap the cloud button in the corner to add friends or see Suggested Friends.
         </p>
       ) : (
-        <div className="circle-feed">
+        <div className="circle-feed cloud-grid size-m">
           {circle.map((r) => (
             <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={auth.claims.sub} />
           ))}

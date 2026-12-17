@@ -87,7 +87,7 @@ async function Feed() {
         {likeYou.length === 0 ? (
           <p className="muted card empty-circle">No matches from friends this week yet.</p>
         ) : (
-          <div className="circle-feed">
+          <div className="circle-feed cloud-grid size-m">
             {likeYou.map((r) => <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} />)}
           </div>
         )}
