@@ -6,6 +6,7 @@ import Hearts from "@/components/Hearts";
 import SiteHeader from "@/components/SiteHeader";
 import { terpeneColor } from "@/lib/colors";
 import { createClient } from "@/lib/supabase/server";
+import { activityLabel } from "@/lib/activities";
 
 export const metadata: Metadata = { title: "Strain Journal | Let's Sesh" };
 
@@ -93,7 +94,7 @@ async function Journal() {
       {entries.map((e) => {
         const terps = e.log_tags.filter((t) => t.kind === "terpene" && t.terpenes).map((t) => t.terpenes!);
         const feels = e.log_tags.filter((t) => t.kind === "effect" && t.effects).map((t) => t.effects!.name);
-        const acts = e.log_tags.filter((t) => t.kind === "activity" && t.activities).map((t) => t.activities!.name);
+        const acts = e.log_tags.filter((t) => t.kind === "activity" && t.activities).map((t) => activityLabel(t.activities!.name));
         const where = [e.dispensary_name, [e.dispensary_city, e.dispensary_state].filter(Boolean).join(", ")]
           .filter(Boolean)
           .join(" · ");

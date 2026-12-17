@@ -5,6 +5,7 @@ import Link from "next/link";
 import StrainPicker, { type Strain } from "@/components/StrainPicker";
 import { terpeneColor } from "@/lib/colors";
 import { deleteLog, saveLog, type LogInput } from "./actions";
+import { activityLabel } from "@/lib/activities";
 
 type Named = { id: number; name: string };
 type Terpene = Named & { color: string | null };
@@ -178,7 +179,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
               aria-pressed={activityIds.includes(x.id)}
               onClick={() => setActivityIds((l) => toggle(l, x.id))}
             >
-              {x.name}
+              {activityLabel(x.name)}
             </button>
           ))}
         </div>
