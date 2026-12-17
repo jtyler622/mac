@@ -11,6 +11,16 @@ const strains = readFileSync(path.join(root, "data/strains.txt"), "utf8")
   .map((s) => s.trim())
   .filter(Boolean);
 
+const removedStrains = readFileSync(path.join(root, "data/strains-removed.txt"), "utf8")
+  .split("\n")
+  .map((s) => s.trim())
+  .filter((s) => s && !s.startsWith("#"));
+for (const n of removedStrains) {
+  if (strains.some((s) => s.toLowerCase() === n.toLowerCase())) {
+    throw new Error(`"${n}" is in both strains.txt and strains-removed.txt`);
+  }
+}
+
 const q = (v) => (v === null || v === undefined ? "null" : `'${String(v).replace(/'/g, "''")}'`);
 const arr = (items) => `array[${items.map(q).join(", ")}]::text[]`;
 
@@ -86,6 +96,11 @@ out.push(
   `insert into public.effect_activities (effect_id, activity_id)\nselect e.id, a.id from (values\n${ea
     .map(([e, a]) => `  (${q(e)}, ${q(a)})`)
     .join(",\n")}\n) as v(effect, activity)\njoin public.effects e on e.name = v.effect\njoin public.activities a on a.name = v.activity\non conflict do nothing;`,
+);
+
+out.push("\n-- Strain names taken out of the list (kept if someone has logged them)");
+out.push(
+  `delete from public.strains s\nwhere lower(s.name) in (${removedStrains.map((n) => q(n.toLowerCase())).join(", ")})\n  and not exists (select 1 from public.strain_logs l where l.strain_id = s.id);`,
 );
 
 out.push(`\n-- Strains (${strains.length} names, no terpenes yet)`);

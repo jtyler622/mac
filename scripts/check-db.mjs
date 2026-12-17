@@ -34,7 +34,12 @@ console.log("ok  seed.sql (ran twice)");
 await db.exec(`insert into public.terpene_effects (terpene_id, effect_id)
   select t.id, e.id from public.terpenes t, public.effects e
   where t.name = 'Terpinolene' and e.name = 'Euphoric' on conflict do nothing`);
+await db.exec(`insert into public.strains (name) values ('Original Haze')`);
 await db.exec(readFileSync(path.join(root, "supabase/seed.sql"), "utf8"));
+if ((await db.query(`select 1 from public.strains where name = 'Original Haze'`)).rows.length) {
+  console.error("FAIL re-running the seed should remove strain names taken out of the list");
+  process.exitCode = 1;
+}
 const terpinolene = (await db.query(`select e.name from public.terpene_effects te
   join public.terpenes t on t.id = te.terpene_id join public.effects e on e.id = te.effect_id
   where t.name = 'Terpinolene' order by e.name`)).rows.map((r) => r.name).join(", ");

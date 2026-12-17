@@ -18,7 +18,10 @@
     "Stimulating",
     "Sedative",
     "Uplifted",
-    "Aroused"
+    "Aroused",
+    "Happy",
+    "Giggly",
+    "Hungry"
   ],
   "effectSynonyms": {
     "_about": "The terpene map uses extra words. Each one is matched to one of the effects above.",
@@ -124,7 +127,7 @@
     },
     {
       "name": "Bisabolol",
-      "effects": "Relief, Soothing",
+      "effects": "Relief, Soothing, Aroused",
       "smells": [
         "Chamomile"
       ],
@@ -440,6 +443,24 @@
       "Music",
       "Dance",
       "Chill"
+    ],
+    "Happy": [
+      "Have Fun",
+      "Chat",
+      "Music",
+      "Dance"
+    ],
+    "Giggly": [
+      "Have Fun",
+      "Chat",
+      "Movies",
+      "TV",
+      "Video Games"
+    ],
+    "Hungry": [
+      "Chill",
+      "Movies",
+      "TV"
     ]
   },
   "avatars": [

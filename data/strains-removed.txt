@@ -1,0 +1,8 @@
+# Strain names taken out of the list. The seed deletes them from the database
+# unless someone has already logged them.
+GG4 Original
+Gorilla Glue Original
+Original Glue
+Original Gorilla Glue
+Original Haze
+Original Sour Diesel

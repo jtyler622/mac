@@ -2217,7 +2217,6 @@ Georgio Armani OG
 GG #1
 GG #4
 GG #5
-GG4 Original
 Ghost
 Ghost Breath
 Ghost Cake
@@ -2370,7 +2369,6 @@ Gorilla Girl
 Gorilla Glue
 Gorilla Glue #4
 Gorilla Glue CBD Auto
-Gorilla Glue Original
 Gorilla Grapes
 Gorilla Gum
 Gorilla Haze
@@ -4234,10 +4232,6 @@ Oreo Mintz
 Oreo Runtz
 Organic Bubba Kush
 Orgasmatron
-Original Glue
-Original Gorilla Glue
-Original Haze
-Original Sour Diesel
 Orion
 Orion F1
 Ounce OG
@@ -5489,6 +5483,7 @@ Silver Train
 Silverback
 Siren
 Sista Glue
+Skunk
 Skunk #1
 Skunk #1 CBD
 Skunk #1 x Northern Lights
