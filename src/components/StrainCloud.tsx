@@ -62,6 +62,7 @@ export default function StrainCloud({
   const more = data.terpenes.length - terps.length;
   return (
     <article className="strain-cloud">
+      <span className="sc-shape" aria-hidden="true" />
       {top}
       <div className="sc-corners">
         <p className="sc-where">

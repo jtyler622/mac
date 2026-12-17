@@ -204,6 +204,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   return (
     <form className="log-form" onSubmit={submit}>
       <div className="strain-cloud log-cloud">
+        <span className="sc-shape" aria-hidden="true" />
         <div className="sc-corners">
           <div className="sc-where log-where">
             <DispensaryPicker

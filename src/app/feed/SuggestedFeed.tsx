@@ -35,7 +35,7 @@ export default function SuggestedFeed({ initial, myId }: { initial: Row[]; myId:
 
   if (rows.length === 0) return <p className="muted card empty-circle">No suggested logs from the last 2 weeks yet.</p>;
   return (
-    <div className="circle-feed">
+    <div className="circle-feed cloud-grid size-m">
       {rows.map((r) => (
         <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} />
       ))}

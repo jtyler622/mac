@@ -462,6 +462,17 @@ if (guesses[0]?.brand === "Zz Test Brand" && guesses[0].basis === "logged here b
   console.log(`ok  brand guess: ${guesses.map((g) => `${g.brand} (${g.basis})`).join(", ")}`);
 else fail(`brand guess wrong: ${JSON.stringify({ guesses, brandAnywhere })}`);
 
+// Terpene Library: every terpene has facts; "for you" stats come from your own logs.
+await as(b);
+const lib = (await db.query(`select * from public.terpene_library()`)).rows;
+const high = (await db.query(`select name, share from public.strains_high_in('Myrcene', 5)`)).rows;
+await db.exec(`reset role;`);
+const missing = lib.filter((t) => !t.about || t.found_in.length === 0).map((t) => t.name);
+const lin = lib.find((t) => t.name === "Linalool");
+if (lib.length >= 26 && missing.length === 0 && lin.my_logs >= 2 && lin.known_for.length > 0 && high.length > 0 && high.every((h) => Number(h.share) >= 0.5))
+  console.log(`ok  terpene library: ${lib.length} terpenes with facts; Linalool in ${lin.my_logs} of your logs; high in Myrcene: ${high.map((h) => h.name).join(", ")}`);
+else fail(`terpene library wrong: ${JSON.stringify({ n: lib.length, missing, lin, high })}`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");
