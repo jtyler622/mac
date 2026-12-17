@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { AGE_COOKIE, AGE_COOKIE_MAX_AGE, MIN_AGE, ageOn, safeNextPath } from "@/lib/age";
+import { AGE_COOKIE, AGE_COOKIE_MAX_AGE, BIRTHDAY_COOKIE, MIN_AGE, ageOn, safeNextPath } from "@/lib/age";
+import { isoDate } from "@/lib/validation";
 
 export async function POST(request: Request) {
   const form = await request.formData();
@@ -17,12 +18,15 @@ export async function POST(request: Request) {
   }
 
   const response = NextResponse.redirect(new URL(next, request.url), 303);
-  response.cookies.set(AGE_COOKIE, "1", {
+  const cookie = {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: "lax" as const,
     secure: process.env.NODE_ENV === "production",
     maxAge: AGE_COOKIE_MAX_AGE,
     path: "/",
-  });
+  };
+  response.cookies.set(AGE_COOKIE, "1", cookie);
+  // Remembered so the sign-up form can fill in the birthday for them.
+  response.cookies.set(BIRTHDAY_COOKIE, isoDate(year, month, day), cookie);
   return response;
 }

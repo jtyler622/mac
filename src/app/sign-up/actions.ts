@@ -1,6 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { BIRTHDAY_COOKIE } from "@/lib/age";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
@@ -65,5 +66,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
     }
     return { error: "We couldn't create your account. Please try again.", values };
   }
+  // The birthday is on the account now, so the browser no longer needs it.
+  (await cookies()).delete(BIRTHDAY_COOKIE);
   redirect(`/sign-up/check-email?email=${encodeURIComponent(values.email)}`);
 }

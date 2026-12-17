@@ -1,16 +1,22 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
-import BirthdayFields from "@/components/BirthdayFields";
+import BirthdayFields, { MONTHS } from "@/components/BirthdayFields";
 import RobotCheck from "@/components/RobotCheck";
 import SubmitButton from "@/components/SubmitButton";
+import type { Birthday } from "@/lib/age";
 import type { FormState } from "@/lib/forms";
 import { signUp } from "./actions";
 
-export default function SignUpForm() {
+export default function SignUpForm({ rememberedBirthday }: { rememberedBirthday: Birthday | null }) {
   const [state, action] = useActionState<FormState, FormData>(signUp, {});
+  const [editBirthday, setEditBirthday] = useState(false);
   const v = state.values ?? {};
+  const b = rememberedBirthday;
+  const birthdayDefaults = b
+    ? { month: String(b.month), day: String(b.day), year: String(b.year), ...v }
+    : v;
   return (
     <form className="auth-form" action={action}>
       <label className="field">
@@ -30,7 +36,20 @@ export default function SignUpForm() {
       </label>
       <fieldset className="field">
         <legend>Birthday</legend>
-        <BirthdayFields defaults={v} />
+        {b && !editBirthday ? (
+          <p className="remembered">
+            {MONTHS[b.month - 1]} {b.day}, {b.year}{" "}
+            <span className="muted small">(from your age check)</span>{" "}
+            <button type="button" className="link-button" onClick={() => setEditBirthday(true)}>
+              Change
+            </button>
+            <input type="hidden" name="month" value={b.month} />
+            <input type="hidden" name="day" value={b.day} />
+            <input type="hidden" name="year" value={b.year} />
+          </p>
+        ) : (
+          <BirthdayFields defaults={birthdayDefaults} />
+        )}
       </fieldset>
       <label className="field">
         <span>Email</span>

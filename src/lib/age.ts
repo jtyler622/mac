@@ -2,6 +2,20 @@ export const AGE_COOKIE = "ls_age_verified";
 export const MIN_AGE = 21;
 // Visitors confirm their age again after 30 days.
 export const AGE_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
+// The birthday from the age check, kept so sign-up can fill it in.
+export const BIRTHDAY_COOKIE = "ls_birthday";
+
+export type Birthday = { year: number; month: number; day: number };
+
+/** Reads a remembered birthday ("YYYY-MM-DD"), or null if it is missing or not 21+. */
+export function parseBirthday(value: string | undefined, today: Date = new Date()): Birthday | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "");
+  if (!match) return null;
+  const [year, month, day] = match.slice(1).map(Number);
+  const age = ageOn(year, month, day, today);
+  if (age === null || age < MIN_AGE) return null;
+  return { year, month, day };
+}
 
 /** Returns the age in whole years on `today`, or null if the date is not real. */
 export function ageOn(year: number, month: number, day: number, today: Date = new Date()): number | null {
