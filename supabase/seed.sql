@@ -76,7 +76,7 @@ on conflict (name) do update set image_path = excluded.image_path;
 
 -- Terpenes
 insert into public.terpenes (name, effect_words, smells, color, onboarding) values
-  ('Myrcene', 'Relaxing, Sleepy', array['Earthy', 'Clove', 'Hops', 'Skunk']::text[], 'brown', true),
+  ('Myrcene', 'Relaxing, Sleepy', array['Earthy', 'Clove', 'Hops', 'Skunk']::text[], 'black and white', true),
   ('Limonene', 'Euphoric, Energetic', array['Citrus']::text[], 'white and gold', true),
   ('Linalool', 'Relaxing, Calming', array['Lavender']::text[], 'violet', true),
   ('Alpha-Pinene', 'Alert, Creativity', array['Pine needles', 'Rosemary']::text[], 'dark green', true),
@@ -86,12 +86,12 @@ insert into public.terpenes (name, effect_words, smells, color, onboarding) valu
   ('Humulene', 'Grounding, Anti-appetite', array['Woody', 'Herbal']::text[], 'light green', false),
   ('Ocimene', 'Clarity, Calming', array['Fruity']::text[], 'light blue', false),
   ('Bisabolol', 'Relief, Soothing, Aroused', array['Chamomile']::text[], 'white and gold', true),
-  ('Borneol', 'Calming, Pain relief', array['Minty']::text[], 'teal', false),
+  ('Borneol', 'Calming, Pain relief', array['Minty']::text[], 'ocean green', false),
   ('Phytol', 'Relaxing, Anti-anxiety, Sleepy', array['Flowers', 'Matcha']::text[], 'light green', true),
   ('Eucalyptol', 'Clarity, Soothing', array['Menthol', 'Eucalyptus']::text[], 'teal', false),
   ('Sabinene', 'Anti-stress, Clarity', array['Peppers', 'Spice']::text[], 'light red', false),
-  ('Camphene', 'Relaxing, Calming', array['Nutty', 'Earthy']::text[], 'grey', false),
-  ('Cedrene', 'Calming, Relaxing', array['Cedar', 'Woody']::text[], 'brown', false),
+  ('Camphene', 'Relaxing, Calming', array['Nutty', 'Earthy']::text[], 'nut brown', false),
+  ('Cedrene', 'Calming, Relaxing', array['Cedar', 'Woody']::text[], 'purple', false),
   ('Delta-3-Carene', 'Grounding, Focused', array['Pine', 'Cedar', 'Citrus']::text[], 'green', false),
   ('Elemene', 'Relaxing', array['Floral', 'Herbal', 'Woody']::text[], 'white and grey', false),
   ('Fenchol', 'Calm, Relaxing', array['Sweet', 'Herbal']::text[], 'light grey', false),

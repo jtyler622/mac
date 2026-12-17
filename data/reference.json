@@ -46,7 +46,7 @@
         "Hops",
         "Skunk"
       ],
-      "color": "brown",
+      "color": "black and white",
       "onboarding": true
     },
     {
@@ -140,7 +140,7 @@
       "smells": [
         "Minty"
       ],
-      "color": "teal",
+      "color": "ocean green",
       "onboarding": false
     },
     {
@@ -180,7 +180,7 @@
         "Nutty",
         "Earthy"
       ],
-      "color": "grey",
+      "color": "nut brown",
       "onboarding": false
     },
     {
@@ -190,7 +190,7 @@
         "Cedar",
         "Woody"
       ],
-      "color": "brown",
+      "color": "purple",
       "onboarding": false
     },
     {

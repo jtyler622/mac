@@ -19,6 +19,10 @@ const COLORS: Record<string, string> = {
   "mint green": "#8fd3b4",
   "rust red": "#b5583a",
   "lilac purple": "#b79bd6",
+  "black and white": "#3b3b3b",
+  "ocean green": "#48a389",
+  "nut brown": "#8b5a2b",
+  "purple": "#7b4fa0",
 };
 
 export const terpeneColor = (name: string | null) => (name && COLORS[name]) || "#c8b99a";
