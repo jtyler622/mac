@@ -345,6 +345,17 @@ if ((await one(`select count(*)::int from public.profiles where is_demo`)) === 0
   console.log("ok  demo-remove.sql removes every demo person and entry");
 else fail("demo-remove left demo data behind");
 
+// Admins and moderators.
+await as(a);
+await expectError(`update public.profiles set role = 'admin' where id = '${a}'`, "making yourself an admin");
+await db.exec(`reset role;`);
+await db.exec(`update public.profiles set role = 'admin' where id = '${a}'`);
+const ownLog = await one(`select id from public.strain_logs where user_id = '${a}' limit 1`);
+await as(a);
+await db.exec(`insert into public.joint_points (giver_id, log_id) values ('${a}', ${ownLog})`);
+console.log("ok  admins can give a Joint Point to their own log");
+await db.exec(`reset role;`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");
