@@ -650,3 +650,37 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .sc-foot { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 12px; flex-wrap: wrap; }
 .sc-actions { display: inline-flex; align-items: center; gap: 10px; }
 .journal-list .strain-cloud, .strain-cloud + .strain-cloud { margin-top: 30px; }
+
+/* Log a strain as a cloud: see-through prompts inside the same cloud as entries. */
+.log-cloud { margin-top: 30px; }
+.log-cloud input:not([type="search"]):not(.chip-percent):not(.chipbox-input), .log-cloud textarea, .log-cloud .search {
+  background: transparent; border: 1.5px dashed #ddd3bd; border-radius: 999px; box-shadow: none; text-align: center;
+}
+.log-cloud input::placeholder, .log-cloud textarea::placeholder { color: #b2aa94; font-style: italic; }
+.log-cloud input:focus, .log-cloud textarea:focus { border-style: solid; border-color: var(--olive); outline: none; background: rgba(255, 255, 255, 0.7); }
+.log-where { gap: 4px; max-width: 48%; }
+.log-where input { text-align: left !important; padding: 6px 12px !important; font-size: 0.82rem; }
+.log-citystate { display: flex; gap: 4px; }
+.log-citystate input:first-child { flex: 1; min-width: 0; }
+.log-cloud .chipbox-input { border: 0 !important; background: transparent !important; text-align: center; }
+.log-cloud .chipbox .count { text-align: center; font-size: 0.72rem; margin-top: 2px; }
+.log-form .log-citystate input.log-state { width: 4.2em; flex: none; }
+.log-date { width: auto !important; padding: 6px 10px !important; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.log-strain { width: min(100%, 420px); margin-top: 8px; }
+.log-strain .search { font-size: 1.3rem; font-weight: 600; padding: 10px 18px; }
+.log-strain .picked-strain { justify-content: center; gap: 10px; background: transparent; border: 0; flex-wrap: wrap; }
+.log-strain .picked-strain strong { font-size: 1.6rem; color: var(--olive-dark); }
+.log-strain .results { text-align: left; }
+.log-brand { width: min(100%, 240px) !important; font-size: 0.85rem; font-style: italic; color: #9a9483; padding: 4px 12px !important; margin-top: 4px; }
+.log-types { justify-content: center; margin-top: 8px; }
+.log-types .chip { font-size: 0.8rem; padding: 4px 12px; }
+.log-part { margin-top: 12px; text-align: left; }
+.log-hint { font-size: 0.75rem; color: var(--muted); text-align: center; margin-bottom: 4px; }
+.log-cloud .chipbox-field { background: transparent; border: 1.5px dashed #ddd3bd; border-radius: 28px; justify-content: center; }
+.log-cloud .chipbox-field:focus-within, .log-cloud .chipbox.open .chipbox-field { border-style: solid; }
+.log-cloud .chipbox-input::placeholder { font-style: italic; color: #b2aa94; }
+.log-quote { margin-top: 14px; border-radius: 24px !important; font-style: italic; }
+.log-cloud .heart-picker { justify-content: center; margin-top: 10px; }
+.log-cloud .sc-head .heart-picker { margin-top: 0; }
+.log-cloud .sc-head .heart-picker button { font-size: 1.4rem; }
+.heart-picker.empty button { animation: none; }

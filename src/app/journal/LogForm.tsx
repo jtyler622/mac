@@ -167,181 +167,169 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     });
   }
 
+  const heartPicker = (
+    <div className={`heart-picker ${hearts ? "rated" : "empty"}`} role="radiogroup" aria-label="Rating">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={hearts === n}
+          aria-label={`${n} heart${n > 1 ? "s" : ""}`}
+          className={hearts !== null && n <= hearts ? "on" : "off"}
+          onClick={() => setHearts(hearts === n ? null : n)}
+        >
+          {hearts !== null && n <= hearts ? "♥" : "♡"}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <form className="log-form" onSubmit={submit}>
-      <section className="log-section">
-        <h2>Strain</h2>
-        <StrainPicker value={strain} onChange={setStrain} onBrand={setBrand} />
-      </section>
-
-      <section className="log-section">
-        <h2>How was it?</h2>
-        <div className="heart-picker" role="radiogroup" aria-label="Rating">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              role="radio"
-              aria-checked={hearts === n}
-              aria-label={`${n} heart${n > 1 ? "s" : ""}`}
-              className={hearts !== null && n <= hearts ? "on" : "off"}
-              onClick={() => setHearts(hearts === n ? null : n)}
-            >
-              {hearts !== null && n <= hearts ? "♥" : "♡"}
-            </button>
-          ))}
-        </div>
-        <div className="row-2">
-          <label className="field">
-            <span>Date</span>
-            <input type="date" value={loggedOn} onChange={(e) => setLoggedOn(e.target.value)} required />
-          </label>
-          <div className="field">
-            <span>Type</span>
-            <div className="chips tight">
-              {TYPES.map((t) => (
-                <button
-                  key={t.value}
-                  type="button"
-                  className={`chip ${type === t.value ? "selected" : ""}`}
-                  aria-pressed={type === t.value}
-                  onClick={() => setType(type === t.value ? null : t.value)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="log-section">
-        <h2>Where it&apos;s from</h2>
-        <div className="row-2">
-          <label className="field">
-            <span>Brand</span>
-            <input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={80} placeholder="e.g. Cookies" />
-          </label>
-          <div className="field">
-            <span>Dispensary</span>
+      <div className="strain-cloud log-cloud">
+        <div className="sc-corners">
+          <div className="sc-where log-where">
             <DispensaryPicker
               value={dispensary}
               onChange={setDispensary}
               state={state}
+              placeholder="where'd you get it?"
               onPick={(shop) => {
                 setCity(shop.city);
                 setState(shop.state);
               }}
             />
+            <span className="log-citystate">
+              <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} placeholder="city?" aria-label="City" />
+              <input value={state} onChange={(e) => setState(e.target.value)} maxLength={30} placeholder="ST" aria-label="State" className="log-state" />
+            </span>
           </div>
-          <label className="field">
-            <span>City</span>
-            <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} />
-          </label>
-          <label className="field">
-            <span>State</span>
-            <input value={state} onChange={(e) => setState(e.target.value)} maxLength={30} />
-          </label>
+          <input
+            className="sc-date log-date"
+            type="date"
+            value={loggedOn}
+            onChange={(e) => setLoggedOn(e.target.value)}
+            required
+            aria-label="Date"
+          />
         </div>
-      </section>
 
-      <section className="log-section">
-        <h2>Terpenes</h2>
-        <p className="muted small">
-          {terpBasis && untouched
-            ? `Top terpenes filled in from ${terpBasis}. Add others from the label, up to 6.`
-            : "From the label, if it lists them. Up to 6. Percentages are optional."}
-        </p>
-        <ChipBox
-          label="Terpenes"
-          max={6}
-          placeholder="Search terpenes"
-          selected={terpeneIds.flatMap((id) => {
-            const t = options.terpenes.find((x) => x.id === id);
-            return t ? [terpOption(t)] : [];
-          })}
-          options={options.terpenes.map(terpOption)}
-          onAdd={(key) => addTerpene(Number(key))}
-          onRemove={(key) => removeTerpene(Number(key))}
-          renderExtra={(key) => (
-            <input
-              className="chip-percent"
-              inputMode="decimal"
-              value={terpPercents[Number(key)] ?? ""}
-              onChange={(e) => setTerpPercents((p) => ({ ...p, [Number(key)]: e.target.value.replace(/[^0-9.]/g, "").slice(0, 5) }))}
-              placeholder="%"
-              aria-label="Percentage (optional)"
-            />
-          )}
-        />
-      </section>
-
-      <section className="log-section">
-        <h2>Choose how it made you feel</h2>
-        <p className="muted small">Filled in from your terpenes. Remove any that don&apos;t fit, or add more. Up to 10.</p>
-        <ChipBox
-          label="Feelings"
-          max={10}
-          placeholder="Search feelings"
-          selected={effectIds.map((id) => ({ key: String(id), label: effectName.get(id) ?? "" }))}
-          options={options.effects.map((e) => ({ key: String(e.id), label: e.name }))}
-          onAdd={(key) => setEffectIds((l) => (l.length >= 10 || l.includes(Number(key)) ? l : [...l, Number(key)]))}
-          onRemove={(key) => {
-            setAutoEffects((a) => a.filter((id) => id !== Number(key)));
-            setEffectIds((l) => l.filter((id) => id !== Number(key)));
-          }}
-        />
-      </section>
-
-      <section className="log-section">
-        <h2>Smells</h2>
-        <p className="muted small">Filled in from your terpenes. Remove any, or type your own and press Enter. Up to 12.</p>
-        <ChipBox
-          label="Smells"
-          max={12}
-          allowFree
-          placeholder="Type a smell"
-          selected={smells.map((x) => ({ key: x, label: x }))}
-          options={[...new Set(options.terpenes.flatMap((t) => t.smells))].sort().map((x) => ({ key: x, label: x }))}
-          onAdd={(raw) => {
-            const x = raw.trim().slice(0, 30);
-            if (x) setSmells((l) => (l.length >= 12 || l.some((y) => y.toLowerCase() === x.toLowerCase()) ? l : [...l, x]));
-          }}
-          onRemove={(x) => {
-            setAutoSmells((a) => a.filter((y) => y !== x));
-            setSmells((l) => l.filter((y) => y !== x));
-          }}
-        />
-      </section>
-
-      <section className="log-section">
-        <h2>What you did</h2>
-        <div className="chips">
-          {options.activities.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              className={`chip ${activityIds.includes(x.id) ? "selected" : ""}`}
-              aria-pressed={activityIds.includes(x.id)}
-              onClick={() => setActivityIds((l) => toggle(l, x.id))}
-            >
-              {activityLabel(x.name)}
-            </button>
-          ))}
+        <div className="sc-head">
+          {hearts ? heartPicker : null}
+          <div className="log-strain">
+            <StrainPicker value={strain} onChange={setStrain} onBrand={setBrand} />
+          </div>
+          <input
+            className="log-brand"
+            value={brand}
+            onChange={(e) => setBrand(e.target.value)}
+            maxLength={80}
+            placeholder="by brand?"
+            aria-label="Brand"
+          />
+          <div className="chips tight log-types">
+            {TYPES.map((t) => (
+              <button
+                key={t.value}
+                type="button"
+                className={`chip ${type === t.value ? "selected" : ""}`}
+                aria-pressed={type === t.value}
+                onClick={() => setType(type === t.value ? null : t.value)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </section>
 
+        <div className="log-part">
+          {terpBasis && untouched && <p className="log-hint">Top terpenes filled in from {terpBasis}. Add others from the label (up to 6, % optional).</p>}
+          <ChipBox
+            label="Terpenes"
+            max={6}
+            placeholder="terpenes?"
+            selected={terpeneIds.flatMap((id) => {
+              const t = options.terpenes.find((x) => x.id === id);
+              return t ? [terpOption(t)] : [];
+            })}
+            options={options.terpenes.map(terpOption)}
+            onAdd={(key) => addTerpene(Number(key))}
+            onRemove={(key) => removeTerpene(Number(key))}
+            renderExtra={(key) => (
+              <input
+                className="chip-percent"
+                inputMode="decimal"
+                value={terpPercents[Number(key)] ?? ""}
+                onChange={(e) => setTerpPercents((p) => ({ ...p, [Number(key)]: e.target.value.replace(/[^0-9.]/g, "").slice(0, 5) }))}
+                placeholder="%"
+                aria-label="Percentage (optional)"
+              />
+            )}
+          />
+        </div>
 
-      <section className="log-section">
-        <h2>Notes</h2>
+        <div className="log-part">
+          <ChipBox
+            label="Feelings"
+            max={10}
+            placeholder="how did it make you feel?"
+            selected={effectIds.map((id) => ({ key: String(id), label: effectName.get(id) ?? "" }))}
+            options={options.effects.map((e) => ({ key: String(e.id), label: e.name }))}
+            onAdd={(key) => setEffectIds((l) => (l.length >= 10 || l.includes(Number(key)) ? l : [...l, Number(key)]))}
+            onRemove={(key) => {
+              setAutoEffects((a) => a.filter((id) => id !== Number(key)));
+              setEffectIds((l) => l.filter((id) => id !== Number(key)));
+            }}
+          />
+        </div>
+
+        <div className="log-part">
+          <ChipBox
+            label="Smells"
+            max={12}
+            allowFree
+            placeholder="smells? (everyone's nose is different)"
+            selected={smells.map((x) => ({ key: x, label: x }))}
+            options={[...new Set(options.terpenes.flatMap((t) => t.smells))].sort().map((x) => ({ key: x, label: x }))}
+            onAdd={(raw) => {
+              const x = raw.trim().slice(0, 30);
+              if (x) setSmells((l) => (l.length >= 12 || l.some((y) => y.toLowerCase() === x.toLowerCase()) ? l : [...l, x]));
+            }}
+            onRemove={(x) => {
+              setAutoSmells((a) => a.filter((y) => y !== x));
+              setSmells((l) => l.filter((y) => y !== x));
+            }}
+          />
+        </div>
+
+        <div className="log-part">
+          <ChipBox
+            label="Activities"
+            max={5}
+            placeholder="activity?"
+            selected={activityIds.map((id) => {
+              const x = options.activities.find((a) => a.id === id);
+              return { key: String(id), label: x ? activityLabel(x.name) : "" };
+            })}
+            options={options.activities.map((x) => ({ key: String(x.id), label: activityLabel(x.name) }))}
+            onAdd={(key) => setActivityIds((l) => toggle(l.filter((id) => id !== Number(key)), Number(key)))}
+            onRemove={(key) => setActivityIds((l) => l.filter((id) => id !== Number(key)))}
+          />
+        </div>
+
         <textarea
+          className="log-quote"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           maxLength={2000}
-          rows={4}
-          placeholder="Taste, smell, the vibe, who you were with…"
+          rows={2}
+          placeholder="“How did this strain feel?”"
+          aria-label="Your notes (optional)"
         />
-      </section>
+
+        {!hearts && heartPicker}
+      </div>
 
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-actions">
