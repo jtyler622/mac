@@ -34,6 +34,7 @@ type Row = {
   dispensary_state: string | null;
   hearts: number | null;
   notes: string | null;
+  smells: string[] | null;
   strains: { id: number; name: string } | null;
   log_tags: { kind: string; terpene_id: number | null; effect_id: number | null; activity_id: number | null }[];
 };
@@ -52,7 +53,7 @@ async function EditLog({ params }: { params: PageProps<"/journal/[id]/edit">["pa
     supabase
       .from("strain_logs")
       .select(
-        "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, " +
+        "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, " +
           "strains (id, name), log_tags (kind, terpene_id, effect_id, activity_id)",
       )
       .eq("id", entryId)
@@ -82,6 +83,7 @@ async function EditLog({ params }: { params: PageProps<"/journal/[id]/edit">["pa
         terpeneIds: tagIds("terpene", "terpene_id"),
         effectIds: tagIds("effect", "effect_id"),
         activityIds: tagIds("activity", "activity_id"),
+        smells: row.smells ?? [],
       }}
     />
   );

@@ -44,6 +44,7 @@ type Entry = {
   dispensary_name: string | null;
   dispensary_city: string | null;
   dispensary_state: string | null;
+  smells: string[];
   hearts: number | null;
   notes: string | null;
   strains: { name: string } | null;
@@ -70,7 +71,7 @@ async function Journal() {
   const { data } = await supabase
     .from("strain_logs")
     .select(
-      "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, strains (name), " +
+      "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, strains (name), " +
         "log_tags (kind, terpenes (name, color), effects (name), activities (name))",
     )
     .eq("user_id", auth.claims.sub)
@@ -131,6 +132,7 @@ async function Journal() {
                 {acts.length > 0 && <>while <strong>{acts.join(", ")}</strong></>}
               </p>
             )}
+            {e.smells?.length > 0 && <p className="small">Smelled <strong>{e.smells.join(", ")}</strong></p>}
             {e.notes && <p className="notes">“{e.notes}”</p>}
             {where && <p className="muted small">{where}</p>}
           </article>

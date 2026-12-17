@@ -53,6 +53,7 @@ async function NewLog({ searchParams }: { searchParams: PageProps<"/journal/new"
         terpeneIds: [],
         effectIds: [],
         activityIds: [],
+        smells: [],
       }}
     />
   );
