@@ -18,35 +18,64 @@ export default function TermsPage() {
         true account details, keep your password private, and have only one account.
       </p>
 
-      <h2>What Let&apos;s Sesh is, and isn&apos;t</h2>
+      <h2>No sales, no underage use</h2>
       <p>
         Let&apos;s Sesh is a journal and social space for sharing cannabis experiences. We don&apos;t sell, buy, deliver or
-        arrange the sale of cannabis or anything else containing it.
+        arrange the sale of cannabis or anything that contains it, and we don&apos;t condone the illegal sale or use of
+        cannabis, any sale or sharing with anyone under 21, or the abuse of cannabis.
       </p>
+      <ul>
+        <li>Only buy cannabis from licensed dispensaries where it&apos;s legal for you.</li>
+        <li>Never sell, give or share cannabis with anyone under 21.</li>
+        <li>Don&apos;t take cannabis across state lines or into places where it&apos;s illegal.</li>
+        <li>Keep cannabis away from children and pets.</li>
+      </ul>
+
+      <h2>Use responsibly</h2>
+      <p>
+        Let&apos;s Sesh is for adults who choose to use cannabis legally, in private, without harming themselves or others.
+      </p>
+      <ul>
+        <li>Never drive or operate machinery while impaired.</li>
+        <li>Start low and go slow, and don&apos;t use cannabis while pregnant or breastfeeding.</li>
+        <li>Don&apos;t use cannabis in public places where it&apos;s not allowed.</li>
+        <li>
+          If cannabis use is causing problems for you or someone you know, free and confidential help is available 24/7 from
+          the SAMHSA National Helpline at <a href="tel:18006624357">1-800-662-4357</a>.
+        </li>
+      </ul>
 
       <h2>Not medical advice</h2>
       <p>
         Terpene, strain and effect information, suggestions and anything members post are for general information and
-        personal journaling only. They aren&apos;t medical advice, and everyone&apos;s body reacts differently. Talk to a
-        doctor about health questions. Never drive or operate machinery while impaired.
+        personal journaling only. They aren&apos;t medical advice, and cannabis isn&apos;t presented here as a treatment or
+        cure for anything. Everyone&apos;s body reacts differently, so talk to a doctor about health questions.
       </p>
 
       <h2>Your posts</h2>
       <p>
         You own what you post. You give us permission to store it, show it on the site to members and visitors as described
-        in our Privacy Policy, and use it without your name in anonymous terpene statistics. You can delete your logs at any
-        time.
+        in our <Link href="/privacy">Privacy Policy</Link>, and use it without your name in anonymous terpene statistics. You
+        can delete your logs at any time.
       </p>
 
       <h2>Community rules</h2>
-      <p>Don&apos;t:</p>
+      <p>
+        You can share your own legal, adult, private cannabis experiences. To keep the space safe, don&apos;t post or do any
+        of the following:
+      </p>
       <ul>
-        <li>Offer to sell, buy, trade or give away cannabis, or arrange any of that.</li>
+        <li>Offer to sell, buy, trade or give away cannabis, or arrange any of that, including deals, prices or giveaways.</li>
+        <li>Show or encourage illegal activity, including using cannabis where it&apos;s against the law.</li>
+        <li>Show, involve or appeal to anyone under 21.</li>
+        <li>Show or encourage overconsumption, being incapacitated, driving while impaired, or anything that could hurt you
+          or someone else.</li>
+        <li>Show or encourage the use of other illegal drugs, or the misuse of prescription drugs or other substances.</li>
+        <li>Post paid promotions or sponsored content for a cannabis business without our written OK.</li>
         <li>Harass, threaten, or post hateful or sexual content about anyone.</li>
-        <li>Post anything that involves anyone under 21.</li>
         <li>Post other people&apos;s private information, or pretend to be someone else.</li>
         <li>Spam, use bots, scrape the site, or try to break or get around its security.</li>
-        <li>Post anything illegal, or anything you don&apos;t have the right to share.</li>
+        <li>Post anything else that&apos;s illegal, or that you don&apos;t have the right to share.</li>
       </ul>
       <p>We can remove content and suspend or close accounts that break these rules.</p>
 

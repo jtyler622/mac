@@ -56,7 +56,7 @@ export default function WelcomeForm(props: {
       <input type="hidden" name="next" value={props.next} />
       {state.error && <p className="form-error" role="alert">{state.error}</p>}
       <p className="muted small">
-        By finishing sign-up, you agree to our <Link href="/terms">Terms of Service</Link> and{" "}
+        By finishing sign-up, you agree to our <Link href="/termsofservice">Terms of Service</Link> and{" "}
         <Link href="/privacy">Privacy Policy</Link>.
       </p>
       <SubmitButton pendingText="Finishing…">Finish sign-up</SubmitButton>

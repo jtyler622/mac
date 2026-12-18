@@ -14,17 +14,8 @@ export default function LegalPage({ title, children }: { title: string; children
       <p className="muted small">Last updated {LEGAL_UPDATED}</p>
       {children}
       <p className="legal-nav small">
-        <Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms of Service</Link> ·{" "}
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        Contact: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
       </p>
     </main>
-  );
-}
-
-export function LegalLinks() {
-  return (
-    <p className="legal-links small">
-      <Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms of Service</Link>
-    </p>
   );
 }

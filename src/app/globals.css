@@ -904,5 +904,6 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .legal a { color: var(--mauve); }
 .legal .brand a { text-decoration: none; color: inherit; }
 .legal-nav { margin-top: 40px; color: var(--muted); }
-.legal-links { margin-top: 18px; text-align: center; color: var(--muted); }
-.legal-links a { color: inherit; }
+/* Footer at the very bottom of every page, desktop and phone */
+.site-footer { padding: 18px 20px 28px; text-align: center; font-size: 0.85rem; color: var(--muted); }
+.site-footer a { color: inherit; display: inline-block; padding: 6px 4px; }
