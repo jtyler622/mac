@@ -43,8 +43,8 @@ if ((await db.query(`select 1 from public.strains where name = 'Original Haze'`)
 const terpinolene = (await db.query(`select e.name from public.terpene_effects te
   join public.terpenes t on t.id = te.terpene_id join public.effects e on e.id = te.effect_id
   where t.name = 'Terpinolene' order by e.name`)).rows.map((r) => r.name).join(", ");
-if (terpinolene !== "Energetic, Focused, Uplifted") {
-  console.error(`FAIL Terpinolene should be Energetic, Focused, Uplifted, got ${terpinolene}`);
+if (terpinolene !== "Focused, Happy, Uplifted") {
+  console.error(`FAIL Terpinolene should be Focused, Happy, Uplifted, got ${terpinolene}`);
   process.exitCode = 1;
 }
 
