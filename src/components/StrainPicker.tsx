@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { splitBrand } from "@/lib/brands";
 import FavoriteStar from "@/components/FavoriteStar";
+import { addStrain } from "@/app/journal/strain-actions";
 
 export type Strain = { id: number; name: string };
 
@@ -15,10 +16,13 @@ export default function StrainPicker({
   value,
   onChange,
   onBrand,
+  onTyped,
 }: {
   value: Strain | null;
   onChange: (s: Strain | null) => void;
   onBrand?: (brand: string) => void;
+  /** The name typed but not picked yet, so a form can add it when saving. */
+  onTyped?: (name: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Strain[]>([]);
@@ -55,15 +59,15 @@ export default function StrainPicker({
   async function addNew() {
     setAdding(true);
     setError(null);
-    const name = strainText.replace(/\s+/g, " ");
-    const { data, error: rpcError } = await createClient().rpc("add_strain", { strain_name: name });
+    const result = await addStrain(strainText);
     setAdding(false);
-    if (rpcError || !data) {
-      setError("We couldn't add that strain. Names are 2 to 60 characters.");
+    if ("error" in result) {
+      setError(result.error);
       return;
     }
-    choose({ id: Number(data), name });
+    choose(result);
     setQuery("");
+    onTyped?.("");
   }
 
   if (value) {
@@ -86,7 +90,12 @@ export default function StrainPicker({
         type="search"
         placeholder="Search strains"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setError(null);
+          const sp = splitBrand(e.target.value);
+          onTyped?.(sp ? sp.rest : e.target.value.trim());
+        }}
         aria-label="Search strains"
         autoFocus
       />
