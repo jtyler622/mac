@@ -13,12 +13,16 @@ import { activityLabel } from "@/lib/activities";
 import PackageScan from "@/components/PackageScan";
 import MentionTextarea, { type FriendHandle } from "@/components/MentionTextarea";
 import type { ScanResult } from "@/lib/scan/coa";
+import { LOOSE_DATE_EXAMPLES, LOOSE_DATE_MAX, parseLooseDate, shortDay } from "@/lib/loose-date";
 
 type Named = { id: number; name: string };
 type Terpene = Named & { color: string | null; smells: string[]; effectIds: number[] };
 
 export type LogFormOptions = { terpenes: Terpene[]; effects: Named[]; activities: Named[]; friends: FriendHandle[] };
 export type LogFormInitial = Omit<LogInput, "strainId"> & { strain: Strain | null };
+
+/** Most smells on one entry (JT, 2026-12-18). */
+const MAX_SMELLS = 6;
 
 const TYPES = [
   { value: "indica", label: "Indica" },
@@ -35,7 +39,8 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   const [strain, setStrain] = useState<Strain | null>(initial.strain);
   // A strain name typed but not picked from the list gets added automatically on save.
   const [typedStrain, setTypedStrain] = useState("");
-  const [loggedOn, setLoggedOn] = useState(initial.loggedOn);
+  // The Date line takes a day, a month and year, or "summer '97" (JT); blank means today.
+  const [dateText, setDateText] = useState(initial.loggedWhen || (initial.loggedOn ? shortDay(initial.loggedOn) : ""));
   const [type, setType] = useState<LogInput["type"]>(initial.type);
   const [hearts, setHearts] = useState<number | null>(initial.hearts);
   const [brand, setBrand] = useState(initial.brand);
@@ -64,19 +69,23 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   const [scan, setScan] = useState<ScanResult | null>(null);
   const [scanNote, setScanNote] = useState<string | null>(null);
 
-  // New entries default to today in the visitor's own time zone.
+  // Today in the visitor's own time zone (new entries default to it, and dates can't be later).
+  const [today, setToday] = useState("");
   useEffect(() => {
-    if (loggedOn) return;
     const now = new Date();
+    const day = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the browser's date isn't known during server render
-    setLoggedOn(new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10));
-  }, [loggedOn]);
+    setToday(day);
+    setDateText((t) => t || shortDay(day));
+  }, []);
+  const when = today ? parseLooseDate(dateText || "today", today) : null;
 
   // Sets the terpenes and keeps feelings and smells in step: adds what the new terpenes bring
   // and takes back what was only there because of terpenes that are gone. Hand-picked ones stay.
   function applyTerpenes(next: number[]) {
     setTerpeneIds(next);
-    const picked = options.terpenes.filter((t) => next.includes(t.id));
+    // Top terpenes first, so with only 6 smells the strongest terpenes' smells win.
+    const picked = next.flatMap((id) => options.terpenes.filter((t) => t.id === id));
 
     const wantEffects = new Set(picked.flatMap((t) => t.effectIds));
     const keptEffects = effectIds.filter((e) => !autoEffects.includes(e) || wantEffects.has(e));
@@ -89,7 +98,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     const wantLower = new Set(wantSmells.map(lower));
     const autoLower = new Set(autoSmells.map(lower));
     const keptSmells = smells.filter((x) => !autoLower.has(lower(x)) || wantLower.has(lower(x)));
-    const addSmells = wantSmells.filter((x) => !keptSmells.some((k) => lower(k) === lower(x))).slice(0, Math.max(0, 12 - keptSmells.length));
+    const addSmells = wantSmells.filter((x) => !keptSmells.some((k) => lower(k) === lower(x))).slice(0, Math.max(0, MAX_SMELLS - keptSmells.length));
     setSmells([...keptSmells, ...addSmells]);
     setAutoSmells([...autoSmells.filter((x) => wantLower.has(lower(x))), ...addSmells]);
   }
@@ -195,6 +204,10 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
       setError("Type or pick a strain first.");
       return;
     }
+    if (!when) {
+      setError(`Check the date: try ${LOOSE_DATE_EXAMPLES}.`);
+      return;
+    }
     setError(null);
     startSaving(async () => {
       let strainId = strain?.id;
@@ -210,7 +223,8 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
       const result = await saveLog({
         entryId: initial.entryId,
         strainId,
-        loggedOn,
+        loggedOn: when.date,
+        loggedWhen: when.label,
         type,
         brand,
         dispensary,
@@ -278,59 +292,80 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
           {scan?.coaUrl && <a href={scan.coaUrl} target="_blank" rel="noopener noreferrer nofollow">See the lab report</a>}
         </p>
       )}
-      <div className="strain-cloud log-cloud">
-        <span className="sc-shape" aria-hidden="true" />
-        <div className="sc-corners">
-          <div className="sc-where log-where">
-            <DispensaryPicker
-              value={dispensary}
-              onChange={setDispensary}
-              state={state}
-              placeholder="where'd you get it?"
-              onPick={(shop) => {
-                setCity(shop.city);
-                setState(shop.state);
-              }}
+      {/* Entering a strain looks like writing on a yellow legal pad (JT); it's saved as a cloud. */}
+      <div className="legal-pad">
+        <p className="pad-title">{editing ? "Edit strain" : "New strain"}</p>
+
+        <div className="pad-row">
+          <label className="pad-label" htmlFor="log-date">Date</label>
+          <div className="pad-value pad-when">
+            <input
+              id="log-date"
+              className="pad-input pad-date"
+              value={dateText}
+              onChange={(e) => setDateText(e.target.value)}
+              maxLength={LOOSE_DATE_MAX}
+              placeholder="today"
+              aria-describedby="log-date-hint"
+              aria-invalid={Boolean(dateText.trim() && today && !when)}
             />
-            <span className="log-citystate">
-              <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} placeholder="city?" aria-label="City" />
-              <input value={state} onChange={(e) => setState(e.target.value)} maxLength={30} placeholder="ST" aria-label="State" className="log-state" />
+            {/* A very small calendar: opens on click, closes itself when a day is picked or you click away. */}
+            <span className="pad-cal">
+              <span aria-hidden="true">📅</span>
+              <input
+                type="date"
+                className="pad-cal-input"
+                aria-label="Pick a day from a calendar"
+                max={today || undefined}
+                value={when && !when.label ? when.date : ""}
+                onChange={(e) => e.target.value && setDateText(shortDay(e.target.value))}
+                onClick={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.();
+                  } catch {
+                    // Not allowed in every browser; the calendar still opens from its own icon there.
+                  }
+                }}
+              />
             </span>
+            <p id="log-date-hint" className="pad-hint" aria-live="polite">
+              {dateText.trim() && today && !when
+                ? `Hmm, can't read that date. Try ${LOOSE_DATE_EXAMPLES}.`
+                : "A day, a month and year, or something like summer '97."}
+            </p>
           </div>
-          <input
-            className="sc-date log-date"
-            type="date"
-            value={loggedOn}
-            onChange={(e) => setLoggedOn(e.target.value)}
-            required
-            aria-label="Date"
-          />
         </div>
 
-        <div className="sc-head">
-          {hearts ? heartPicker : null}
-          <div className="log-strain">
+        <div className="pad-row">
+          <span className="pad-label" id="pad-strain">Strain</span>
+          <div className="pad-value log-strain" aria-labelledby="pad-strain">
             <StrainPicker value={strain} onChange={setStrain} onBrand={setBrand} onTyped={setTypedStrain} />
+            {!strain && typedStrain.length >= 2 && (
+              <p className="pad-hint">Not on the list? It&apos;s added when you save.</p>
+            )}
           </div>
-          <input
-            className="log-brand"
-            value={brand}
-            onChange={(e) => setBrand(e.target.value)}
-            maxLength={80}
-            placeholder="by brand?"
-            aria-label="Brand"
-          />
-          {!brand && strain && brandGuesses.length > 0 && (
-            <p className="brand-guess">
-              <span className="muted small">maybe:</span>
-              {brandGuesses.map((g) => (
-                <button key={g.brand} type="button" className="chip cloud-chip" title={g.basis} onClick={() => setBrand(g.brand)}>
-                  {g.brand}
-                </button>
-              ))}
-            </p>
-          )}
-          <div className="chips tight log-types">
+        </div>
+
+        <div className="pad-row">
+          <label className="pad-label" htmlFor="log-brand">Brand</label>
+          <div className="pad-value">
+            <input id="log-brand" className="pad-input" value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={80} placeholder="who made it?" />
+            {!brand && strain && brandGuesses.length > 0 && (
+              <p className="brand-guess">
+                <span className="pad-hint">maybe:</span>
+                {brandGuesses.map((g) => (
+                  <button key={g.brand} type="button" className="chip cloud-chip" title={g.basis} onClick={() => setBrand(g.brand)}>
+                    {g.brand}
+                  </button>
+                ))}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="pad-row">
+          <span className="pad-label" id="pad-type">Type</span>
+          <div className="pad-value chips tight log-types" role="group" aria-labelledby="pad-type">
             {TYPES.map((t) => (
               <button
                 key={t.value}
@@ -345,93 +380,133 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
           </div>
         </div>
 
-        <div className="log-part">
-          {terpBasis && untouched && <p className="log-hint">Top terpenes filled in from {terpBasis}. Add others from the label (up to 6, % optional).</p>}
-          <ChipBox
-            label="Terpenes"
-            max={6}
-            placeholder="terpenes?"
-            selected={terpeneIds.flatMap((id) => {
-              const t = options.terpenes.find((x) => x.id === id);
-              return t ? [terpOption(t)] : [];
-            })}
-            options={options.terpenes.map(terpOption)}
-            onAdd={(key) => addTerpene(Number(key))}
-            onRemove={(key) => removeTerpene(Number(key))}
-            renderExtra={(key) => (
-              <input
-                className="chip-percent"
-                inputMode="decimal"
-                value={terpPercents[Number(key)] ?? ""}
-                onChange={(e) => setTerpPercents((p) => ({ ...p, [Number(key)]: e.target.value.replace(/[^0-9.]/g, "").slice(0, 5) }))}
-                placeholder="%"
-                aria-label="Percentage (optional)"
-              />
-            )}
-          />
+        <div className="pad-row">
+          <span className="pad-label">Got it at</span>
+          <div className="pad-value log-where">
+            <DispensaryPicker
+              value={dispensary}
+              onChange={setDispensary}
+              state={state}
+              placeholder="dispensary?"
+              onPick={(shop) => {
+                setCity(shop.city);
+                setState(shop.state);
+              }}
+            />
+            <span className="log-citystate">
+              <input className="pad-input" value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} placeholder="city" aria-label="City" />
+              <input className="pad-input log-state" value={state} onChange={(e) => setState(e.target.value)} maxLength={30} placeholder="ST" aria-label="State" />
+            </span>
+          </div>
         </div>
 
-        <div className="log-part">
-          <ChipBox
-            label="Feelings"
-            max={10}
-            placeholder="how did it make you feel?"
-            selected={effectIds.map((id) => ({ key: String(id), label: effectName.get(id) ?? "" }))}
-            options={options.effects.map((e) => ({ key: String(e.id), label: e.name }))}
-            onAdd={(key) => setEffectIds((l) => (l.length >= 10 || l.includes(Number(key)) ? l : [...l, Number(key)]))}
-            onRemove={(key) => {
-              setAutoEffects((a) => a.filter((id) => id !== Number(key)));
-              setEffectIds((l) => l.filter((id) => id !== Number(key)));
-            }}
-          />
+        <div className="pad-row">
+          <span className="pad-label">Rating</span>
+          <div className="pad-value">{heartPicker}</div>
         </div>
 
-        <div className="log-part">
-          <ChipBox
-            label="Smells"
-            max={12}
-            allowFree
-            placeholder="smells? (everyone's nose is different)"
-            selected={smells.map((x) => ({ key: x, label: x }))}
-            options={[...new Set(options.terpenes.flatMap((t) => t.smells))].sort().map((x) => ({ key: x, label: x }))}
-            onAdd={(raw) => {
-              const x = raw.trim().slice(0, 30);
-              if (x) setSmells((l) => (l.length >= 12 || l.some((y) => y.toLowerCase() === x.toLowerCase()) ? l : [...l, x]));
-            }}
-            onRemove={(x) => {
-              setAutoSmells((a) => a.filter((y) => y !== x));
-              setSmells((l) => l.filter((y) => y !== x));
-            }}
-          />
+        <div className="pad-row">
+          <span className="pad-label">Terpenes</span>
+          <div className="pad-value">
+            <ChipBox
+              label="Terpenes"
+              max={6}
+              placeholder="add terpenes (up to 6)"
+              selected={terpeneIds.flatMap((id) => {
+                const t = options.terpenes.find((x) => x.id === id);
+                return t ? [terpOption(t)] : [];
+              })}
+              options={options.terpenes.map(terpOption)}
+              onAdd={(key) => addTerpene(Number(key))}
+              onRemove={(key) => removeTerpene(Number(key))}
+              renderExtra={(key) => (
+                <input
+                  className="chip-percent"
+                  inputMode="decimal"
+                  value={terpPercents[Number(key)] ?? ""}
+                  onChange={(e) => setTerpPercents((p) => ({ ...p, [Number(key)]: e.target.value.replace(/[^0-9.]/g, "").slice(0, 5) }))}
+                  placeholder="%"
+                  aria-label="Percentage (optional)"
+                />
+              )}
+            />
+            {terpBasis && untouched && <p className="pad-hint">Filled in from {terpBasis}.</p>}
+          </div>
         </div>
 
-        <div className="log-part">
-          <ChipBox
-            label="Activities"
-            max={5}
-            placeholder="activity?"
-            selected={activityIds.map((id) => {
-              const x = options.activities.find((a) => a.id === id);
-              return { key: String(id), label: x ? activityLabel(x.name) : "" };
-            })}
-            options={options.activities.map((x) => ({ key: String(x.id), label: activityLabel(x.name) }))}
-            onAdd={(key) => setActivityIds((l) => toggle(l.filter((id) => id !== Number(key)), Number(key)))}
-            onRemove={(key) => setActivityIds((l) => l.filter((id) => id !== Number(key)))}
-          />
+        <div className="pad-row">
+          <span className="pad-label">Feelings</span>
+          <div className="pad-value">
+            <ChipBox
+              label="Feelings"
+              max={10}
+              placeholder="how did it make you feel?"
+              selected={effectIds.map((id) => ({ key: String(id), label: effectName.get(id) ?? "" }))}
+              options={options.effects.map((e) => ({ key: String(e.id), label: e.name }))}
+              onAdd={(key) => setEffectIds((l) => (l.length >= 10 || l.includes(Number(key)) ? l : [...l, Number(key)]))}
+              onRemove={(key) => {
+                setAutoEffects((a) => a.filter((id) => id !== Number(key)));
+                setEffectIds((l) => l.filter((id) => id !== Number(key)));
+              }}
+            />
+          </div>
         </div>
 
-        <MentionTextarea
-          className="log-quote"
-          value={notes}
-          onChange={setNotes}
-          friends={options.friends}
-          maxLength={2000}
-          rows={2}
-          placeholder={options.friends.length ? "“How did this strain feel?” Type @ to tag a friend" : "“How did this strain feel?”"}
-          aria-label="Your notes (optional). Type @ to tag a friend."
-        />
+        <div className="pad-row">
+          <span className="pad-label">Smells</span>
+          <div className="pad-value">
+            <ChipBox
+              label="Smells"
+              max={MAX_SMELLS}
+              allowFree
+              placeholder="smells? (up to 6)"
+              selected={smells.map((x) => ({ key: x, label: x }))}
+              options={[...new Set(options.terpenes.flatMap((t) => t.smells))].sort().map((x) => ({ key: x, label: x }))}
+              onAdd={(raw) => {
+                const x = raw.trim().slice(0, 30);
+                if (x) setSmells((l) => (l.length >= MAX_SMELLS || l.some((y) => y.toLowerCase() === x.toLowerCase()) ? l : [...l, x]));
+              }}
+              onRemove={(x) => {
+                setAutoSmells((a) => a.filter((y) => y !== x));
+                setSmells((l) => l.filter((y) => y !== x));
+              }}
+            />
+          </div>
+        </div>
 
-        {!hearts && heartPicker}
+        <div className="pad-row">
+          <span className="pad-label">Activities</span>
+          <div className="pad-value">
+            <ChipBox
+              label="Activities"
+              max={5}
+              placeholder="what were you doing?"
+              selected={activityIds.map((id) => {
+                const x = options.activities.find((a) => a.id === id);
+                return { key: String(id), label: x ? activityLabel(x.name) : "" };
+              })}
+              options={options.activities.map((x) => ({ key: String(x.id), label: activityLabel(x.name) }))}
+              onAdd={(key) => setActivityIds((l) => toggle(l.filter((id) => id !== Number(key)), Number(key)))}
+              onRemove={(key) => setActivityIds((l) => l.filter((id) => id !== Number(key)))}
+            />
+          </div>
+        </div>
+
+        <div className="pad-row pad-notes">
+          <label className="pad-label" htmlFor="log-notes">Notes</label>
+          <div className="pad-value">
+            <MentionTextarea
+              id="log-notes"
+              className="pad-input pad-textarea"
+              value={notes}
+              onChange={setNotes}
+              friends={options.friends}
+              maxLength={2000}
+              rows={3}
+              placeholder={options.friends.length ? "How did this strain feel? Type @ to tag a friend" : "How did this strain feel?"}
+            />
+          </div>
+        </div>
       </div>
 
       {error && <p className="form-error" role="alert">{error}</p>}

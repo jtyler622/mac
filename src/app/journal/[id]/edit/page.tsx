@@ -27,6 +27,7 @@ export default function EditLogPage({ params }: PageProps<"/journal/[id]/edit">)
 type Row = {
   id: number;
   logged_on: string;
+  logged_when?: string | null;
   type: LogFormInitial["type"];
   brand: string | null;
   dispensary_name: string | null;
@@ -53,7 +54,7 @@ async function EditLog({ params }: { params: PageProps<"/journal/[id]/edit">["pa
     supabase
       .from("strain_logs")
       .select(
-        "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, " +
+        "*, " +
           "strains (id, name), log_tags (id, kind, terpene_id, percent, effect_id, activity_id)",
       )
       .eq("id", entryId)
@@ -74,6 +75,7 @@ async function EditLog({ params }: { params: PageProps<"/journal/[id]/edit">["pa
         entryId: row.id,
         strain: row.strains,
         loggedOn: row.logged_on,
+        loggedWhen: row.logged_when ?? null,
         type: row.type,
         brand: row.brand ?? "",
         dispensary: row.dispensary_name ?? "",

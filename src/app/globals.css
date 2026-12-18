@@ -615,63 +615,7 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 @keyframes float-cta-glow { 0% { box-shadow: 0 0 0 0 rgba(219, 149, 83, 0.45); } 70%, 100% { box-shadow: 0 0 0 12px rgba(219, 149, 83, 0); } }
 @media (prefers-reduced-motion: reduce) { .float-cta, .float-cta::after { animation: none; } }
 
-/* Strain clouds (JT's sketch): every strain entry drawn as a puffy cloud. */
-/* A cumulus cloud: a white body plus big puffs on top and smaller ones around the
-   sides and bottom, all outlined together (drop-shadow outline on .sc-shape). */
-.strain-cloud { position: relative; isolation: isolate; padding: 34px 40px 30px; margin: 64px 0 34px; text-align: center; }
-.sc-shape {
-  position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--white); border-radius: 80px;
-  filter: drop-shadow(2px 0 0 #5b5640) drop-shadow(-2px 0 0 #5b5640) drop-shadow(0 2px 0 #5b5640) drop-shadow(0 -2px 0 #5b5640) drop-shadow(0 10px 14px rgba(81, 75, 43, 0.12));
-}
-.sc-shape::before, .sc-shape::after { content: ""; position: absolute; pointer-events: none; }
-.sc-shape::before {
-  left: -2%; right: -2%; top: -60px; height: 150px;
-  background:
-    radial-gradient(circle at 12% 86px, var(--white) 0 46px, transparent 47px),
-    radial-gradient(circle at 34% 64px, var(--white) 0 60px, transparent 61px),
-    radial-gradient(circle at 58% 70px, var(--white) 0 66px, transparent 67px),
-    radial-gradient(circle at 80% 82px, var(--white) 0 52px, transparent 53px),
-    radial-gradient(circle at 89% 104px, var(--white) 0 44px, transparent 45px);
-}
-.sc-shape::after {
-  /* Box reaches 60px past the card so side and bottom puffs aren't clipped;
-     each puff pokes ~16px out past the card's edge. */
-  inset: 60px -60px -60px;
-  background:
-    radial-gradient(circle at 88px 22%, var(--white) 0 44px, transparent 45px),
-    radial-gradient(circle at 84px 60%, var(--white) 0 40px, transparent 41px),
-    radial-gradient(circle at calc(100% - 88px) 30%, var(--white) 0 44px, transparent 45px),
-    radial-gradient(circle at calc(100% - 84px) 68%, var(--white) 0 40px, transparent 41px),
-    radial-gradient(circle at calc(60px + 12%) calc(100% - 90px), var(--white) 0 46px, transparent 47px),
-    radial-gradient(circle at 36% calc(100% - 84px), var(--white) 0 42px, transparent 43px),
-    radial-gradient(circle at 58% calc(100% - 88px), var(--white) 0 46px, transparent 47px),
-    radial-gradient(circle at 78% calc(100% - 82px), var(--white) 0 40px, transparent 41px),
-    radial-gradient(circle at calc(100% - 60px - 10%) calc(100% - 92px), var(--white) 0 44px, transparent 45px);
-}
-.sc-who { justify-content: center; margin-bottom: 6px; }
-.sc-corners { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: 0.78rem; color: var(--muted); text-align: left; }
-.sc-where { display: flex; flex-direction: column; line-height: 1.25; max-width: 45%; }
-.sc-where span:first-child { font-weight: 600; color: var(--olive-dark); }
-.sc-date { font-weight: 600; white-space: nowrap; }
-.sc-head { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: -4px; }
-.sc-head .hearts { font-size: 1rem; }
-.sc-name { font-size: 1.6rem; line-height: 1.15; color: var(--olive-dark); max-width: 80%; }
-.sc-brand { font-size: 0.8rem; color: #9a9483; font-style: italic; }
-.sc-head .type { margin-top: 4px; }
-.sc-terps, .sc-puffs { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
-.sc-terp { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid; font-size: 0.88rem; font-weight: 600; color: var(--text); }
-.sc-terp .dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px var(--white); }
-.sc-terp small { font-weight: 500; color: var(--muted); }
-.sc-terp.glow { box-shadow: 0 0 0 3px color-mix(in srgb, var(--terp) 35%, transparent); }
-.sc-more { align-self: center; font-size: 0.8rem; color: var(--muted); }
-.sc-puffs { margin-top: 8px; gap: 6px; }
-.sc-puff { padding: 4px 12px; border-radius: 999px; background: #f6f1e6; border: 1px solid #ebe2cf; font-size: 0.82rem; }
-.sc-smells .sc-puff { background: #fbf3ea; }
-.sc-acts .sc-puff { background: #f0f4ea; }
-.sc-quote { margin-top: 12px; font-style: italic; color: var(--olive-dark); }
-.sc-foot { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 12px; flex-wrap: wrap; }
-.sc-actions { display: inline-flex; align-items: center; gap: 10px; }
-
+/* Strain clouds: see the "Strain clouds, two views" section near the end. */
 /* Log a strain as a cloud: see-through prompts inside the same cloud as entries. */
 .log-cloud { margin-top: 30px; }
 .log-cloud input:not([type="search"]):not(.chip-percent):not(.chipbox-input), .log-cloud textarea, .log-cloud .search {
@@ -742,19 +686,13 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 /* Strain clouds in rows: 2-3 across, a bit bigger while the journal is short,
    smaller as it fills up, so hundreds of strains can scroll down the page. */
 .cloud-grid { display: grid; gap: 10px 56px; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 24px; }
-.cloud-grid .strain-cloud { margin: 64px 0 30px; }
 .cloud-grid.size-l { max-width: 1040px; }
-.cloud-grid.size-l .sc-name { font-size: 1.7rem; }
-.cloud-grid.size-s .sc-name { font-size: 1.35rem; }
-.cloud-grid.size-s .sc-terp { font-size: 0.82rem; }
 @media (max-width: 760px) { .cloud-grid { grid-template-columns: 1fr; padding: 0 18px; } }
 
 /* Joint Point = thumbs up, at each cloud's bottom right (tucked in from the edge). */
 .jp-icon { font-size: 1.05rem; line-height: 1; }
 .jp-box .jp-icon { font-size: 2.2rem; }
 .jp-count { font-weight: 700; }
-.strain-cloud.has-jp { padding-bottom: 64px; }
-.sc-jp { position: absolute; right: 13%; bottom: 14px; }
 .sc-jp .jp { padding: 6px 14px; box-shadow: 0 2px 0 #eadfca; }
 .sc-jp .jp:hover { transform: translateY(-1px); }
 
@@ -803,12 +741,6 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .oauth-or::before, .oauth-or::after { content: ""; flex: 1; border-top: 1px solid #e4e0d4; }
 .age-answers { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .age-answers button { min-width: 140px; }
-/* Watermark: bottom left of every strain cloud, opposite the Joint Point. */
-.sc-mark {
-  position: absolute; left: 13%; bottom: 20px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
-  color: #6f6a5c; pointer-events: none; user-select: none; white-space: nowrap;
-}
-@media (max-width: 520px) { .sc-mark { left: 10%; font-size: 0.66rem; } }
 .site-header .nav-cta { background: #4c1469; color: #fff; padding: 4px 14px; border-radius: 999px; }
 .visitor-banner { text-align: center; }
 
@@ -872,7 +804,7 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .recent-row, .fav-editor-row { justify-content: safe center; }
 @media (min-width: 761px) {
   /* An odd last cloud sits in the middle instead of hanging off to the left. */
-  .cloud-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 28px); }
+  .cloud-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 20px); }
 }
 @media (max-width: 760px) {
   /* Cloud puffs draw an invisible box past the card; clip it so the page can't scroll sideways. */
@@ -952,3 +884,221 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
   background: var(--white); border-radius: 999px; box-shadow: 0 4px 16px rgba(47, 43, 24, 0.1);
 }
 .posted-note a { color: var(--mauve); }
+
+/* ---------- New strain form: a yellow legal pad (JT 2026-12-18) ----------
+   Dark ruled lines between rows and a red margin line; every color pair here
+   passes WCAG AA on the yellow (#fdf3b4): text #2f2b18 ~13:1, hints #5c5638 ~6:1,
+   rules #6f6845 ~4.6:1 (non-text needs 3:1). */
+.legal-pad {
+  --pad: #fdf3b4; --pad-rule: #6f6845; --pad-ink: #2f2b18; --pad-hint: #5c5638; --pad-margin: #b4332a;
+  position: relative; margin: 22px auto 0; max-width: 760px; background: var(--pad); color: var(--pad-ink);
+  border-radius: 6px 6px 10px 10px; box-shadow: 0 1px 0 #e6d98a, 0 10px 24px rgba(81, 75, 43, 0.16);
+  padding: 0 0 10px;
+}
+/* The binding strip at the top of a legal pad. */
+.legal-pad::before { content: ""; display: block; height: 18px; background: #8a2f2a; border-radius: 6px 6px 0 0; }
+.pad-title { padding: 14px 18px 10px 130px; font-size: 1.25rem; font-weight: 700; color: var(--pad-ink); border-bottom: 2px solid var(--pad-rule); letter-spacing: 0.01em; }
+.pad-row { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: start; border-bottom: 1.5px solid var(--pad-rule); min-height: 48px; }
+/* Red double margin line, like a real legal pad. */
+.pad-row::before { content: ""; position: absolute; top: 0; bottom: -1.5px; left: 112px; width: 5px; border-left: 1.5px solid var(--pad-margin); border-right: 1.5px solid var(--pad-margin); pointer-events: none; }
+.pad-label { padding: 13px 10px 10px 16px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--pad-ink); }
+.pad-value { padding: 7px 14px 7px 20px; min-width: 0; }
+.legal-pad > .pad-row > input.pad-input { margin: 7px 14px 7px 20px; }
+.legal-pad .pad-hint { font-size: 0.78rem; color: var(--pad-hint); margin-top: 2px; }
+/* Fields are written straight on the paper: no boxes, a dark focus ring for keyboard users. */
+.legal-pad input:not(.chip-percent), .legal-pad textarea, .legal-pad .search {
+  background: transparent !important; border: 0 !important; border-radius: 4px !important; box-shadow: none !important;
+  color: var(--pad-ink); font: inherit; font-size: 1rem; padding: 6px 4px !important; text-align: left !important; width: 100%;
+}
+.legal-pad input::placeholder, .legal-pad textarea::placeholder { color: var(--pad-hint); font-style: italic; opacity: 1; }
+.legal-pad input:focus-visible, .legal-pad textarea:focus-visible, .legal-pad .chipbox-field:focus-within {
+  outline: 2px solid var(--pad-ink) !important; outline-offset: 1px; background: rgba(255, 255, 255, 0.45) !important;
+}
+.legal-pad .pad-date { width: auto; min-width: 11em; font-weight: 600; cursor: pointer; }
+.legal-pad .pad-textarea { min-height: 96px; resize: vertical; line-height: 1.6; }
+.legal-pad .log-strain { width: auto; margin: 0; }
+.legal-pad .log-strain .search { font-size: 1.15rem; font-weight: 600; }
+.legal-pad .picked-strain { justify-content: flex-start; background: transparent; border: 0; padding: 4px; gap: 10px; flex-wrap: wrap; }
+.legal-pad .picked-strain strong { font-size: 1.3rem; color: var(--pad-ink); }
+.legal-pad .results { text-align: left; background: var(--white); color: var(--text); }
+.legal-pad .log-where { max-width: none; display: flex; flex-direction: column; gap: 2px; }
+.legal-pad .log-citystate input.log-state { width: 4.2em; flex: none; }
+.legal-pad .log-types { justify-content: flex-start; margin: 2px 0; }
+.legal-pad .chip { background: var(--white); border-color: var(--pad-rule); color: var(--pad-ink); }
+.legal-pad .chip.selected { background: var(--olive-dark); border-color: var(--olive-dark); color: var(--white); }
+.legal-pad .brand-guess { justify-content: flex-start; }
+.legal-pad .brand-guess .chip { color: var(--pad-ink); }
+.legal-pad .heart-picker { justify-content: flex-start; margin: 0; }
+.legal-pad .heart-picker button.off { color: #7a6f45; }
+.legal-pad .chipbox-field { background: transparent; border: 0; border-radius: 6px; padding: 3px 44px 3px 0; min-height: 40px; justify-content: flex-start; }
+.legal-pad .chipbox.open .chipbox-field { box-shadow: none; }
+.legal-pad .chipbox-chip { background: var(--white); border: 1.5px solid var(--pad-rule); color: var(--pad-ink); }
+.legal-pad .chipbox-chip > button { color: var(--pad-ink); }
+.legal-pad .chipbox-chip input.chip-percent { border-bottom-color: var(--pad-rule); color: var(--pad-ink); }
+.legal-pad .chipbox .count { color: var(--pad-hint); }
+@media (max-width: 600px) {
+  /* Phones: the label sits on its own line above the value, inside the margin. */
+  .pad-title { padding-left: 34px; }
+  .pad-row { grid-template-columns: 1fr; }
+  .pad-row::before { left: 18px; }
+  .pad-label { padding: 10px 12px 0 34px; }
+  .pad-value, .legal-pad > .pad-row > input.pad-input { padding-left: 34px; margin-left: 0; }
+  .legal-pad > .pad-row > input.pad-input { margin: 4px 12px 8px 30px; }
+}
+
+/* "+ in a circle" instead of "Add more" (JT): opens the list of choices. */
+.chipbox-toggle {
+  width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--olive-dark); color: var(--olive-dark);
+  background: var(--white); font-size: 1.15rem; font-weight: 700; line-height: 1; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; transform: translateY(-50%);
+}
+.chipbox-toggle:hover { background: var(--olive-dark); color: var(--white); }
+.chipbox-toggle:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.chipbox-toggle[hidden] { display: none; }
+
+/* ---------- Strain clouds, two views (JT 2026-12-18) ----------
+   compact: a fixed-size cloud in the Feed and Journal that never grows taller;
+   full: opened over the whole screen with everything in it. */
+.strain-cloud { position: relative; text-align: center; }
+.strain-cloud.terp-hero { padding: 34px 40px 30px; }
+.sc-terps, .sc-puffs { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.sc-terp { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid; font-size: 0.85rem; font-weight: 600; color: var(--text); }
+.sc-terp .dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px var(--white); }
+.sc-terp small { font-weight: 500; color: var(--muted); }
+.sc-terp.glow { box-shadow: 0 0 0 3px color-mix(in srgb, var(--terp) 35%, transparent); }
+.sc-puff { padding: 3px 11px; border-radius: 999px; background: #f6f1e6; border: 1px solid #e3d8bf; font-size: 0.8rem; color: var(--text); }
+.sc-smells .sc-puff { background: #fbf3ea; }
+.sc-acts .sc-puff { background: #f0f4ea; }
+
+/* The outline: one drawn cumulus shape (no lines inside), white fill, dark outline. */
+.sc-outline { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; overflow: visible; pointer-events: none;
+  filter: drop-shadow(0 10px 14px rgba(81, 75, 43, 0.14)); }
+.sc-outline path { fill: var(--white); stroke: #5b5640; stroke-width: 2.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.sc-outline-tall { display: none; }
+/* Content sits inside the cloud's body, clear of the puffs. */
+.sc-body { position: absolute; z-index: 1; inset: 27% 11% 8%; display: flex; flex-direction: column; align-items: center; min-height: 0; }
+.sc-corners { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; font-size: 0.74rem; color: var(--muted); text-align: left; }
+.sc-where { display: flex; flex-direction: column; line-height: 1.25; max-width: 62%; min-width: 0; }
+.sc-where > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-where > span:first-child { font-weight: 600; color: var(--olive-dark); }
+.sc-where .sc-who { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: inherit; margin: 0; }
+.sc-where .sc-who .circle-avatar { width: 28px !important; height: 28px !important; }
+.sc-where .sc-who strong { display: block; font-size: 0.8rem; color: var(--olive-dark); line-height: 1.1; }
+.sc-where .sc-who .small { font-size: 0.72rem; }
+.sc-date { font-weight: 600; white-space: nowrap; }
+.sc-head { display: flex; flex-direction: column; align-items: center; gap: 0; margin-top: 2px; max-width: 100%; }
+.sc-head .hearts { font-size: 0.95rem; line-height: 1.1; }
+.sc-name { font-size: 1.45rem; line-height: 1.1; color: var(--olive-dark); max-width: 100%; }
+.sc-name-open { all: unset; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; border-radius: 6px; }
+.sc-name-open:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.sc-name-open:focus-visible { outline: 3px solid var(--olive-dark); outline-offset: 3px; }
+.sc-brand { font-size: 0.78rem; color: #6f6a5c; font-style: italic; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-from { font-style: normal; }
+.sc-quote { margin-top: 8px; font-style: italic; color: var(--olive-dark); font-size: 0.9rem; line-height: 1.35; }
+.sc-more-hint { margin-top: 6px; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+.sc-bottom { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; padding-top: 6px; }
+.sc-mark { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; color: #6f6a5c; pointer-events: none; user-select: none; white-space: nowrap; }
+.sc-jp .jp { padding: 5px 12px; box-shadow: 0 2px 0 #eadfca; }
+.sc-jp .jp:hover { transform: translateY(-1px); }
+.sc-actions { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+
+/* Compact: fixed size. Rows that don't fit are cut, never stretched. */
+.sc-compact { aspect-ratio: 10 / 8; width: 100%; }
+.sc-compact .sc-body { overflow: hidden; }
+.sc-compact .sc-terps, .sc-compact .sc-puffs { max-height: 31px; overflow: hidden; }
+.sc-compact .sc-quote { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sc-compact.dense .sc-name { font-size: 1.25rem; }
+.sc-compact.dense .sc-terp { font-size: 0.78rem; padding: 3px 10px; }
+.sc-compact.dense .sc-puff { font-size: 0.74rem; padding: 2px 9px; }
+.sc-compact.dense .sc-quote { font-size: 0.84rem; }
+
+/* Grows a little on hover (Feed + Journal), hinting that it opens. */
+.cloud-open { cursor: pointer; }
+.cloud-open > .sc-compact { transition: transform 0.2s ease; }
+.cloud-open:hover > .sc-compact, .cloud-open:focus-within > .sc-compact { transform: scale(1.04); z-index: 2; }
+@media (prefers-reduced-motion: reduce) {
+  .cloud-open > .sc-compact { transition: none; }
+  .cloud-open:hover > .sc-compact, .cloud-open:focus-within > .sc-compact { transform: none; }
+}
+
+/* Full: the cloud fills the screen; nothing is shrunk or cut. */
+.cloud-dialog { border: 0; padding: 0; background: transparent; width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; overflow: hidden; cursor: default; }
+.cloud-dialog::backdrop { background: rgba(47, 43, 24, 0.55); }
+.cloud-dialog-inner { position: absolute; inset: 2vh 2vw; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.cloud-dialog-inner > .sc-full { pointer-events: auto; }
+.sc-full { width: min(100%, 1180px); height: min(100%, 860px); }
+.sc-full .sc-body { inset: 22% 10% 7%; overflow-y: auto; padding: 0 6px 4px; }
+.sc-full .sc-corners { font-size: 0.9rem; }
+.sc-full .sc-name { font-size: clamp(1.8rem, 3.4vw, 2.6rem); }
+.sc-full .sc-brand { font-size: 1rem; white-space: normal; }
+.sc-full .sc-head .hearts { font-size: 1.3rem; }
+.sc-full .sc-head .type { margin-top: 6px; }
+.sc-full .sc-terps { margin-top: 14px; }
+.sc-full .sc-terp { font-size: 1rem; padding: 6px 16px; }
+.sc-section { margin-top: 12px; }
+.sc-section h4 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.sc-section .sc-puffs { margin-top: 4px; }
+.sc-full .sc-puff { font-size: 0.95rem; padding: 5px 14px; }
+.sc-full .sc-quote { font-size: 1.1rem; max-width: 46em; margin-top: 16px; }
+.sc-full .sc-mark { font-size: 0.8rem; }
+.cloud-dialog-close {
+  position: absolute; z-index: 3; top: 14px; right: 16px; width: 44px; height: 44px; border-radius: 50%;
+  border: 2px solid var(--olive-dark); background: var(--white); color: var(--olive-dark); font-size: 1.2rem; font-weight: 700; cursor: pointer;
+}
+.cloud-dialog-close:hover { background: var(--olive-dark); color: var(--white); }
+.cloud-dialog-close:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
+/* Phones (tall screens): a tall cloud drawing so the puffs aren't stretched. */
+@media (max-aspect-ratio: 4/5) {
+  .sc-full .sc-outline-wide { display: none; }
+  .sc-full .sc-outline-tall { display: block; }
+  .sc-full .sc-body { inset: 17% 11% 6%; }
+}
+
+/* The grid: 2 across, 1 on phones. Clouds keep their fixed shape. */
+.cloud-grid { gap: 26px 40px; max-width: 1000px; }
+.cloud-grid.size-l { max-width: 1040px; }
+.cloud-grid.size-s .sc-name { font-size: 1.3rem; }
+@media (max-width: 520px) {
+  .sc-compact { aspect-ratio: 1 / 1; }
+  .sc-compact .sc-body { inset: 25% 10% 7%; }
+}
+.top-empty { max-width: 560px; margin: 8px auto 18px; text-align: center; padding: 16px 22px; border-radius: 28px; background: var(--white); border: 1.5px dashed #a59c78; }
+.top-empty strong { display: block; color: var(--olive-dark); font-size: 1.05rem; }
+.top-empty p { margin-top: 4px; color: var(--muted); }
+.sc-body > * { flex-shrink: 0; }
+.sc-compact { aspect-ratio: 10 / 9; }
+.sc-compact .sc-body { inset: 29% 13% 8%; }
+/* Date line: the typed date, then a small calendar button that opens a tiny picker. */
+.pad-when { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+.pad-when .pad-hint { grid-column: 1 / -1; }
+.legal-pad .pad-when .pad-date { width: 100%; }
+.pad-cal { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--pad-rule); background: var(--white); font-size: 1.1rem; }
+.pad-cal:hover { border-color: var(--pad-ink); }
+.pad-cal:focus-within { outline: 2px solid var(--pad-ink); outline-offset: 2px; }
+/* The real date input sits invisibly over the icon so a click or tap opens the browser's small calendar. */
+.legal-pad .pad-cal .pad-cal-input { position: absolute; inset: 0; width: 100% !important; height: 100%; opacity: 0; cursor: pointer; padding: 0 !important; }
+.legal-pad .pad-cal .pad-cal-input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+@media (max-width: 520px) {
+  .sc-compact { aspect-ratio: 1 / 1.05; }
+  .sc-compact .sc-body { inset: 27% 11% 7%; }
+}
+/* Keep the top corners clear of the cloud's shoulders. */
+.sc-compact .sc-corners { padding: 0 5%; }
+.sc-compact .sc-terp { font-size: 0.8rem; padding: 3px 10px; gap: 5px; }
+.sc-full .sc-body { inset: 27% 11% 7%; }
+.sc-full .sc-corners { padding: 0 6%; }
+/* Middle of the cloud: whatever doesn't fit is cut here, so the watermark and Joint Point always show. */
+.sc-main { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.sc-compact .sc-main { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.sc-compact .sc-bottom { flex-shrink: 0; }
+@media (max-width: 520px) {
+  .sc-compact .sc-smells, .sc-compact .sc-acts { display: none; }
+  .sc-compact .sc-name { font-size: 1.3rem; }
+}
+.sc-main > * { flex-shrink: 0; }
+@media (max-width: 520px) {
+  .sc-compact .sc-body { inset: 25% 10% 6%; }
+  .sc-compact .sc-where > span + span { display: none; }
+  .sc-compact .sc-quote { -webkit-line-clamp: 1; }
+}
+@media (max-width: 520px) { .sc-compact .sc-corners { padding: 0 9%; } }

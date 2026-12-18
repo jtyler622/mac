@@ -82,7 +82,7 @@ export default function ChipBox({
                 setOpen(false);
               }
             }}
-            placeholder={selected.length === 0 ? placeholder : "Add more"}
+            placeholder={selected.length === 0 ? placeholder : ""}
             aria-label={`Add ${label.toLowerCase()}`}
             role="combobox"
             aria-expanded={open && shown.length > 0}
@@ -93,14 +93,16 @@ export default function ChipBox({
         <button
           type="button"
           className="chipbox-toggle"
-          aria-label={open ? `Close ${label.toLowerCase()} list` : `Show ${label.toLowerCase()} list`}
+          aria-label={open ? `Close ${label.toLowerCase()} list` : `Add ${label.toLowerCase()}`}
+          aria-expanded={open}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             setOpen(!open);
             if (!open) input.current?.focus();
           }}
+          hidden={full}
         >
-          ⌄
+          <span aria-hidden="true">{open ? "×" : "+"}</span>
         </button>
       </div>
       {open && !full && (shown.length > 0 || (allowFree && q)) && (
