@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { HOME_PATH } from "@/lib/home";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
+import { LegalLinks } from "@/components/LegalPage";
 
 export default function Home() {
   return (
@@ -22,6 +23,7 @@ export default function Home() {
         ) : (
           <p className="muted">Coming soon.</p>
         )}
+        <LegalLinks />
       </div>
     </main>
   );

@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import BirthdayFields, { MONTHS } from "@/components/BirthdayFields";
+import Link from "next/link";
 import SubmitButton from "@/components/SubmitButton";
 import type { Birthday } from "@/lib/age";
 import type { FormState } from "@/lib/forms";
@@ -54,6 +55,10 @@ export default function WelcomeForm(props: {
       </fieldset>
       <input type="hidden" name="next" value={props.next} />
       {state.error && <p className="form-error" role="alert">{state.error}</p>}
+      <p className="muted small">
+        By finishing sign-up, you agree to our <Link href="/terms">Terms of Service</Link> and{" "}
+        <Link href="/privacy">Privacy Policy</Link>.
+      </p>
       <SubmitButton pendingText="Finishing…">Finish sign-up</SubmitButton>
     </form>
   );
