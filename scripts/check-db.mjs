@@ -594,6 +594,20 @@ if (adSeen.length === 1 && adSeen[0] === "Glass Co" && adStats?.views === 2 && a
   console.log("ok  ads: only running ads shown, IAB sizes and https only, views and clicks counted, stats private");
 else fail(`ads wrong: ${JSON.stringify({ adSeen, adStats, adStatsHidden, adWrite })}`);
 
+// Free-typed strain names: normal names (even ones that look like words) save; slurs and hate speech don't.
+await as(a);
+const okNames = ["Gal Pal", "Cracker Jack", "Grape Ape", "Pakistan Chitral Kush", "Raccoon Kush", "Scunthorpe Haze"];
+const okIds = [];
+for (const n of okNames) okIds.push(await one(`select public.add_strain('${n}')`));
+const badNames = ["N1gg3r Kush", "f.a.g.g.o.t", "White Power OG", "kike haze"];
+const badRefused = [];
+for (const n of badNames) badRefused.push(await db.query(`select public.add_strain('${n}')`).then(() => false, () => true));
+const galAgain = await one(`select public.add_strain('gal   pal')`);
+if (okIds.every(Boolean) && badRefused.every(Boolean) && String(galAgain) === String(okIds[0]))
+  console.log("ok  free-typed strains: normal names added, slurs and hate speech refused, repeats reuse the same strain");
+else fail(`free-typed strains wrong: ${JSON.stringify({ okIds, badRefused, galAgain })}`);
+await db.exec(`reset role;`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

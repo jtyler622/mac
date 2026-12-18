@@ -8,6 +8,7 @@ import DispensaryPicker from "@/components/DispensaryPicker";
 import ChipBox, { type ChipOption } from "@/components/ChipBox";
 import { terpeneColor } from "@/lib/colors";
 import { deleteLog, saveLog, type LogInput } from "./actions";
+import { addStrain } from "./strain-actions";
 import { activityLabel } from "@/lib/activities";
 import PackageScan from "@/components/PackageScan";
 import MentionTextarea, { type FriendHandle } from "@/components/MentionTextarea";
@@ -32,6 +33,8 @@ function toggle(list: number[], id: number, max = 5) {
 
 export default function LogForm({ options, initial }: { options: LogFormOptions; initial: LogFormInitial }) {
   const [strain, setStrain] = useState<Strain | null>(initial.strain);
+  // A strain name typed but not picked from the list gets added automatically on save.
+  const [typedStrain, setTypedStrain] = useState("");
   const [loggedOn, setLoggedOn] = useState(initial.loggedOn);
   const [type, setType] = useState<LogInput["type"]>(initial.type);
   const [hearts, setHearts] = useState<number | null>(initial.hearts);
@@ -188,15 +191,25 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!strain) {
-      setError("Pick a strain first.");
+    if (!strain && typedStrain.length < 2) {
+      setError("Type or pick a strain first.");
       return;
     }
     setError(null);
     startSaving(async () => {
+      let strainId = strain?.id;
+      if (!strainId) {
+        const added = await addStrain(typedStrain);
+        if ("error" in added) {
+          setError(added.error);
+          return;
+        }
+        setStrain(added);
+        strainId = added.id;
+      }
       const result = await saveLog({
         entryId: initial.entryId,
-        strainId: strain.id,
+        strainId,
         loggedOn,
         type,
         brand,
@@ -297,7 +310,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
         <div className="sc-head">
           {hearts ? heartPicker : null}
           <div className="log-strain">
-            <StrainPicker value={strain} onChange={setStrain} onBrand={setBrand} />
+            <StrainPicker value={strain} onChange={setStrain} onBrand={setBrand} onTyped={setTypedStrain} />
           </div>
           <input
             className="log-brand"
