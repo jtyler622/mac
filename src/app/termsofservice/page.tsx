@@ -81,7 +81,7 @@ export default function TermsPage() {
 
       <h2>Joint Points</h2>
       <p>
-        Joint Points are a fun way to show appreciation. They have no cash value, can&apos;t be bought, sold or exchanged for
+        Joint Points are a fun way to show appreciation. You earn one for each strain you log (deleting a log takes its point back) and one for each thumbs up others give you. They have no cash value, can&apos;t be bought, sold or exchanged for
         money, and can only be spent in Points Place. We can change how points work, and points may be removed if they were
         earned by breaking these terms.
       </p>

@@ -68,7 +68,7 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
             </ul>
           )}
           {jointPoints && (
-            <div className="jp-box" title="Joint Points are a thumbs up others give your logs">
+            <div className="jp-box" title="1 Joint Point for every strain logged, plus every thumbs up others give your logs">
               <JointIcon />
               <div>
                 <p className="jp-box-count">{jointPoints.received.toLocaleString()}</p>

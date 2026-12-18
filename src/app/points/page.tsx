@@ -17,7 +17,7 @@ export default function PointsPage() {
         <div className="page-title">
           <div>
             <h1>Points Place</h1>
-            <p className="muted">Swap the Joint Points 👍 friends give your logs for new looks. Points can&apos;t be bought, only earned.</p>
+            <p className="muted">Earn 1 Joint Point for every strain you log, plus every 👍 friends give your logs, then swap them for new looks. Points can&apos;t be bought, only earned.</p>
           </div>
         </div>
         <Suspense fallback={<p className="muted">Loading…</p>}>
