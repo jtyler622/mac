@@ -6,10 +6,10 @@ import { updateSession } from "@/lib/supabase/session";
 // Pages that work without passing the age gate first.
 const NO_AGE_GATE = ["/age-check", "/api/", "/auth/"];
 // Pages a Google sign-up can see before finishing on /welcome.
-const BEFORE_PROFILE = ["/welcome", "/age-check", "/api/", "/auth/"];
+const BEFORE_PROFILE = ["/welcome", "/age-check", "/api/", "/auth/", "/reset-password"];
 // Pages that need a signed-in user.
 // The Feed and the Terpene Library are open to visitors (JT, 2026-12-17).
-const SIGNED_IN_ONLY = ["/onboarding", "/profile", "/journal", "/try", "/friends", "/u/", "/points"];
+const SIGNED_IN_ONLY = ["/reset-password", "/onboarding", "/profile", "/journal", "/try", "/friends", "/u/", "/points"];
 
 const startsWithAny = (path: string, prefixes: string[]) => prefixes.some((p) => path.startsWith(p));
 
