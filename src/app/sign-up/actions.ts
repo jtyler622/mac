@@ -42,7 +42,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   if (lookupError) return { error: "Something went wrong. Please try again.", values };
   if (!available) return { error: "That username is taken. Try another one.", values };
 
-  const { error } = await supabase.auth.signUp({
+  const { data: created, error } = await supabase.auth.signUp({
     email: values.email,
     password,
     options: {
@@ -66,6 +66,11 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
       return { error: "Please complete the robot check.", values };
     }
     return { error: "We couldn't create your account. Please try again.", values };
+  }
+  // Supabase doesn't say when an email is already registered (and sends no email); it returns
+  // a user with no identities instead. Tell the person, rather than "check your email".
+  if (created.user && (created.user.identities?.length ?? 0) === 0) {
+    return { error: "That email already has an account. Sign in instead, or use Continue with Google.", values };
   }
   // The birthday is on the account now, so the browser no longer needs it.
   (await cookies()).delete(BIRTHDAY_COOKIE);
