@@ -40,6 +40,7 @@ export default function SignInForm() {
         <span>Password</span>
         <input name="password" type="password" autoComplete="current-password" required />
       </label>
+      <p className="small forgot-link"><Link href="/forgot-password">Forgot password?</Link></p>
       <input ref={nextRef} type="hidden" name="next" defaultValue="/" />
       <RobotCheck />
       {state.error && <p className="form-error" role="alert">{state.error}</p>}

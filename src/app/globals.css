@@ -894,3 +894,4 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .favorite-grid { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
 @media (max-width: 760px) { .profile-top { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .gate { padding: 16px; } }
+.forgot-link { margin: -6px 0 0; text-align: right; }
