@@ -94,6 +94,7 @@ insert into public.shop_items (kind, name, blurb, price, available, phase, sort)
 on conflict (kind, name) do update set blurb = excluded.blurb, price = excluded.price, available = excluded.available, phase = excluded.phase, sort = excluded.sort;
 
 -- Terpenes
+delete from public.terpenes where name in ('Pulegone');
 insert into public.terpenes (name, effect_words, smells, color, onboarding) values
   ('Myrcene', 'Relaxing, Sleepy, Sedative', array['Earthy', 'Clove', 'Hops', 'Skunk']::text[], 'black and white', true),
   ('Limonene', 'Euphoric, Energetic, Uplifted, Happy', array['Citrus']::text[], 'white and gold', true),
@@ -118,7 +119,6 @@ insert into public.terpenes (name, effect_words, smells, color, onboarding) valu
   ('Guaiol', 'Soothing, Calming', array['Woody', 'Pine']::text[], 'grey', true),
   ('Nerolidol', 'Soothing, Calming', array['Sweet', 'Floral']::text[], 'pink', false),
   ('Phellandrene', 'Stimulating, Uplifting, Anti-pain', array['Woody', 'Peppermint']::text[], 'orange', false),
-  ('Pulegone', 'Energizing, Clarity', array['Minty', 'Sweet']::text[], 'blue', false),
   ('Selinene', 'Calming, Sedative/Stoned', array['Sweet', 'Earthy', 'Spice']::text[], 'rust red', false),
   ('Terpineol', 'Uplifting, Calming', array['Lilac', 'Citrus']::text[], 'lavender', false)
 on conflict (name) do update set effect_words = excluded.effect_words, smells = excluded.smells, color = excluded.color, onboarding = excluded.onboarding;
@@ -149,7 +149,6 @@ from (values
   ('Guaiol', 'A piney, woody terpene that comes from tree resin.', array['Guaiacum wood', 'Cypress pine']::text[]),
   ('Nerolidol', 'A sweet, floral-woody terpene with a soft, calming scent.', array['Jasmine', 'Ginger', 'Lemongrass', 'Tea tree']::text[]),
   ('Phellandrene', 'A peppery-minty terpene with a hint of citrus.', array['Dill', 'Fennel', 'Eucalyptus', 'Black pepper']::text[]),
-  ('Pulegone', 'A sharp, minty terpene, like peppermint candy.', array['Pennyroyal', 'Peppermint', 'Catnip']::text[]),
   ('Selinene', 'An earthy, spicy terpene found in seeds and roots.', array['Celery seed', 'Pepper']::text[]),
   ('Terpineol', 'A gentle, floral terpene with lilac and citrus notes, often found with pinene.', array['Lilac', 'Pine', 'Lime blossom']::text[])
 ) as v(name, about, found_in)
@@ -215,8 +214,6 @@ select t.id, e.id from (values
   ('Phellandrene', 'Stimulating'),
   ('Phellandrene', 'Uplifted'),
   ('Phellandrene', 'Anti-Pain'),
-  ('Pulegone', 'Energetic'),
-  ('Pulegone', 'Clarity'),
   ('Selinene', 'Calming'),
   ('Selinene', 'Sedative'),
   ('Terpineol', 'Uplifted'),

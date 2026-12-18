@@ -77,6 +77,8 @@ insert into public.shop_items (kind, name, blurb, price, available, phase, sort)
 );
 
 out.push("\n-- Terpenes");
+// Terpenes taken off the list (Pulegone: FDA delisted it as a food flavoring in 2018).
+out.push(`delete from public.terpenes where name in (${(ref.removedTerpenes ?? []).map(q).join(", ") || "null"});`);
 out.push(
   `insert into public.terpenes (name, effect_words, smells, color, onboarding) values\n${ref.terpenes
     .map((t) => `  (${q(t.name)}, ${q(t.effects)}, ${arr(t.smells)}, ${q(t.color)}, ${t.onboarding})`)

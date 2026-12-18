@@ -479,7 +479,7 @@ const high = (await db.query(`select name, share from public.strains_high_in('My
 await db.exec(`reset role;`);
 const missing = lib.filter((t) => !t.about || t.found_in.length === 0).map((t) => t.name);
 const lin = lib.find((t) => t.name === "Linalool");
-if (lib.length >= 26 && missing.length === 0 && lin.my_logs >= 2 && lin.known_for.length > 0 && high.length > 0 && high.every((h) => Number(h.share) >= 0.5))
+if (lib.length >= 25 && missing.length === 0 && lin.my_logs >= 2 && lin.known_for.length > 0 && high.length > 0 && high.every((h) => Number(h.share) >= 0.5))
   console.log(`ok  terpene library: ${lib.length} terpenes with facts; Linalool in ${lin.my_logs} of your logs; high in Myrcene: ${high.map((h) => h.name).join(", ")}`);
 else fail(`terpene library wrong: ${JSON.stringify({ n: lib.length, missing, lin, high })}`);
 
@@ -557,7 +557,7 @@ const vDirect = await db.query(`select count(*)::int as n from public.strain_log
 const vLikeYou = await db.query(`select * from public.feed_like_you(5)`).then(() => "readable", () => "blocked");
 await db.exec(`reset role;`);
 const recentLogs = await one(`select count(*)::int from public.strain_logs where logged_on >= current_date - 13`);
-if (vFeed > 0 && vFeed === Math.min(50, recentLogs) && vWeek && vLib === 26 && vDirect === "blocked" && vLikeYou === "blocked")
+if (vFeed > 0 && vFeed === Math.min(50, recentLogs) && vWeek && vLib === 25 && vDirect === "blocked" && vLikeYou === "blocked")
   console.log(`ok  visitors: feed shows ${vFeed} recent logs, Terpene Library open, journals and Like You stay private`);
 else fail(`visitor browsing wrong: ${JSON.stringify({ vFeed, recentLogs, vWeek, vLib, vDirect, vLikeYou })}`);
 

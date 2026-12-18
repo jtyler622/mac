@@ -265,16 +265,6 @@
       "onboarding": false
     },
     {
-      "name": "Pulegone",
-      "effects": "Energizing, Clarity",
-      "smells": [
-        "Minty",
-        "Sweet"
-      ],
-      "color": "blue",
-      "onboarding": false
-    },
-    {
       "name": "Selinene",
       "effects": "Calming, Sedative/Stoned",
       "smells": [
@@ -524,5 +514,8 @@
       "image": "/avatars/premium-night.svg",
       "price": 15
     }
+  ],
+  "removedTerpenes": [
+    "Pulegone"
   ]
 }

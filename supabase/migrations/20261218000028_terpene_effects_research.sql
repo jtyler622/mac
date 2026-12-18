@@ -35,3 +35,8 @@ select t.id, e.id from (values
 join public.terpenes t on t.name = v.terpene
 join public.effects e on e.name = v.effect
 on conflict do nothing;
+
+-- Pulegone comes off the list (JT, 2026-12-18): the FDA delisted it as a food
+-- flavoring in 2018 (cancer in rats at high doses). Its effect links, picks and
+-- log tags go with it.
+delete from public.terpenes where name = 'Pulegone';
