@@ -9,8 +9,9 @@ type Ad = { id: number; advertiser: string; image_url: string; link_url: string;
 const ROTATE_MS = 10_000;
 // Desktop only: the slot needs room beside the page.
 const DESKTOP = "(min-width: 1100px)";
+// Ads show at two-thirds size (300x250 -> 200x167, tall ads up to 400px), so the slot stays small.
 // Tall ads (300x600, 160x600) only when the window is tall enough to show them whole.
-const TALL_OK = 760;
+const TALL_OK = 560;
 
 /** Rotating ad slot, bottom-left on desktop. Ads come from the `ads` table; with none running, it shows a house ad. */
 export default function AdSlot() {
