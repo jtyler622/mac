@@ -10,7 +10,6 @@ const MEMBER_LINKS = [
   { href: "/feed", label: "Feed" },
   { href: "/journal", label: "Journal" },
   { href: "/terpenes", label: "Terpenes" },
-  { href: "/try", label: "To Try" },
   { href: "/friends", label: "Friends" },
   { href: "/points", label: "Points Place" },
   { href: "/profile", label: "Profile" },
