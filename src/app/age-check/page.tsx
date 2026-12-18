@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AgeForm from "./AgeForm";
+import { LegalLinks } from "@/components/LegalPage";
 
 export const metadata: Metadata = {
   title: "Are you 21 or older? | Let's Sesh",
@@ -16,6 +17,7 @@ export default function AgeCheckPage() {
           We don&apos;t sell cannabis.
         </p>
         <AgeForm />
+        <LegalLinks />
       </div>
     </main>
   );

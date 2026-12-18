@@ -895,3 +895,14 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 @media (max-width: 760px) { .profile-top { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .gate { padding: 16px; } }
 .forgot-link { margin: -6px 0 0; text-align: right; }
+
+/* Privacy Policy and Terms pages */
+.legal { max-width: 760px; line-height: 1.6; }
+.legal h2 { margin: 28px 0 8px; font-size: 1.2rem; }
+.legal ul { padding-left: 22px; }
+.legal li { margin-bottom: 6px; }
+.legal a { color: var(--mauve); }
+.legal .brand a { text-decoration: none; color: inherit; }
+.legal-nav { margin-top: 40px; color: var(--muted); }
+.legal-links { margin-top: 18px; text-align: center; color: var(--muted); }
+.legal-links a { color: inherit; }
