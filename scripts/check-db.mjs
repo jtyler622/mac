@@ -551,6 +551,49 @@ if (vFeed > 0 && vFeed === Math.min(50, recentLogs) && vWeek && vLib === 26 && v
   console.log(`ok  visitors: feed shows ${vFeed} recent logs, Terpene Library open, journals and Like You stay private`);
 else fail(`visitor browsing wrong: ${JSON.stringify({ vFeed, recentLogs, vWeek, vLib, vDirect, vLikeYou })}`);
 
+// @-mentions: only friends are recorded, edits update the list, and the friend sees it.
+await db.exec(`reset role;
+  delete from public.friendships where '${a}' in (requester_id, addressee_id) or '${c}' in (requester_id, addressee_id);
+  insert into public.friendships (requester_id, addressee_id, status, accepted_at) values ('${a}', '${b}', 'accepted', now());`);
+const mName = (id) => one(`select username from public.profiles where id = '${id}'`);
+const [mB, mC] = [await mName(b), await mName(c)];
+await as(a);
+const mLog = await one(`select id from public.strain_logs where user_id = '${a}' limit 1`);
+await db.exec(`update public.strain_logs set notes = 'Great with @${mB.toUpperCase()} and @${mC}.' where id = ${mLog}`);
+const mFirst = (await db.query(`select user_id from public.log_mentions where log_id = ${mLog}`)).rows.map((r) => r.user_id);
+const mHandles = (await db.query(`select username from public.my_friend_handles()`)).rows.map((r) => r.username);
+await as(b);
+const mSeen = (await db.query(`select log_id from public.my_mentions(5)`)).rows.map((r) => Number(r.log_id));
+await as(a);
+await db.exec(`update public.strain_logs set notes = 'Solo sesh.' where id = ${mLog}`);
+const mAfter = await one(`select count(*)::int from public.log_mentions where log_id = ${mLog}`);
+await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;`);
+const mAnon = await db.query(`select * from public.my_mentions(5)`).then(() => "readable", () => "blocked");
+await db.exec(`reset role;`);
+if (mFirst.length === 1 && mFirst[0] === b && mHandles.includes(mB) && !mHandles.includes(mC) && mSeen.includes(mLog) && mAfter === 0 && mAnon === "blocked")
+  console.log("ok  @-mentions: friends only, case-insensitive, cleared on edit, shown to the friend");
+else fail(`@-mentions wrong: ${JSON.stringify({ mFirst, mHandles, mSeen, mAfter, mAnon })}`);
+
+// Ads: only running ads are visible, sizes are limited, and views/clicks are counted.
+await db.exec(`reset role;
+  insert into public.ads (advertiser, image_url, link_url, alt_text, width, height) values
+    ('Glass Co', 'https://cdn.example/a.png', 'https://glass.example', 'Glass Co pipes', 300, 250);
+  insert into public.ads (advertiser, image_url, link_url, alt_text, width, height, active) values
+    ('Off Co', 'https://cdn.example/b.png', 'https://off.example', 'Off Co ad', 160, 600, false);`);
+await expectError(`insert into public.ads (advertiser, image_url, link_url, alt_text, width, height) values ('Big', 'https://x.example/a.png', 'https://x.example', 'Too big', 728, 90)`, "ad size not in the slot");
+await expectError(`insert into public.ads (advertiser, image_url, link_url, alt_text, width, height) values ('Bad', 'http://x.example/a.png', 'javascript:alert(1)', 'Bad link', 300, 250)`, "ad link not https");
+await db.exec(`select set_config('request.jwt.claim.sub', '', false); set role anon;`);
+const adSeen = (await db.query(`select advertiser from public.ads`)).rows.map((r) => r.advertiser);
+const adId = await one(`select id from public.ads where advertiser = 'Glass Co'`);
+await db.exec(`select public.count_ad(${adId}, 'view'); select public.count_ad(${adId}, 'view'); select public.count_ad(${adId}, 'click'); select public.count_ad(${adId}, 'nope');`);
+const adStatsHidden = await db.query(`select * from public.ad_stats`).then((r) => (r.rows.length ? "readable" : "blocked"), () => "blocked");
+const adWrite = await db.query(`insert into public.ads (advertiser, image_url, link_url, alt_text, width, height) values ('Sneaky', 'https://x.example/a.png', 'https://x.example', 'Sneaky ad', 300, 250)`).then(() => "allowed", () => "blocked");
+await db.exec(`reset role;`);
+const adStats = (await db.query(`select views, clicks from public.ad_stats where ad_id = ${adId}`)).rows[0];
+if (adSeen.length === 1 && adSeen[0] === "Glass Co" && adStats?.views === 2 && adStats?.clicks === 1 && adStatsHidden === "blocked" && adWrite === "blocked")
+  console.log("ok  ads: only running ads shown, IAB sizes and https only, views and clicks counted, stats private");
+else fail(`ads wrong: ${JSON.stringify({ adSeen, adStats, adStatsHidden, adWrite })}`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

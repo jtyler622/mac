@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import Hearts from "@/components/Hearts";
 import { terpeneColor } from "@/lib/colors";
 import { activityLabel } from "@/lib/activities";
@@ -112,7 +113,7 @@ export default function StrainCloud({
           {data.activities.map((a) => <li key={a} className="sc-puff">{activityLabel(a)}</li>)}
         </ul>
       )}
-      {data.notes && <p className="sc-quote">“{data.notes}”</p>}
+      {data.notes && <p className="sc-quote">“{withMentions(data.notes)}”</p>}
       {actions && (
         <div className="sc-foot">
           <span className="sc-actions">{actions}</span>
@@ -124,4 +125,19 @@ export default function StrainCloud({
       <span className="sc-mark" aria-hidden="true">☁ {SITE_DOMAIN}</span>
     </article>
   );
+}
+
+/** Turns "@username" in a note into a link to that profile. */
+function withMentions(text: string): ReactNode[] {
+  return text.split(/(@[A-Za-z0-9_.]{3,24})/g).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const handle = part.slice(1).replace(/\.+$/, "");
+    const rest = part.slice(1 + handle.length);
+    return (
+      <span key={i}>
+        <Link href={`/u/${handle}`} className="mention">@{handle}</Link>
+        {rest}
+      </span>
+    );
+  });
 }
