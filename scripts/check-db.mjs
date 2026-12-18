@@ -444,6 +444,14 @@ await db.exec(`select public.save_onboarding('{}', '{${relax}}', '{${chill}}', '
 await db.exec(`select public.save_onboarding('{}', '{}', '{}', '{${labStrain}}', 2, null, true)`);
 const kept = (await db.query(`select kind, source, terpene_id, rank from public.profile_picks where user_id = '${b}' order by kind, rank`)).rows;
 await db.exec(`reset role;`);
+// "Change your picks" allows 6 activities (this used to break the table's check).
+await as(b);
+const sixActs = (await db.query(`select id from public.activities order by id limit 6`)).rows.map((r) => r.id).join(",");
+await db.exec(`select public.save_onboarding('{}', '{${relax}}', '{${sixActs}}', '{}', 1)`);
+const actCount = await one(`select count(*)::int from public.profile_picks where user_id = '${b}' and kind = 'activity'`);
+await db.exec(`reset role;`);
+if (actCount === 6) console.log("ok  6 activities save from Change your picks");
+else fail(`expected 6 activities, got ${actCount}`);
 const fromStrains = kept.filter((r) => r.kind === "terpene");
 if (emptyOk === 0 && kept.some((r) => r.kind === "effect") && kept.some((r) => r.kind === "activity")
     && fromStrains.length > 0 && fromStrains.every((r) => r.source === "from_logs") && Number(fromStrains[0].terpene_id) === Number(expectTop))
