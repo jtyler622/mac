@@ -66,7 +66,7 @@ export default function SignUpForm({ rememberedBirthday }: { rememberedBirthday:
       <RobotCheck />
       {state.error && <p className="form-error" role="alert">{state.error}</p>}
       <p className="muted small">
-        By creating an account, you agree to our <Link href="/terms">Terms of Service</Link> and{" "}
+        By creating an account, you agree to our <Link href="/termsofservice">Terms of Service</Link> and{" "}
         <Link href="/privacy">Privacy Policy</Link>.
       </p>
       <SubmitButton pendingText="Creating your account…">Create account</SubmitButton>
