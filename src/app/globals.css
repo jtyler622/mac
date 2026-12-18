@@ -1102,3 +1102,5 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
   .sc-compact .sc-quote { -webkit-line-clamp: 1; }
 }
 @media (max-width: 520px) { .sc-compact .sc-corners { padding: 0 9%; } }
+.terp-intro { max-width: 760px; margin: 0 auto 22px; padding: 18px 24px; border-radius: 32px; background: var(--white); border: 1.5px solid #e3d8bf; color: var(--text); line-height: 1.55; }
+.terp-intro p + p { margin-top: 8px; }

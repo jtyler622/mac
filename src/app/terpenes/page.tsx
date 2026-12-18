@@ -18,6 +18,18 @@ export default function TerpenesPage() {
             <p className="muted">Terpenes are the aroma compounds that give each strain its smell, and a big part of how it feels. Learn what each one is known for, and what it does for you.</p>
           </div>
         </div>
+        {/* JT's intro copy (2026-12-18). */}
+        <section className="terp-intro" aria-label="Everyone reacts differently">
+          <p>
+            Every individual has a unique chemical makeup. Some people think cilantro tastes like soap, some people have
+            allergies- everyone is wired differently.
+          </p>
+          <p>
+            That&apos;s also essentially why people react differently to certain strains. Certain Terpenes can make some
+            people anxious while giving others the creative lock-in they crave.
+          </p>
+          <p>Feel free to use this list as a basic guideline when logging your strains to better understand how cannabis affects you.</p>
+        </section>
         <Suspense fallback={<p className="muted">Loading terpenes…</p>}>
           <Library />
         </Suspense>
