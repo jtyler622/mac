@@ -631,6 +631,19 @@ if (pAfter.earned === pBefore.earned + 1 && pAfter.balance === pBefore.balance +
   console.log(`ok  posting a log earns 1 Joint Point (${pBefore.earned} -> ${pAfter.earned}), deleting it takes it back`);
 else fail(`points for posting wrong: ${JSON.stringify({ pBefore, pAfter, pDeleted })}`);
 
+// Loose dates: "summer '97" is kept for showing, and only on your own entries.
+await as(b);
+const looseLog = await one(`select id from public.strain_logs where user_id = '${b}' order by id limit 1`);
+await db.exec(`update public.strain_logs set logged_when = 'summer ''97', logged_on = '1997-07-01' where id = ${looseLog}`);
+const looseCard = (await db.query(`select logged_when from public.log_cards where log_id = ${looseLog}`)).rows[0];
+await expectError(`update public.strain_logs set logged_when = '${"x".repeat(31)}' where id = ${looseLog}`, "loose date over 30 characters");
+await as(a);
+await db.exec(`update public.strain_logs set logged_when = 'hacked' where id = ${looseLog}`);
+await db.exec(`reset role;`);
+const looseAfter = await one(`select logged_when from public.strain_logs where id = ${looseLog}`);
+if (looseCard?.logged_when === "summer '97" && looseAfter === "summer '97") console.log("ok  loose dates: summer '97 saved and shown, max 30 characters, others can't change it");
+else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

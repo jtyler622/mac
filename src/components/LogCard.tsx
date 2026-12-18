@@ -11,6 +11,8 @@ export type LogCardData = {
   strain_id: number;
   strain_name: string;
   logged_on: string;
+  /** Loose date as typed ("summer '97"); missing until the loose-dates SQL has run. */
+  logged_when?: string | null;
   type: string | null;
   brand: string | null;
   dispensary_name: string | null;
@@ -64,6 +66,7 @@ export default function LogCard({ log, matching = [], myId }: { log: LogCardData
         city: log.dispensary_city,
         state: log.dispensary_state,
         loggedOn: log.logged_on,
+        loggedWhen: log.logged_when ?? null,
         type: log.type,
         hearts: log.hearts,
         notes: log.notes,

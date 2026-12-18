@@ -43,6 +43,7 @@ async function NewLog({ searchParams }: { searchParams: PageProps<"/journal/new"
         entryId: null,
         strain,
         loggedOn: "",
+        loggedWhen: null,
         type: null,
         brand: "",
         dispensary: "",

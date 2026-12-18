@@ -2,11 +2,14 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { LOOSE_DATE_EXAMPLES, parseLooseDate } from "@/lib/loose-date";
 
 export type LogInput = {
   entryId: number | null;
   strainId: number;
   loggedOn: string;
+  /** A loose date as typed ("March 2024", "summer '97"); loggedOn is then its rough date. */
+  loggedWhen?: string | null;
   type: "indica" | "sativa" | "hybrid" | null;
   brand: string;
   dispensary: string;
@@ -39,12 +42,20 @@ export async function saveLog(input: LogInput): Promise<{ error?: string }> {
     return typeof v === "number" && v > 0 && v <= 100 ? Math.round(v * 100) / 100 : null;
   });
   const smells = Array.isArray(input.smells)
-    ? input.smells.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 30)).filter(Boolean).slice(0, 12)
+    ? input.smells.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 30)).filter(Boolean).slice(0, 6)
     : [];
   if (input.hearts !== null && !(Number.isInteger(input.hearts) && input.hearts >= 1 && input.hearts <= 5)) {
     return { error: "Ratings are 1 to 5 hearts." };
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.loggedOn)) return { error: "Pick a date." };
+  // A loose date has to read back to the same rough date (tomorrow's date allowed for time zones).
+  let loggedWhen: string | null = null;
+  if (typeof input.loggedWhen === "string" && input.loggedWhen.trim()) {
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const read = parseLooseDate(input.loggedWhen, tomorrow);
+    if (!read || read.date !== input.loggedOn) return { error: `Try a date like ${LOOSE_DATE_EXAMPLES}.` };
+    loggedWhen = read.label;
+  }
   const type = input.type && ["indica", "sativa", "hybrid"].includes(input.type) ? input.type : null;
   const notes = short(input.notes, 2000);
 
@@ -74,6 +85,12 @@ export async function saveLog(input: LogInput): Promise<{ error?: string }> {
     console.error("save_strain_log failed", error);
     // Show the database's reason too, so a setup problem (e.g. a missing SQL step) is easy to spot.
     return { error: `We couldn't save that entry. Please try again. (${error.message})` };
+  }
+  // Saved separately so older setups (before the loose-dates SQL) still save the entry.
+  const { error: whenError } = await supabase.from("strain_logs").update({ logged_when: loggedWhen }).eq("id", Number(savedId));
+  if (whenError && loggedWhen) {
+    console.error("saving logged_when failed", whenError);
+    return { error: `The entry saved, but not the date "${loggedWhen}". (${whenError.message})` };
   }
   const scan = input.scan;
   if (scan && typeof scan.coaUrl === "string" && /^https?:\/\//i.test(scan.coaUrl) && scan.coaUrl.length <= 500) {

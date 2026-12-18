@@ -44,8 +44,9 @@ type Tag = {
 };
 type Entry = {
   id: number;
-  coa_url: string | null;
+  coa_url?: string | null;
   logged_on: string;
+  logged_when?: string | null;
   type: string | null;
   brand: string | null;
   dispensary_name: string | null;
@@ -71,7 +72,8 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   const posted = first(params.posted) === "1";
 
   const COLUMNS =
-    "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, strains (id, name), " +
+    // "*" so newer columns (lab report link, loose date) show up once their SQL has run.
+    "*, strains (id, name), " +
     "log_tags (id, kind, percent, terpenes (name, color), effects (name), activities (name)), joint_points (count)";
   const load = (columns: string) => {
     let query = supabase.from("strain_logs").select(columns).eq("user_id", auth.claims.sub);
@@ -80,8 +82,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
     return query.order("logged_on", { ascending: false }).order("id", { ascending: false }).limit(200);
   };
   // The lab report link needs supabase-m7-package-scan.sql; without it, load the journal anyway.
-  const withLab = await load("coa_url, " + COLUMNS);
-  const { data } = withLab.error ? await load(COLUMNS) : withLab;
+  const { data } = await load(COLUMNS);
   const entries = (data ?? []) as unknown as Entry[];
   const [{ data: favIds }, { data: favRows }, recent] = await Promise.all([
     supabase.rpc("my_favorite_strain_ids"),
@@ -124,6 +125,12 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
         <Link href="/journal" className={`chip${top ? "" : " selected"}`}>Newest</Link>
         <Link href="/journal?sort=top" className={`chip${top ? " selected" : ""}`}>Top rated</Link>
       </nav>
+      {top && !entries.some((e) => e.hearts) && (
+        <div className="top-empty" role="status">
+          <strong>You haven&apos;t favorited any of the strains you&apos;ve tried here!</strong>
+          <p>Fill out more of your strains: open one, tap Edit and give it hearts. Your favorites will line up here, best first.</p>
+        </div>
+      )}
     <div className={`journal-list cloud-grid size-${entries.length <= 2 ? "l" : entries.length <= 8 ? "m" : "s"}`}>
       {entries.map((e) => {
         const tags = [...e.log_tags].sort((a, b) => a.id - b.id);
@@ -141,6 +148,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
               city: e.dispensary_city,
               state: e.dispensary_state,
               loggedOn: e.logged_on,
+              loggedWhen: e.logged_when ?? null,
               type: e.type,
               hearts: e.hearts,
               notes: e.notes,
