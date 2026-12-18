@@ -69,7 +69,7 @@
     },
     {
       "name": "Alpha-Pinene",
-      "effects": "Alert, Creativity",
+      "effects": "Creativity, Focused, Clarity",
       "smells": [
         "Pine needles",
         "Rosemary"
@@ -89,7 +89,7 @@
     },
     {
       "name": "Terpinolene",
-      "effects": "Uplifting, Focused, Energetic",
+      "effects": "Uplifting, Focused, Happy",
       "smells": [
         "Floral",
         "Woody"
@@ -108,7 +108,7 @@
     },
     {
       "name": "Humulene",
-      "effects": "Grounding, Anti-appetite, Focused",
+      "effects": "Grounding, Focused, Relief",
       "smells": [
         "Woody",
         "Herbal"
@@ -195,7 +195,7 @@
     },
     {
       "name": "Delta-3-Carene",
-      "effects": "Grounding, Focused",
+      "effects": "Grounding, Relaxing, Sleepy",
       "smells": [
         "Pine",
         "Cedar",
@@ -262,16 +262,6 @@
         "Peppermint"
       ],
       "color": "orange",
-      "onboarding": false
-    },
-    {
-      "name": "Pulegone",
-      "effects": "Energizing, Clarity",
-      "smells": [
-        "Minty",
-        "Sweet"
-      ],
-      "color": "blue",
       "onboarding": false
     },
     {
@@ -524,5 +514,8 @@
       "image": "/avatars/premium-night.svg",
       "price": 15
     }
+  ],
+  "removedTerpenes": [
+    "Pulegone"
   ]
 }

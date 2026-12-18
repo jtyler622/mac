@@ -46,7 +46,6 @@ const ALIASES: Record<string, RegExp> = {
   Guaiol: /\bguaiol\b/i,
   Nerolidol: /\b(?:cis|trans)?[\s-]*nerolidol\b/i,
   Phellandrene: /\b(?:α|alpha|β|beta)?[\s-]*phellandrene\b/i,
-  Pulegone: /\bpulegone\b/i,
   Selinene: /\b(?:α|alpha|β|beta)?[\s-]*selinene\b/i,
   Terpineol: /\b(?:α|alpha|a)?[\s-]*terpineol\b/i,
 };
