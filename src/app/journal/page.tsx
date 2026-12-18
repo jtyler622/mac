@@ -68,6 +68,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   const params = await searchParams;
   const top = first(params.sort) === "top";
   const rankId = Number(first(params.rank));
+  const posted = first(params.posted) === "1";
 
   const COLUMNS =
     "id, logged_on, type, brand, dispensary_name, dispensary_city, dispensary_state, hearts, notes, smells, strains (id, name), " +
@@ -111,6 +112,11 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   return (
     <>
       {Number.isInteger(rankId) && rankId > 0 && <RankLoader logId={rankId} userId={auth.claims.sub} />}
+      {posted && (
+        <p className="posted-note" role="status">
+          👍 <strong>+1 Joint Point</strong> for posting! Spend them in <Link href="/points">Points Place</Link>.
+        </p>
+      )}
       {top3}
       <RecentStrains items={recent} />
       <nav className="journal-sort" aria-label="Sort the journal">

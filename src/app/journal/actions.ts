@@ -90,7 +90,9 @@ export async function saveLog(input: LogInput): Promise<{ error?: string }> {
     // The entry itself is saved; a missing SQL step only loses the lab link, so don't block on it.
     if (scanError) console.error("record_package_scan failed", scanError);
   }
-  redirect(await afterSave(supabase, Number(savedId), auth.claims.sub, input.strainId, input.hearts));
+  const next = await afterSave(supabase, Number(savedId), auth.claims.sub, input.strainId, input.hearts);
+  // New entries earn 1 Joint Point; the journal says so once.
+  redirect(input.entryId === null ? `${next}${next.includes("?") ? "&" : "?"}posted=1` : next);
 }
 
 /**

@@ -945,3 +945,10 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .mention-list li.active, .mention-list li:hover { background: #f4ead9; }
 .sc-quote .mention { color: var(--mauve); font-weight: 600; font-style: normal; text-decoration: none; }
 .sc-quote .mention:hover, .sc-quote .mention:focus-visible { text-decoration: underline; }
+
+/* "+1 Joint Point" note after posting a new log */
+.posted-note {
+  margin: 0 auto 16px; max-width: 520px; padding: 10px 18px; text-align: center;
+  background: var(--white); border-radius: 999px; box-shadow: 0 4px 16px rgba(47, 43, 24, 0.1);
+}
+.posted-note a { color: var(--mauve); }

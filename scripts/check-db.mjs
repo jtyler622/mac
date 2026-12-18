@@ -271,7 +271,9 @@ await expectError(`insert into public.joint_points (giver_id, log_id) values ('$
 await expectError(`insert into public.joint_points (giver_id, log_id) values ('${b}', ${aLog})`, "a Joint Point given as someone else");
 const card = (await db.query(`select joint_points, given_by_me from public.log_cards where log_id = ${bLog}`)).rows[0];
 const tally = (await db.query(`select sent, received from public.joint_point_tally('${b}')`)).rows[0];
-if (card.joint_points === 1 && card.given_by_me && tally.received === 1) console.log("ok  Joint Points count on the log and in the tally");
+const bLogCount = await one(`select count(*)::int from public.strain_logs where user_id = '${b}'`);
+// Earned = 1 thumbs up received + 1 point per log posted.
+if (card.joint_points === 1 && card.given_by_me && tally.received === 1 + bLogCount) console.log("ok  Joint Points count on the log and in the tally (+1 per log posted)");
 else fail(`Joint Points wrong: ${JSON.stringify(card)} ${JSON.stringify(tally)}`);
 const notes = (await db.query(`select (n).log_id from public.strain_notes((select id from public.strains where name = 'Blue Dream')) n`)).rows;
 if (notes.length && notes[0].log_id === bLog) console.log("ok  Strain of the Week notes, most Joint Points first");
@@ -607,6 +609,19 @@ if (okIds.every(Boolean) && badRefused.every(Boolean) && String(galAgain) === St
   console.log("ok  free-typed strains: normal names added, slurs and hate speech refused, repeats reuse the same strain");
 else fail(`free-typed strains wrong: ${JSON.stringify({ okIds, badRefused, galAgain })}`);
 await db.exec(`reset role;`);
+
+// Posting a log earns 1 Joint Point; deleting it takes the point back.
+await as(b);
+const pBefore = (await db.query(`select * from public.my_points()`)).rows[0];
+const pStrain = await one(`select id from public.strains order by id limit 1`);
+const pLog = await one(`select public.save_strain_log(null, ${pStrain}, current_date, null, null, null, null, null, null::smallint, null, '{}', '{}', '{}')`);
+const pAfter = (await db.query(`select * from public.my_points()`)).rows[0];
+await db.exec(`delete from public.strain_logs where id = ${pLog}`);
+const pDeleted = (await db.query(`select * from public.my_points()`)).rows[0];
+await db.exec(`reset role;`);
+if (pAfter.earned === pBefore.earned + 1 && pAfter.balance === pBefore.balance + 1 && pDeleted.earned === pBefore.earned)
+  console.log(`ok  posting a log earns 1 Joint Point (${pBefore.earned} -> ${pAfter.earned}), deleting it takes it back`);
+else fail(`points for posting wrong: ${JSON.stringify({ pBefore, pAfter, pDeleted })}`);
 
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
