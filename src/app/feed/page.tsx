@@ -42,11 +42,13 @@ async function Feed() {
   // Visitors can browse the feed too; giving Joint Points and logging need an account.
   const myId = (auth?.claims?.sub as string | undefined) ?? null;
 
-  const [{ data: sotwData }, { data: likeData }, { data: suggData }] = await Promise.all([
+  const [{ data: sotwData }, { data: likeData }, { data: suggData }, { data: mentionData }] = await Promise.all([
     supabase.rpc("strain_of_the_week"),
     myId ? supabase.rpc("feed_like_you", { max_results: 30 }) : Promise.resolve({ data: [] }),
     supabase.rpc("feed_suggested", { page_offset: 0, page_size: 20 }),
+    myId ? supabase.rpc("my_mentions", { max_results: 6 }) : Promise.resolve({ data: [] }),
   ]);
+  const mentions = (mentionData ?? []) as LogCardData[];
   const sotw = ((sotwData ?? []) as StrainOfWeek[])[0] ?? null;
   const likeYou = (likeData ?? []) as Row[];
   const suggested = (suggData ?? []) as Row[];
@@ -86,6 +88,16 @@ async function Feed() {
           <p className="muted">Nothing logged this week yet. <Link href="/journal/new">Log a strain</Link> to start it off.</p>
         )}
       </section>
+
+      {myId && mentions.length > 0 && (
+        <section className="feed-section">
+          <h2>Mentioned you</h2>
+          <p className="muted small">Friends who tagged you in their logs.</p>
+          <div className="circle-feed cloud-grid size-m">
+            {mentions.map((c) => <LogCard key={c.log_id} log={c} matching={[]} myId={myId} />)}
+          </div>
+        </section>
+      )}
 
       {myId && <section className="feed-section">
         <h2>Like You</h2>

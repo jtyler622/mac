@@ -907,3 +907,39 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 /* Footer at the very bottom of every page, desktop and phone */
 .site-footer { padding: 18px 20px 28px; text-align: center; font-size: 0.85rem; color: var(--muted); }
 .site-footer a { color: inherit; display: inline-block; padding: 6px 4px; }
+
+/* Desktop ad slot, bottom-left. Pages move right to make room, so it never covers content. */
+.ad-rail { display: none; }
+@media (min-width: 1100px) {
+  .ad-rail {
+    display: block; position: fixed; left: 16px; bottom: 16px; z-index: 20;
+    max-width: 300px; padding: 8px 8px 6px; background: var(--white);
+    border-radius: 18px; box-shadow: 0 6px 24px rgba(47, 43, 24, 0.12);
+  }
+  body:has(.ad-rail) .page { margin-left: max(340px, calc((100vw - 1040px) / 2)); }
+}
+.ad-label { margin: 0 0 4px; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ad-link { display: block; line-height: 0; border-radius: 12px; overflow: hidden; }
+.ad-link img { display: block; max-width: 300px; max-height: min(600px, calc(100vh - 140px)); width: auto; height: auto; }
+.ad-house {
+  display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  width: 284px; height: 234px; padding: 20px; box-sizing: border-box; text-align: center;
+  border-radius: 999px / 60%; background: radial-gradient(circle at 30% 25%, #fff 0%, #fbe9d6 70%);
+  color: var(--text); text-decoration: none; border: 1.5px dashed var(--orange);
+}
+.ad-house strong { font-size: 1.2rem; }
+.ad-house-cta { color: var(--mauve); font-weight: 600; text-decoration: underline; }
+.ad-controls { display: flex; justify-content: space-between; margin-top: 6px; }
+.ad-controls button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 0.8rem; padding: 6px 8px; min-height: 32px; cursor: pointer; }
+.ad-controls button:hover, .ad-controls button:focus-visible { color: var(--text); text-decoration: underline; }
+
+/* @-mentions */
+.mention-box { position: relative; }
+.mention-list {
+  position: absolute; left: 12px; right: 12px; top: 100%; z-index: 30; margin: 4px 0 0; padding: 6px;
+  list-style: none; background: var(--white); border-radius: 18px; box-shadow: 0 8px 24px rgba(47, 43, 24, 0.18);
+}
+.mention-list li { padding: 8px 12px; border-radius: 999px; cursor: pointer; text-align: left; }
+.mention-list li.active, .mention-list li:hover { background: #f4ead9; }
+.sc-quote .mention { color: var(--mauve); font-weight: 600; font-style: normal; text-decoration: none; }
+.sc-quote .mention:hover, .sc-quote .mention:focus-visible { text-decoration: underline; }

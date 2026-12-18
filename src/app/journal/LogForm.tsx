@@ -10,12 +10,13 @@ import { terpeneColor } from "@/lib/colors";
 import { deleteLog, saveLog, type LogInput } from "./actions";
 import { activityLabel } from "@/lib/activities";
 import PackageScan from "@/components/PackageScan";
+import MentionTextarea, { type FriendHandle } from "@/components/MentionTextarea";
 import type { ScanResult } from "@/lib/scan/coa";
 
 type Named = { id: number; name: string };
 type Terpene = Named & { color: string | null; smells: string[]; effectIds: number[] };
 
-export type LogFormOptions = { terpenes: Terpene[]; effects: Named[]; activities: Named[] };
+export type LogFormOptions = { terpenes: Terpene[]; effects: Named[]; activities: Named[]; friends: FriendHandle[] };
 export type LogFormInitial = Omit<LogInput, "strainId"> & { strain: Strain | null };
 
 const TYPES = [
@@ -406,14 +407,15 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
           />
         </div>
 
-        <textarea
+        <MentionTextarea
           className="log-quote"
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          onChange={setNotes}
+          friends={options.friends}
           maxLength={2000}
           rows={2}
-          placeholder="“How did this strain feel?”"
-          aria-label="Your notes (optional)"
+          placeholder={options.friends.length ? "“How did this strain feel?” Type @ to tag a friend" : "“How did this strain feel?”"}
+          aria-label="Your notes (optional). Type @ to tag a friend."
         />
 
         {!hearts && heartPicker}
