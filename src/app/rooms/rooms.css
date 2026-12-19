@@ -381,3 +381,16 @@
   .sr-stage-bottom { bottom: 104px; left: auto; right: 12px; flex-direction: column; align-items: flex-end; }
   .sr-watching { bottom: 64px; }
 }
+
+/* Good-vibes messages: scroll across under the title every 10 minutes. */
+.sr-vibes { position: relative; height: 26px; overflow: hidden; z-index: 3; }
+.sr-vibe {
+  position: absolute; white-space: nowrap; left: 0; top: 2px; color: #fff5eb; font-size: 0.9rem; font-weight: 500;
+  animation: sr-vibe-scroll 18s linear forwards;
+}
+.sr-vibe a { color: #ffd84d; }
+@keyframes sr-vibe-scroll { from { transform: translateX(100vw); } to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .sr-vibe { animation: sr-vibe-fade 18s linear forwards; left: 50%; transform: translateX(-50%); white-space: normal; text-align: center; }
+  @keyframes sr-vibe-fade { 0%, 100% { opacity: 0; } 8%, 92% { opacity: 1; } }
+}
