@@ -6,6 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import { terpeneColor } from "@/lib/colors";
 import { BODY_NOTE, type LibraryTerpene } from "@/lib/terpenes";
+import { EVIDENCE_LABEL, RESEARCH_NOTE, TERPENE_RESEARCH } from "@/lib/terpene-research";
 import AddToTryButton from "./AddToTryButton";
 
 export const metadata: Metadata = { title: "Terpene | Let's Sesh" };
@@ -39,6 +40,7 @@ async function Terpene({ params }: { params: PageProps<"/terpenes/[name]">["para
   const { data: highRows } = await supabase.rpc("strains_high_in", { terpene: t.name, max_results: 10 });
   const high = (highRows ?? []) as High[];
   const c = terpeneColor(t.color);
+  const research = TERPENE_RESEARCH[t.name] ?? [];
 
   return (
     <article className="terp-detail" style={{ "--terp": c } as React.CSSProperties}>
@@ -59,6 +61,31 @@ async function Terpene({ params }: { params: PageProps<"/terpenes/[name]">["para
         </div>
         {t.found_in.length > 0 && <p className="small">Also found in nature: <strong>{t.found_in.join(", ")}</strong></p>}
       </section>
+
+      {research.length > 0 && (
+        <section className="terp-section" aria-labelledby="terp-research">
+          <h2 id="terp-research">What researchers are studying</h2>
+          <ul className="terp-research">
+            {research.map((r) => (
+              <li key={r.claim}>
+                <span className={`terp-evidence ${r.level}`}>{EVIDENCE_LABEL[r.level]}</span>
+                <span>
+                  {r.claim}
+                  {r.source && (
+                    <>
+                      {" "}
+                      <a href={r.source.url} target="_blank" rel="noopener noreferrer" className="small">
+                        {r.source.label}<span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    </>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="muted small">{RESEARCH_NOTE}</p>
+        </section>
+      )}
 
       <section className="terp-section terp-you">
         <h2>What it does for you</h2>
