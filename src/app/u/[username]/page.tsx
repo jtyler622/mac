@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import ProfileClips from "@/components/ProfileClips";
 import { notFound, redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import AddFriendButton from "@/components/AddFriendButton";
@@ -54,6 +55,7 @@ async function UserProfile({ params }: { params: PageProps<"/u/[username]">["par
 
   const pickRows = (picks ?? []) as unknown as PickRow[];
   return (
+    <>
     <ProfileView
       own={false}
       action={<AddFriendButton username={profile.username} initial={String(relation ?? "none")} />}
@@ -67,5 +69,7 @@ async function UserProfile({ params }: { params: PageProps<"/u/[username]">["par
       jointPoints={(tally as { sent: number; received: number }[] | null)?.[0] ?? null}
       recent={recent}
     />
+    <ProfileClips hostId={profile.id} own={false} />
+    </>
   );
 }

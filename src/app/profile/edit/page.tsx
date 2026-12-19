@@ -5,6 +5,8 @@ import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import { usableLooks } from "@/lib/looks";
 import EditProfileForm from "./EditProfileForm";
+import RoomBans from "./RoomBans";
+import "@/app/rooms/rooms.css";
 
 export const metadata: Metadata = { title: "Edit profile | Let's Sesh" };
 
@@ -19,6 +21,7 @@ export default function EditProfilePage() {
             <EditProfile />
           </Suspense>
         </div>
+        <RoomBans />
       </main>
     </>
   );

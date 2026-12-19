@@ -77,3 +77,14 @@ marketing campaign starts.
 - Activities from the sign-up list and the effect map are merged into 30 activities, 18 of them on the sign-up screen.
 - Where the spec gives two colors for a terpene, the later one is used. Beta-Pinene has no color yet.
 - Terpenes vary by brand and batch, so `strain_terpenes` stores them per strain and brand.
+
+## Sesh Rooms (live video)
+
+- Video runs on LiveKit Cloud's free plan (about 5,000 person-minutes a month). Put `LIVEKIT_URL`,
+  `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in Amplify's environment variables (server-side only).
+- Database: `supabase/migrations/20261219000030_sesh_rooms.sql` (also creates the private
+  `room-clips` storage bucket and turns on live updates for comments, pins and rooms).
+- Free-tier guard: the room pages add up video minutes in `video_usage`; admins see the total on
+  /rooms, and new rooms pause at 95% of `room_settings.monthly_minutes_cap`.
+- Clips are recorded in each person's browser (no paid recording) and only appear on the host's
+  profile after the host posts them. The nudity check (NSFWJS) runs on each person's own device.

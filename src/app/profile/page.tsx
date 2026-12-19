@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import ProfileClips from "@/components/ProfileClips";
 import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
@@ -52,6 +53,7 @@ async function Profile() {
 
   const pickRows = (picks ?? []) as unknown as PickRow[];
   return (
+    <>
     <ProfileView
       displayName={profile.display_name}
       username={profile.username}
@@ -63,6 +65,8 @@ async function Profile() {
       jointPoints={(tally as { sent: number; received: number }[] | null)?.[0] ?? null}
       recent={recent}
     />
+    <ProfileClips hostId={userId} own={true} />
+    </>
   );
 }
 

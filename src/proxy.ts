@@ -10,7 +10,7 @@ const NO_AGE_GATE = ["/age-check", "/api/", "/auth/", "/privacy", "/termsofservi
 const BEFORE_PROFILE = ["/welcome", "/age-check", "/api/", "/auth/", "/reset-password", "/privacy", "/termsofservice", "/terms"];
 // Pages that need a signed-in user.
 // The Feed and the Terpene Library are open to visitors (JT, 2026-12-17).
-const SIGNED_IN_ONLY = ["/reset-password", "/onboarding", "/profile", "/journal", "/try", "/friends", "/u/", "/points"];
+const SIGNED_IN_ONLY = ["/reset-password", "/onboarding", "/profile", "/journal", "/try", "/friends", "/u/", "/points", "/rooms", "/contact"];
 
 const startsWithAny = (path: string, prefixes: string[]) => prefixes.some((p) => path.startsWith(p));
 

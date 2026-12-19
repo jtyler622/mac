@@ -9,6 +9,7 @@ import FriendsPopup from "./FriendsPopup";
 const MEMBER_LINKS = [
   { href: "/feed", label: "Feed" },
   { href: "/journal", label: "Journal" },
+  { href: "/rooms", label: "Sesh Rooms" },
   { href: "/terpenes", label: "Terpenes" },
   { href: "/friends", label: "Friends" },
   { href: "/points", label: "Points Place" },
