@@ -45,6 +45,7 @@ export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice
     .filter((t) => onCam(t.participant));
   const [ask, setAsk] = useState<"" | "ask_unmute" | "ask_camera_on">("");
   const iAmOnCam = onCam(localParticipant);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => { onCounts({ cams: cams.length, watching }); }, [cams.length, watching, onCounts]);
 
@@ -104,21 +105,41 @@ export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice
           <button
             type="button"
             className="sr-btn"
+            disabled={busy}
             onClick={async () => {
-              await localParticipant.setCameraEnabled(false);
-              await localParticipant.setMicrophoneEnabled(false);
-              const r = await setOnCamera(room.id, false);
-              if ("error" in r) onNotice(r.error);
+              setBusy(true);
+              try {
+                // Camera and mic go off right away, even if the server is slow to answer.
+                await Promise.allSettled([
+                  localParticipant.setCameraEnabled(false),
+                  localParticipant.setMicrophoneEnabled(false),
+                ]);
+                const r = await setOnCamera(room.id, false);
+                if ("error" in r) onNotice(r.error);
+              } catch (e) {
+                console.error("step off camera", e);
+                onNotice("Your camera is off, but we couldn't move you to watching. Try the button again.");
+              } finally {
+                setBusy(false);
+              }
             }}
-          >Step off camera</button>
+          >{busy ? "Stepping off…" : "Step off camera"}</button>
         ) : (
           <button
             type="button"
             className="sr-btn"
-            disabled={cams.length >= 8}
+            disabled={busy || cams.length >= 8}
             onClick={async () => {
-              const r = await setOnCamera(room.id, true);
-              if ("error" in r) onNotice(r.error);
+              setBusy(true);
+              try {
+                const r = await setOnCamera(room.id, true);
+                if ("error" in r) onNotice(r.error);
+              } catch (e) {
+                console.error("get on camera", e);
+                onNotice("We couldn't reach the video server. Try again in a moment.");
+              } finally {
+                setBusy(false);
+              }
             }}
           >{cams.length >= 8 ? "All 8 camera spots taken" : "🎥 Get on camera"}</button>
         )}

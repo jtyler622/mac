@@ -113,9 +113,14 @@ export async function setOnCamera(roomId: string, on: boolean): Promise<{ ok: tr
       return { error: `All ${MAX_ON_CAMERA} camera spots are taken. You can keep watching and commenting.` };
     }
   }
-  await roomService().updateParticipant(roomId, uid, {
-    permission: { canPublish: on, canSubscribe: true, canPublishData: true },
-  });
+  try {
+    await roomService().updateParticipant(roomId, uid, {
+      permission: { canPublish: on, canSubscribe: true, canPublishData: true },
+    });
+  } catch (e) {
+    console.error("setOnCamera", e);
+    return { error: `The video server didn't take that change (${e instanceof Error ? e.message : "unknown error"}). Try again in a moment.` };
+  }
   return { ok: true };
 }
 
