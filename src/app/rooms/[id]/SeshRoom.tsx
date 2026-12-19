@@ -12,6 +12,7 @@ import Stage from "./Stage";
 import Comments from "./Comments";
 import Floaters from "./Floaters";
 import InviteDialog from "./InviteDialog";
+import VibeTicker from "./VibeTicker";
 
 export type RoomInfo = {
   id: string;
@@ -163,6 +164,7 @@ export default function SeshRoom(props: {
             ) : null}
           </div>
           <p className="sr-topic">&ldquo;{topicName}&rdquo;</p>
+          {!ended ? <VibeTicker /> : null}
         </>
       )}
     </header>

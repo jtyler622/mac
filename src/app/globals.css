@@ -1119,3 +1119,17 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .notice-dialog[open] { display: grid; }
 .notice-dialog::backdrop { background: rgba(47, 43, 24, 0.55); }
 .notice-dialog p { line-height: 1.55; }
+
+/* Breathe page (calm-down guide, linked from Sesh Room vibes). */
+.breathe { text-align: center; justify-items: center; }
+.breathe-cloud {
+  width: 160px; height: 160px; border-radius: 50%; margin: 18px auto 6px;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #dfe9f3 60%, #c3d3e6);
+  box-shadow: 0 10px 30px rgba(81, 75, 43, 0.15);
+  transform: scale(0.7); transition: transform var(--breathe-s, 4s) ease-in-out;
+}
+.breathe-cloud.in, .breathe-cloud.hold { transform: scale(1.15); }
+.breathe-cloud.out { transform: scale(0.7); }
+.breathe-label { font-size: 1.3rem; font-weight: 600; color: var(--olive-dark); }
+.breathe-tips { text-align: left; display: grid; gap: 6px; padding-left: 1.2em; }
+@media (prefers-reduced-motion: reduce) { .breathe-cloud { transition: none; } }
