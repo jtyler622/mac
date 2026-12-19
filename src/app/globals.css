@@ -1104,3 +1104,12 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 @media (max-width: 520px) { .sc-compact .sc-corners { padding: 0 9%; } }
 .terp-intro { max-width: 760px; margin: 0 auto 22px; padding: 18px 24px; border-radius: 32px; background: var(--white); border: 1.5px solid #e3d8bf; color: var(--text); line-height: 1.55; }
 .terp-intro p + p { margin-top: 8px; }
+
+/* Terpene page: what researchers are studying (evidence level is in the text, not color only) */
+.terp-research { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.terp-research li { display: grid; gap: 4px; padding: 12px 16px; border-radius: 22px; background: var(--white); border: 1.5px solid color-mix(in srgb, var(--terp, #c4d8c7) 45%, white); line-height: 1.5; }
+.terp-evidence { justify-self: start; font-size: 0.82rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; color: #1f2a24; }
+.terp-evidence.people { background: #cdeed9; }
+.terp-evidence.animals { background: #f6e3b8; }
+.terp-evidence.lab { background: #e2e0f2; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

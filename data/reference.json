@@ -51,7 +51,7 @@
     },
     {
       "name": "Limonene",
-      "effects": "Euphoric, Energetic, Uplifted, Happy",
+      "effects": "Euphoric, Energetic, Uplifted, Happy, Anti-anxiety",
       "smells": [
         "Citrus"
       ],
@@ -60,7 +60,7 @@
     },
     {
       "name": "Linalool",
-      "effects": "Relaxing, Calming",
+      "effects": "Relaxing, Calming, Anti-pain",
       "smells": [
         "Lavender"
       ],
@@ -108,7 +108,7 @@
     },
     {
       "name": "Humulene",
-      "effects": "Grounding, Focused, Relief",
+      "effects": "Grounding, Focused, Relief, Anti-pain",
       "smells": [
         "Woody",
         "Herbal"
@@ -227,7 +227,7 @@
     },
     {
       "name": "Geraniol",
-      "effects": "Uplifting, Calming",
+      "effects": "Uplifting, Calming, Anti-pain",
       "smells": [
         "Rose"
       ],
