@@ -1,0 +1,140 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import SiteHeader from "@/components/SiteHeader";
+import CloudShape from "@/components/CloudShape";
+import { createClient } from "@/lib/supabase/server";
+import RoomTools from "./RoomTools";
+import "./rooms.css";
+
+export const metadata: Metadata = { title: "Sesh Rooms | Let's Sesh" };
+
+type LiveRoom = {
+  id: string;
+  title: string;
+  topic_id: number;
+  topic: string;
+  host_id: string;
+  host_username: string;
+  host_avatar: string | null;
+  on_camera: number;
+  watching: number;
+  started_at: string;
+  ends_at: string;
+  is_mine: boolean;
+};
+
+export default function RoomsHome({ searchParams }: PageProps<"/rooms">) {
+  return (
+    <>
+      <SiteHeader />
+      <main className="page rooms-home">
+        <Suspense fallback={<p className="muted">Finding live Sesh Rooms…</p>}>
+          <Home searchParams={searchParams} />
+        </Suspense>
+      </main>
+    </>
+  );
+}
+
+async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searchParams"] }) {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) redirect("/sign-in?next=/rooms");
+  const params = await searchParams;
+  const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+  const topicFilter = Number(pick(params.topic)) || null;
+  const q = pick(params.q).trim().toLowerCase();
+  const sort = pick(params.sort) === "new" ? "new" : "popular";
+
+  const [{ data: roomData }, { data: topicData }, { count: pending }, { data: budgetData }] = await Promise.all([
+    supabase.rpc("live_sesh_rooms"),
+    supabase.from("room_topics").select("id, name").order("sort"),
+    supabase.from("room_clips").select("id", { count: "exact", head: true }).eq("host_id", auth.claims.sub).eq("status", "pending"),
+    supabase.rpc("video_budget"),
+  ]);
+  const budget = ((budgetData ?? []) as { state: "ok" | "warn" | "paused"; used: number | null; cap: number | null }[])[0];
+  const all = (roomData ?? []) as LiveRoom[];
+  const topics = (topicData ?? []) as { id: number; name: string }[];
+  const liveByTopic = new Map<number, number>();
+  for (const r of all) liveByTopic.set(r.topic_id, (liveByTopic.get(r.topic_id) ?? 0) + 1);
+
+  let rooms = all.filter((r) => (!topicFilter || r.topic_id === topicFilter)
+    && (!q || `${r.title} ${r.topic} ${r.host_username}`.toLowerCase().includes(q)));
+  if (sort === "new") rooms = [...rooms].sort((a, b) => b.started_at.localeCompare(a.started_at));
+  const mine = all.find((r) => r.is_mine);
+  const topicName = topics.find((t) => t.id === topicFilter)?.name;
+
+  return (
+    <div className="rooms-layout">
+      <aside className="rooms-side" aria-label="Start a room and topics">
+        {mine ? (
+          <Link href={`/rooms/${mine.id}`} className="button-primary rooms-start">Back to your Sesh Room</Link>
+        ) : (
+          <Link href="/rooms/start" className="button-primary rooms-start">+ Start a Sesh Room</Link>
+        )}
+        {pending ? (
+          <Link href="/rooms/clips" className="rooms-pending">✂️ {pending} clip{pending === 1 ? "" : "s"} waiting for your OK</Link>
+        ) : null}
+        <h2 className="rooms-side-title">Topics Users are Chatting About</h2>
+        <ul className="rooms-topics">
+          <li><Link href="/rooms" aria-current={!topicFilter ? "page" : undefined}>All topics</Link></li>
+          {topics.map((t) => (
+            <li key={t.id}>
+              <Link href={`/rooms?topic=${t.id}`} aria-current={topicFilter === t.id ? "page" : undefined}>
+                {t.name}
+                {liveByTopic.get(t.id) ? <span className="rooms-topic-live">{liveByTopic.get(t.id)} live</span> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      <section className="rooms-main" aria-labelledby="rooms-heading">
+        <RoomTools q={q} sort={sort} />
+        <h1 id="rooms-heading">Sesh Rooms{topicName ? <span className="rooms-heading-topic"> · {topicName}</span> : null}</h1>
+        <p className="muted rooms-intro">
+          Live video hangouts with your circle, up to 8 on camera. For now every room is private: you see rooms you started
+          or were invited to.
+        </p>
+        {budget?.used != null ? (
+          <p className={`rooms-budget${budget.state !== "ok" ? " warn" : ""}`}>
+            Admin: video this month {budget.used.toLocaleString()} / {budget.cap?.toLocaleString()} free person-minutes
+            {budget.state === "warn" ? " (over 80%, getting close)" : budget.state === "paused" ? " (new rooms are paused until next month)" : ""}
+          </p>
+        ) : budget?.state === "paused" ? (
+          <p className="rooms-budget warn">Sesh Rooms are taking a break until next month. We hit this month&apos;s free video limit.</p>
+        ) : null}
+        {rooms.length === 0 ? (
+          <div className="rooms-empty card">
+            <p>{q || topicFilter ? "No live rooms match that right now." : "No Sesh Rooms are live in your circle right now."}</p>
+            <Link href="/rooms/start" className="button-primary">Start one and invite your friends</Link>
+          </div>
+        ) : (
+          <ul className="rooms-clouds">
+            {rooms.map((r) => (
+              <li key={r.id}>
+                <Link href={`/rooms/${r.id}`} className="room-cloud">
+                  <CloudShape />
+                  <span className="room-cloud-body">
+                    <span className="room-cloud-title">{r.title}</span>
+                    <span className="room-cloud-topic">&ldquo;{r.topic}&rdquo;</span>
+                    <span className="room-cloud-host">
+                      {r.host_avatar ? <img src={r.host_avatar} alt="" width={28} height={28} /> : null}
+                      {r.is_mine ? "Your room" : `${r.host_username}'s Sesh Room`}
+                    </span>
+                    <span className="room-cloud-stats">
+                      <span>🎥 {r.on_camera}/8 on camera</span>
+                      <span>👀 {r.watching} watching</span>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

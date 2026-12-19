@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import SiteNav from "./SiteNav";
 import AdSlot from "./AdSlot";
+import NoticePopup from "./NoticePopup";
 
 /** Top bar on every inside page. Visitors see a shorter menu that invites them to sign up. */
 export default function SiteHeader() {
@@ -16,6 +17,7 @@ export default function SiteHeader() {
     </header>
     {/* Desktop ad slot, bottom-left (hidden on phones and tablets). */}
     <AdSlot />
+    <NoticePopup />
     </>
   );
 }

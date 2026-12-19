@@ -644,6 +644,101 @@ const looseAfter = await one(`select logged_when from public.strain_logs where i
 if (looseCard?.logged_when === "summer '97" && looseAfter === "summer '97") console.log("ok  loose dates: summer '97 saved and shown, max 30 characters, others can't change it");
 else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
 
+// Sesh Rooms: private rooms for the host's circle, comments, 👍 floating, bans and strikes, time, clips.
+{
+  const u = (n) => `00000000-0000-0000-0000-0000000001${String(n).padStart(2, "0")}`;
+  const names = ["host_hal", "pal_pam", "fof_finn", "stranger_sam", "host_two", "host_three", "host_four"];
+  for (let i = 0; i < names.length; i++) await db.exec(signUp(u(i), names[i], "1990-02-02"));
+  const [hal, pam, finn, sam, h2, h3, h4] = names.map((_, i) => u(i));
+  const befriend = (x, y) => db.exec(`insert into public.friendships (requester_id, addressee_id, status) values ('${x}', '${y}', 'accepted')`);
+  await befriend(hal, pam); await befriend(pam, finn);
+  for (const h of [h2, h3, h4]) await befriend(h, sam);
+  const topic = await one(`select id from public.room_topics where name = 'Stoned Philosophy'`);
+  const res = {};
+  await expectError(`set role authenticated; select set_config('request.jwt.claim.sub', '${hal}', false); select public.start_sesh_room('Selling 8ths $30 hmu', ${topic}::smallint, '{}')`, "Sesh Room title with sale talk");
+  await db.exec(`reset role;`);
+  await as(hal);
+  res.circle = (await db.query(`select username from public.my_room_circle()`)).rows.map((r) => r.username).join(",");
+  const room = await one(`select public.start_sesh_room('Late night thoughts', ${topic}::smallint, '{}')`);
+  res.invitePam = await one(`select public.invite_to_room('${room}', '${pam}')`);
+  res.inviteFinn = await one(`select public.invite_to_room('${room}', '${finn}')`);
+  res.inviteSam = await one(`select public.invite_to_room('${room}', '${sam}')`);
+  res.options = (await db.query(`select username, relation from public.room_invite_options('${room}')`)).rows.map((r) => r.username).join(",");
+  await db.exec(`select public.room_heartbeat('${room}', 3, 2)`);
+  await db.exec(`select public.room_heartbeat('${room}', 3, 2)`); // a second check-in right away doesn't count twice
+  await db.exec(`reset role;`);
+  res.usageCounted = Number(await one(`select person_minutes from public.video_usage`)) === 2.5;
+  await as(hal);
+  await as(sam);
+  res.samCheck = await one(`select public.room_join_check('${room}')`);
+  res.samSees = (await db.query(`select * from public.sesh_rooms where id = '${room}'`)).rows.length;
+  await as(pam);
+  res.pamCheck = await one(`select public.room_join_check('${room}')`);
+  await as(hal);
+  await db.exec(`select public.lock_sesh_room('${room}', true)`);
+  await as(pam);
+  res.pamLocked = await one(`select public.room_join_check('${room}')`);
+  await as(hal);
+  await db.exec(`select public.lock_sesh_room('${room}', false)`);
+  await as(pam);
+  res.pamHome = (await db.query(`select title from public.live_sesh_rooms()`)).rows.map((r) => r.title).join(",");
+  const c1 = await one(`select public.post_room_comment('${room}', 'Is a hot dog a sandwich?')`);
+  res.saleRefused = await db.query(`select public.post_room_comment('${room}', 'my plug has zips, venmo me')`).then(() => false, () => true);
+  await as(finn);
+  await db.exec(`select public.toggle_comment_like(${c1})`);
+  await as(hal);
+  await db.exec(`select public.toggle_comment_like(${c1})`);
+  res.floatAt2 = await one(`select floated_at is not null from public.room_comments where id = ${c1}`);
+  await db.exec(`select public.pin_room_comment(${c1}, 'forever')`);
+  // Ban Finn: kicked, kept out of Hal's rooms, strike 1 with a notice.
+  res.strike = await one(`select public.ban_from_rooms('${room}', '${finn}', 'jerk')`);
+  await as(finn);
+  res.finnCheck = await one(`select public.room_join_check('${room}')`);
+  res.finnNotice = (await db.query(`select body from public.user_notices`)).rows[0]?.body ?? "";
+  // Points: not enough to extend.
+  await as(pam);
+  res.extend = await one(`select public.extend_sesh_room('${room}')`);
+  // Clips go to the host as pending.
+  const clip = await one(`select public.submit_room_clip('${room}', '${pam}/clip1.webm', 4, 19)`);
+  await as(sam);
+  res.samSeesClip = (await db.query(`select 1 from public.room_clips`)).rows.length;
+  await as(pam);
+  res.pamCantPost = await db.query(`select public.review_room_clip('${clip}', 'post')`).then(() => false, () => true);
+  await as(hal);
+  await db.exec(`select public.review_room_clip('${clip}', 'post')`);
+  await db.exec(`select public.end_sesh_room('${room}')`);
+  res.pinsAfterEnd = await one(`select count(*)::int from public.room_pins`);
+  await as(sam);
+  res.samSeesPosted = (await db.query(`select 1 from public.room_clips where status = 'posted'`)).rows.length;
+  res.samCantDelete = await db.query(`select public.delete_room_clip('${clip}')`).then(() => false, () => true);
+  await as(pam);
+  res.pamDeletes = await one(`select public.delete_room_clip('${clip}')`);
+  // Three different hosts ban Sam: locked out of every room for 3 days.
+  for (const h of [h2, h3, h4]) {
+    await as(h);
+    const r = await one(`select public.start_sesh_room('Room of ${h.slice(-2)}', ${topic}::smallint, '{${sam}}')`);
+    res.lastStrike = await one(`select public.ban_from_rooms('${r}', '${sam}', 'other', 'kept spamming links')`);
+  }
+  await as(sam);
+  res.samLocked = await one(`select public.room_locked_out()`);
+  await db.exec(`reset role; update public.video_usage set person_minutes = 4900`);
+  await as(hal);
+  res.budget = await one(`select state from public.video_budget()`);
+  res.pausedStart = await db.query(`select public.start_sesh_room('One more', ${topic}::smallint, '{}')`).then(() => false, () => true);
+  await db.exec(`reset role; update public.video_usage set person_minutes = 0`);
+  await as(sam);
+  res.samCantStart = await db.query(`select public.start_sesh_room('My room', ${topic}::smallint, '{}')`).then(() => false, () => true);
+  await db.exec(`reset role;`);
+  const ok = res.invitePam === "invited" && res.inviteFinn === "invited" && res.inviteSam === "not_in_circle"
+     && res.options === "pal_pam,fof_finn" && res.circle === "pal_pam,fof_finn" && res.samCheck === "not_invited" && res.samSees === 0
+    && res.pamCheck === "guest" && res.pamLocked === "guest_locked" && res.pamHome === "Late night thoughts" && res.saleRefused
+    && res.floatAt2 === false && res.strike === 1 && res.finnCheck === "banned" && res.finnNotice.includes("strike 1 of 3")
+    && res.extend === "short" && res.samSeesClip === 0 && res.pamCantPost && res.pinsAfterEnd === 1
+    && res.samSeesPosted === 1 && res.samCantDelete && res.pamDeletes === `${pam}/clip1.webm` && res.lastStrike === 3 && res.samLocked === true && res.samCantStart && res.budget === "paused" && res.pausedStart && res.usageCounted;
+  if (ok) console.log("ok  Sesh Rooms: circle-only invites, sale talk refused, pins, bans + 3 strikes, time costs points, clips need the host's OK");
+  else fail(`Sesh Rooms wrong: ${JSON.stringify(res)}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");
