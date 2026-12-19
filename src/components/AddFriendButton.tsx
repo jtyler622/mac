@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { REQUEST_MESSAGES, sendFriendRequest } from "./FriendButtons";
+import { requestMessage, sendFriendRequest } from "./FriendButtons";
 
 /** "Add friend" button for suggestions and profiles. */
 export default function AddFriendButton({ username, initial = "none", compact = false }: { username: string; initial?: string; compact?: boolean }) {
@@ -24,7 +24,9 @@ export default function AddFriendButton({ username, initial = "none", compact = 
       >
         {state === "incoming" ? (compact ? "Accept" : "Accept friend request") : compact ? "Add" : "Add friend"}
       </button>
-      {(state === "not_found" || state === "error") && <span className="small form-error">{REQUEST_MESSAGES[state]}</span>}
+      {(state === "not_found" || state === "error" || state === "signed_out") && (
+        <span className="small form-error" role="alert">{requestMessage(state)}</span>
+      )}
     </span>
   );
 }

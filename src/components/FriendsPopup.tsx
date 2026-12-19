@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import Hearts from "@/components/Hearts";
 import AddFriendButton from "./AddFriendButton";
-import { acceptFriend, REQUEST_MESSAGES, removeFriendship, sendFriendRequest } from "./FriendButtons";
+import { acceptFriend, removeFriendship, requestMessage, sendFriendRequest } from "./FriendButtons";
 
 type Person = {
   user_id: string;
@@ -132,9 +132,15 @@ export default function FriendsPopup() {
   const incoming = people.filter((p) => p.relation === "incoming");
   const outgoing = people.filter((p) => p.relation === "outgoing");
 
-  async function act(fn: () => Promise<unknown>) {
+  // Accept / decline / cancel. Shows the database's reason if it fails, so it's easy to report.
+  async function act(fn: () => PromiseLike<{ error: { message: string } | null }>) {
     setBusy(true);
-    await fn();
+    setNote(null);
+    const { error } = await fn();
+    if (error) {
+      console.error("friendship change failed", error);
+      setNote(`Something went wrong. Please try again. (${error.message})`);
+    }
     await load();
     setBusy(false);
   }
@@ -145,7 +151,7 @@ export default function FriendsPopup() {
     if (!name) return;
     setBusy(true);
     const result = await sendFriendRequest(name);
-    setNote(REQUEST_MESSAGES[result] ?? REQUEST_MESSAGES.error);
+    setNote(requestMessage(result));
     if (result === "sent" || result === "accepted") setUsername("");
     await load();
     setBusy(false);
@@ -235,6 +241,7 @@ export default function FriendsPopup() {
               {tab === "requests" && (
                 <>
                   {incoming.length === 0 && outgoing.length === 0 && <p className="muted small popup-empty">No friend requests right now.</p>}
+                  {note && <p className="small form-error" role="alert">{note}</p>}
                   <ul className="friend-list">
                     {incoming.map((p) => (
                       <li key={p.user_id} className="request">
