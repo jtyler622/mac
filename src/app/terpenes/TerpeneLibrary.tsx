@@ -51,7 +51,7 @@ export default function TerpeneLibrary({ terpenes, feelings }: { terpenes: Libra
                 <strong>{t.name}</strong>
                 {t.in_my_profile && <span className="terp-mine">In your profile</span>}
               </span>
-              <span className="terp-card-smell">Smells like {t.smells.join(", ").toLowerCase() || "—"}</span>
+              <span className="terp-card-smell">Smells: {t.smells.join(", ").toLowerCase() || "—"}</span>
               <span className="terp-card-known">
                 {t.known_for.map((k) => (
                   <span key={k} className={`sc-puff ${want === k ? "hit" : ""}`}>{k}</span>
