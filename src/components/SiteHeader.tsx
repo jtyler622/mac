@@ -15,7 +15,7 @@ export default function SiteHeader() {
         <SiteNav />
       </Suspense>
     </header>
-    {/* Desktop ad slot, bottom-left (hidden on phones and tablets). */}
+    {/* Desktop ad slot: bottom left of the page, above the footer (hidden on phones and tablets). */}
     <AdSlot />
     <NoticePopup />
     </>
