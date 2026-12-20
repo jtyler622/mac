@@ -739,6 +739,46 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   else fail(`Sesh Rooms wrong: ${JSON.stringify(res)}`);
 }
 
+// Sesh Rooms duck: 5 minutes in, click it for 5 Joint Points. Once per sesh, 3 a day.
+{
+  const u = (n) => `00000000-0000-0000-0000-0000000001${String(n).padStart(2, "0")}`;
+  const [hal, pam, , sam] = [0, 1, 2, 3].map(u);
+  const topic = await one(`select id from public.room_topics where name = 'Stoned Philosophy'`);
+  const res = {};
+  const newRoom = async (title) => {
+    await as(hal);
+    const r = await one(`select public.start_sesh_room('${title}', ${topic}::smallint, '{}')`);
+    await db.exec(`select public.invite_to_room('${r}', '${pam}')`);
+    return r;
+  };
+  const age = (r) => db.exec(`reset role; update public.sesh_rooms set started_at = now() - interval '6 minutes' where id = '${r}'`);
+  const a = await newRoom("Duck one");
+  await as(pam);
+  res.tooSoon = await one(`select public.catch_room_duck('${a}')`);
+  await age(a);
+  await as(pam);
+  const before = Number(await one(`select balance from public.my_points()`));
+  res.caught = await one(`select public.catch_room_duck('${a}')`);
+  res.again = await one(`select public.catch_room_duck('${a}')`);
+  res.plus5 = Number(await one(`select balance from public.my_points()`)) - before;
+  res.mine = await one(`select public.my_room_duck('${a}')`);
+  await as(sam);
+  res.samRefused = await db.query(`select public.catch_room_duck('${a}')`).then(() => false, () => true);
+  const got = [];
+  for (const t of ["Duck two", "Duck three", "Duck four"]) {
+    const r = await newRoom(t);
+    await age(r);
+    await as(pam);
+    got.push(await one(`select public.catch_room_duck('${r}')`));
+  }
+  res.daily = got.join(",");
+  await db.exec(`reset role;`);
+  const ok = res.tooSoon === "too_soon" && res.caught === "caught" && res.again === "already" && res.plus5 === 5
+    && res.mine === true && res.samRefused && res.daily === "caught,caught,daily_limit";
+  if (ok) console.log("ok  Sesh Rooms duck: 5 Joint Points after 5 minutes, once per sesh, 3 a day");
+  else fail(`Sesh Rooms duck wrong: ${JSON.stringify(res)}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

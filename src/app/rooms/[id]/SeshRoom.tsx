@@ -12,6 +12,7 @@ import Stage from "./Stage";
 import Comments from "./Comments";
 import Floaters from "./Floaters";
 import InviteDialog from "./InviteDialog";
+import Duck from "./Duck";
 import VibeTicker from "./VibeTicker";
 
 export type RoomInfo = {
@@ -279,6 +280,7 @@ export default function SeshRoom(props: {
               onNotice={setNotice}
               cameraAtStart={cameraAtStart}
             />
+            <Duck roomId={room.id} startedAt={room.startedAt} onNotice={setNotice} />
             <RoomAudioRenderer />
             <StartAudio label="🔊 Tap to hear the room" className="sr-start-audio" />
           </LiveKitRoom>
