@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const FIVE_MIN = 5 * 60 * 1000;
-const FLIGHT_MS = 14_000;
+const FLIGHT_MS = 4_300; // JT: about 4.3 seconds across
+// The wing swings down just twice per crossing (JT), for a moment each time.
+const FLAPS = [1_250, 2_800];
+const FLAP_MS = 260;
 
 /**
  * JT's Joint Points duck: 5 minutes into a sesh (or 5 minutes after you join, if you came late),
@@ -39,24 +42,29 @@ export default function Duck({ roomId, startedAt, onNotice }: {
     return () => { cancelled = true; if (timer) clearTimeout(timer); };
   }, [supabase, roomId, startedAt]);
 
-  // Flap the wings while it flies; it's gone once it crosses the screen.
+  // Two flaps on the way across; it's gone once it crosses the screen.
   useEffect(() => {
     if (!flying) return;
-    const f = setInterval(() => setFlap((x) => !x), 220);
-    const end = setTimeout(() => setFlying(false), FLIGHT_MS);
-    return () => { clearInterval(f); clearTimeout(end); };
+    const timers = FLAPS.flatMap((at) => [
+      setTimeout(() => setFlap(true), at),
+      setTimeout(() => setFlap(false), at + FLAP_MS),
+    ]);
+    timers.push(setTimeout(() => { setFlying(false); setFlap(false); }, FLIGHT_MS));
+    return () => timers.forEach(clearTimeout);
   }, [flying]);
 
   const catchIt = async () => {
     const el = duckRef.current;
+    const bird = el?.querySelector("img");
     const stage = el?.offsetParent as HTMLElement | null;
-    if (el && stage) {
-      const a = el.getBoundingClientRect();
+    if (bird && stage) {
+      // Sparkles burst right where the duck's body is, and keep drifting its way for a moment.
+      const a = bird.getBoundingClientRect();
       const s = stage.getBoundingClientRect();
       setCaught({ x: a.left - s.left + a.width / 2, y: a.top - s.top + a.height / 2 });
     }
     setFlying(false);
-    setTimeout(() => setCaught(null), 1600);
+    setTimeout(() => setCaught(null), 1300);
     const { data, error } = await supabase.rpc("catch_room_duck", { room: roomId });
     if (error) return onNotice("The duck got away. Try again next sesh!");
     const msg: Record<string, string> = {
@@ -83,7 +91,7 @@ export default function Duck({ roomId, startedAt, onNotice }: {
           <span className="sr-duck-banner" aria-hidden="true">5 Joint Points!!!</span>
           <span className="sr-duck-rope" aria-hidden="true" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={flap ? "/rooms/duck-down.svg" : "/rooms/duck-up.svg"} alt="" width={66} height={50} />
+          <img src={flap ? "/rooms/duck-down.svg" : "/rooms/duck-up.svg"} alt="" width={66} height={57} />
         </button>
       ) : null}
       {caught ? (
