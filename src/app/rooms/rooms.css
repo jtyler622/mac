@@ -423,13 +423,15 @@
 
 /* The Joint Points duck: flies left to right with a little banner trailing behind. */
 .sr-duck {
-  position: absolute; left: 0; z-index: 7; display: flex; align-items: center; gap: 0;
+  position: absolute; left: -280px; z-index: 7; display: flex; align-items: center; gap: 0;
   background: none; border: 0; padding: 14px; margin: -10px; cursor: pointer; /* big, easy-to-hit target */
-  animation: sr-duck-fly 4.3s linear forwards, sr-duck-bob 1.4s ease-in-out infinite;
+  /* 8-bit feel: moves in little steps, 7.8 s across the room (JT). The 35-minute duck is the fast one. */
+  animation: sr-duck-fly 7.8s steps(52, end) forwards, sr-duck-bob 1.6s steps(4, end) infinite;
 }
+.sr-duck.fast { animation-duration: 4.3s, 1.6s; animation-timing-function: steps(30, end), steps(4, end); }
 /* Hovering (or keyboard focus) holds the duck still so it's easy to catch. */
 .sr-duck:hover, .sr-duck:focus-visible { animation-play-state: paused; }
-.sr-duck.rtl { left: auto; right: 0; flex-direction: row-reverse; animation-name: sr-duck-fly-rtl, sr-duck-bob; }
+.sr-duck.rtl { left: auto; right: -280px; flex-direction: row-reverse; animation-name: sr-duck-fly-rtl, sr-duck-bob; }
 .sr-duck.rtl img { transform: scaleX(-1); }
 .sr-duck.rtl .sr-duck-rope { margin-right: 0; margin-left: -4px; }
 .sr-duck.rtl .sr-duck-banner { clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%); padding: 5px 9px 5px 12px; }
@@ -442,8 +444,9 @@
   animation: sr-banner-wave 0.7s ease-in-out infinite;
 }
 .sr-duck-rope { width: 18px; height: 2px; background: #e8e2c8; margin-right: -4px; }
-@keyframes sr-duck-fly { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 40px)); } }
-@keyframes sr-duck-fly-rtl { from { transform: translateX(260px); } to { transform: translateX(calc(-100vw - 40px)); } }
+/* Across the room itself (not the whole window), so the speed is the same on any screen. */
+@keyframes sr-duck-fly { from { left: -280px; } to { left: calc(100% + 20px); } }
+@keyframes sr-duck-fly-rtl { from { right: -280px; } to { right: calc(100% + 20px); } }
 @keyframes sr-duck-bob { 0%, 100% { margin-top: 0; } 50% { margin-top: -8px; } }
 @keyframes sr-banner-wave { 0%, 100% { transform: skewY(0deg); } 50% { transform: skewY(-3deg); } }
 
