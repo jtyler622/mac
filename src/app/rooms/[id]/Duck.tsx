@@ -4,20 +4,23 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Sparkles from "./Sparkles";
 
-// The flight itself (about 4.3 seconds across, JT) is the CSS animation sr-duck-fly in rooms.css.
+// The flight is the CSS animation sr-duck-fly in rooms.css: 7.8 s across in little 8-bit steps,
+// except the 35-minute duck, which is fast (4.3 s) (JT).
+const SLOW_MS = 7_800;
+const FAST_MS = 4_300;
 // The wing swings down just twice per crossing (JT), for a moment each time.
-const FLAPS = [1_250, 2_800];
-const FLAP_MS = 260;
+const FLAPS = [0.29, 0.65]; // as a share of the flight
+const FLAP_MS = 320;
 // JT: ducks at 5, 10, 15, 25 and 35 minutes, worth 5, 5, 12, 15 and 15 Joint Points.
 const DUCKS = [
   { which: 1, min: 5, points: 5 },
   { which: 2, min: 10, points: 5 },
   { which: 3, min: 15, points: 12 },
   { which: 4, min: 25, points: 15 },
-  { which: 5, min: 35, points: 15 },
+  { which: 5, min: 35, points: 15, fast: true },
 ];
 
-type Flight = { which: number; points: number; top: number; rtl: boolean };
+type Flight = { which: number; points: number; top: number; rtl: boolean; fast: boolean };
 
 /**
  * JT's Joint Points ducks: a tiny pixel duck flies across the room with a "N Joint Points!!!" banner
@@ -52,6 +55,7 @@ export default function Duck({ roomId, startedAt, onNotice }: {
           points: d.points,
           top: 24 + Math.floor(Math.random() * 38), // 24-62% down: never the very top or bottom
           rtl: Math.random() < 0.5,
+          fast: Boolean(d.fast),
         }), Math.max(0, wait)));
       }
     });
@@ -61,9 +65,10 @@ export default function Duck({ roomId, startedAt, onNotice }: {
   // Two flaps on the way across; it's gone once it crosses the screen.
   useEffect(() => {
     if (!flight) return;
-    const timers = FLAPS.flatMap((at) => [
-      setTimeout(() => setFlap(true), at),
-      setTimeout(() => setFlap(false), at + FLAP_MS),
+    const ms = flight.fast ? FAST_MS : SLOW_MS;
+    const timers = FLAPS.flatMap((share) => [
+      setTimeout(() => setFlap(true), share * ms),
+      setTimeout(() => setFlap(false), share * ms + FLAP_MS),
     ]);
     // Safety net (and the reduced-motion version, which doesn't fly): gone after 20 seconds.
     timers.push(setTimeout(() => setFlight(null), 20_000));
@@ -104,7 +109,7 @@ export default function Duck({ roomId, startedAt, onNotice }: {
           key={flight.which}
           ref={duckRef}
           type="button"
-          className={`sr-duck${flight.rtl ? " rtl" : ""}`}
+          className={`sr-duck${flight.rtl ? " rtl" : ""}${flight.fast ? " fast" : ""}`}
           style={{ top: `${flight.top}%` }}
           onClick={catchIt}
           onAnimationEnd={(e) => { if (e.animationName === "sr-duck-fly" || e.animationName === "sr-duck-fly-rtl") setFlight(null); }}
