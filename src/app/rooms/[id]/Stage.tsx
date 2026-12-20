@@ -272,12 +272,19 @@ function Tile({ track, room, me, isHost, isOrigHost, onNotice }: {
   );
 }
 
+/** No avatar picked yet: one of the 10 free cloud avatars, always the same one for a name. */
+function fallbackAvatar(name: string) {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return `/avatars/cloud-${String((h % 10) + 1).padStart(2, "0")}.svg`;
+}
+
 /** Camera off: their avatar, whose color pulses, bolds and moves a little when they talk. */
 export function AvatarPulse({ name, avatar, speaking }: { name: string; avatar: string | null; speaking: boolean }) {
   return (
     <div className={`sr-avatar${speaking ? " speaking" : ""}`} style={{ "--sr-color": colorFor(name) } as React.CSSProperties}>
       <span className="sr-avatar-ring" aria-hidden="true" />
-      {avatar ? <img src={avatar} alt="" /> : <span className="sr-avatar-letter" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
+      <img src={avatar || fallbackAvatar(name)} alt="" />
     </div>
   );
 }
