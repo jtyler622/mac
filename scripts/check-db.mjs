@@ -776,6 +776,12 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   res.mins = Math.round((Number(await one(`select extract(epoch from ends_at) from public.sesh_rooms where id = '${a}'`)) - Number(endsBefore)) / 60);
   await as(sam);
   res.samRefused = await db.query(`select public.catch_room_duck('${a}', 1::smallint)`).then(() => false, () => true);
+  // 2 people in the room: one 👍 from the other person floats a comment.
+  await as(pam);
+  const cm = await one(`select public.post_room_comment('${a}', 'quack quack')`);
+  await as(hal);
+  await db.exec(`select public.toggle_comment_like(${cm})`);
+  res.smallFloat = await one(`select floated_at is not null from public.room_comments where id = ${cm}`);
   const b = await newRoom("Duck two");
   await setup(b, 6, 2);
   await as(pam);
@@ -791,7 +797,7 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   await db.exec(`reset role;`);
   const ok = res.alone === "alone" && res.all === "caught,caught,caught,caught,caught" && res.again === "already"
     && res.plus52 === 52 && res.mine === "1,2,3,4,5" && res.extend === "extended" && res.net === -8 && res.mins === 25
-    && res.samRefused && res.tooSoon === "too_soon" && res.b === "caught,caught,caught,caught,caught"
+    && res.samRefused && res.smallFloat === true && res.tooSoon === "too_soon" && res.b === "caught,caught,caught,caught,caught"
     && res.c === "caught,caught,caught,caught,caught" && res.d === "daily_limit,daily_limit,daily_limit,daily_limit,daily_limit";
   if (ok) console.log("ok  Sesh Rooms ducks: 5 per sesh worth 52, need 2+ people, 15 a day; 20 points = 25 min + 12 back");
   else fail(`Sesh Rooms ducks wrong: ${JSON.stringify(res)}`);
