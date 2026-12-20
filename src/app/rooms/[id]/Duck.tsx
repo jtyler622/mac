@@ -8,8 +8,10 @@ import Sparkles from "./Sparkles";
 // except the 35-minute duck, which is fast (4.3 s) (JT).
 const SLOW_MS = 7_800;
 const FAST_MS = 4_300;
-// The wing swings down just twice per crossing (JT), for a moment each time.
-const FLAPS = [0.29, 0.65]; // as a share of the flight
+// The wing swings down for a moment at these points (share of the flight), JT:
+// slow ducks flap 4 times, the 4th as they leave the room; the fast one flaps twice.
+const SLOW_FLAPS = [0.2, 0.4, 0.6]; // + a 4th worked out from the room's width (see exitShare)
+const FAST_FLAPS = [0.29, 0.65];
 const FLAP_MS = 320;
 // JT: ducks at 5, 10, 15, 25 and 35 minutes, worth 5, 5, 12, 15 and 15 Joint Points.
 const DUCKS = [
@@ -19,6 +21,21 @@ const DUCKS = [
   { which: 4, min: 25, points: 15 },
   { which: 5, min: 35, points: 15, fast: true },
 ];
+
+/**
+ * When (as a share of the flight) the duck's body reaches the far edge of the room, so the last
+ * flap happens right as it leaves. The flight runs from 280px outside one edge to 20px past the other.
+ */
+function exitShare(btn: HTMLButtonElement | null, rtl: boolean) {
+  const stage = btn?.offsetParent as HTMLElement | null;
+  const bird = btn?.querySelector("img");
+  if (!btn || !stage || !bird) return 0.8;
+  const w = stage.clientWidth;
+  const fromLeft = bird.offsetLeft + bird.offsetWidth / 2;
+  const lead = rtl ? fromLeft : btn.offsetWidth - fromLeft; // body's distance from the button's front
+  const share = (w - (btn.offsetWidth - lead) + 280) / (w + 300);
+  return Math.min(0.95, Math.max(0.65, share));
+}
 
 type Flight = { which: number; points: number; top: number; rtl: boolean; fast: boolean };
 
@@ -66,7 +83,8 @@ export default function Duck({ roomId, startedAt, onNotice }: {
   useEffect(() => {
     if (!flight) return;
     const ms = flight.fast ? FAST_MS : SLOW_MS;
-    const timers = FLAPS.flatMap((share) => [
+    const flaps = flight.fast ? FAST_FLAPS : [...SLOW_FLAPS, exitShare(duckRef.current, flight.rtl)];
+    const timers = flaps.flatMap((share) => [
       setTimeout(() => setFlap(true), share * ms),
       setTimeout(() => setFlap(false), share * ms + FLAP_MS),
     ]);
