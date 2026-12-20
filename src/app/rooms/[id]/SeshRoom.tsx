@@ -13,6 +13,7 @@ import Comments from "./Comments";
 import Floaters from "./Floaters";
 import InviteDialog from "./InviteDialog";
 import Duck from "./Duck";
+import Sparkles from "./Sparkles";
 import VibeTicker from "./VibeTicker";
 
 export type RoomInfo = {
@@ -67,11 +68,26 @@ export default function SeshRoom(props: {
   const topicName = topics.find((t) => t.id === room.topicId)?.name ?? "";
   const secondsLeft = Math.max(0, Math.floor((new Date(room.endsAt).getTime() - now) / 1000));
   const ended = room.status === "ended" || secondsLeft === 0;
-  // The clock counts UP toward the room's limit (45:00, or more after +30 min).
+  // Corner clock counts DOWN; hovering it shows time spent / the room's limit (45:00, more after extra time).
   const startMs = new Date(room.startedAt).getTime();
   const totalSeconds = Math.max(0, Math.round((new Date(room.endsAt).getTime() - startMs) / 1000));
   const elapsed = Math.min(totalSeconds, Math.max(0, Math.floor((now - startMs) / 1000)));
   const [cameraAtStart, setCameraAtStart] = useState(true);
+  const stageRef = useRef<HTMLElement>(null);
+  const [timePopClosed, setTimePopClosed] = useState(false);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [greenAt, setGreenAt] = useState<null | { x: number; y: number; key: number }>(null);
+  const showTimePop = secondsLeft > 0 && secondsLeft <= 300 && !ended && Boolean(pass) && !timePopClosed;
+
+  // The extra-time pop-up needs your Joint Points balance (to show "Need some? Shop" if you're short).
+  useEffect(() => {
+    if (!showTimePop || balance !== null) return;
+    supabase.rpc("my_points").then(({ data }) => {
+      const row = Array.isArray(data) ? data[0] : data;
+      setBalance(Number((row as { balance?: number } | null)?.balance ?? 0));
+    });
+  }, [showTimePop, balance, supabase]);
 
   // Clock.
   useEffect(() => {
@@ -112,11 +128,24 @@ export default function SeshRoom(props: {
     }
   }, [room.id]);
 
-  const addTime = async () => {
+  const addTime = async (e?: React.MouseEvent<HTMLElement>) => {
+    if (adding) return;
+    setAdding(true);
+    const btn = e?.currentTarget.getBoundingClientRect();
     const res = await extendRoom(room.id);
+    setAdding(false);
     if ("error" in res) setNotice(res.error);
-    else if (res.result === "short") setNotice("You need 20 Joint Points to add 30 minutes. Earn them by logging strains and getting 👍.");
-    else setNotice("+30 minutes added. Thanks for keeping the sesh going!");
+    else if (res.result === "short") { setBalance(0); setTimePopClosed(false); setNotice("You need 20 Joint Points to add 25 minutes."); }
+    else {
+      setNotice("+25 minutes! You got 12 Joint Points back. 🎉");
+      setBalance(null);
+      setTimePopClosed(true);
+      const st = stageRef.current?.getBoundingClientRect();
+      if (btn && st) {
+        setGreenAt({ x: btn.left - st.left + btn.width / 2, y: btn.top - st.top + btn.height / 2, key: Date.now() });
+        setTimeout(() => setGreenAt(null), 1300);
+      }
+    }
   };
 
   const end = async () => {
@@ -211,7 +240,7 @@ export default function SeshRoom(props: {
         </p>
       ) : null}
 
-      <section className="sr-stage" aria-label="Live video">
+      <section className="sr-stage" aria-label="Live video" ref={stageRef}>
         {stageTop}
         <Floaters roomId={room.id} hostId={room.hostId} isHost={isHost} initialPins={props.initialPins} />
 
@@ -291,9 +320,16 @@ export default function SeshRoom(props: {
           <>
             <p className="sr-corner sr-count" aria-label={`${counts.cams} of 8 on camera`}>🎥 {counts.cams}/8</p>
             <div className="sr-corner sr-actions">
-              <span className={`sr-clock${secondsLeft < 300 ? " low" : ""}`} aria-label={`${fmt(elapsed)} of ${fmt(totalSeconds)}, ${fmt(secondsLeft)} left`}>⏱ {fmt(elapsed)} / {fmt(totalSeconds)}</span>
+              <span
+                className={`sr-clock${secondsLeft < 300 ? " low" : ""}`}
+                tabIndex={0}
+                aria-label={`${fmt(secondsLeft)} left. ${fmt(elapsed)} spent of ${fmt(totalSeconds)}.`}
+              >
+                ⏱ {fmt(secondsLeft)}
+                <span className="sr-clock-tip" aria-hidden="true">{fmt(elapsed)} spent / {Math.round(totalSeconds / 60)} minutes</span>
+              </span>
               {pass ? (
-                <button type="button" className="sr-btn" onClick={addTime} title="Add 30 minutes for 20 Joint Points">+30 min · 20 JP</button>
+                <button type="button" className="sr-btn" onClick={addTime} disabled={adding} title="Add 25 minutes for 20 Joint Points (you get 12 back)">+25 min · 20 JP</button>
               ) : null}
               {isOrigHost ? (
                 <button type="button" className="sr-btn danger" onClick={end}>{askEnd ? "Tap again to end" : "End Sesh"}</button>
@@ -304,9 +340,24 @@ export default function SeshRoom(props: {
             <p className="sr-corner sr-watching" aria-label={`${counts.watching} watching`}>👀 {counts.watching}</p>
           </>
         ) : null}
-        {secondsLeft > 0 && secondsLeft <= 300 && !ended && pass ? (
-          <p className="sr-time-warn" role="status">{Math.ceil(secondsLeft / 60)} min left. Anyone here can add 30 minutes for 20 Joint Points.</p>
+        {showTimePop ? (
+          <div className="sr-time-pop" role="status">
+            <button type="button" className="sr-time-pop-x" aria-label="Close" onClick={() => setTimePopClosed(true)}>✕</button>
+            <p className="sr-time-pop-left">⏳ {Math.ceil(secondsLeft / 60)} min left in this sesh</p>
+            {balance !== null && balance < 20 ? (
+              <p>Users get Joint Points when they log strains and Live Sesh! Need some? <Link href="/points">Shop</Link></p>
+            ) : (
+              <>
+                <p><strong>Joint Points get you extra time!</strong> 20 = 25 minutes</p>
+                <button type="button" className="button-primary sr-time-pop-buy" onClick={addTime} disabled={adding || balance === null}>
+                  {adding ? "Adding…" : "👍 Add 25 min · 20 JP"}
+                </button>
+                <p className="small muted">You get 12 Joint Points back.</p>
+              </>
+            )}
+          </div>
         ) : null}
+        {greenAt ? <Sparkles key={greenAt.key} x={greenAt.x} y={greenAt.y} color="green" /> : null}
       </section>
 
       <Comments

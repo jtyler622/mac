@@ -739,7 +739,8 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   else fail(`Sesh Rooms wrong: ${JSON.stringify(res)}`);
 }
 
-// Sesh Rooms duck: 5 minutes in, click it for 5 Joint Points. Once per sesh, 3 a day.
+// Sesh Rooms ducks: 5 per sesh (5, 10, 15, 25, 35 min = 5, 5, 12, 15, 15 points), need 2+ people,
+// 15 a day. Extra time: 20 points = 25 minutes, 12 points back.
 {
   const u = (n) => `00000000-0000-0000-0000-0000000001${String(n).padStart(2, "0")}`;
   const [hal, pam, , sam] = [0, 1, 2, 3].map(u);
@@ -751,32 +752,49 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
     await db.exec(`select public.invite_to_room('${r}', '${pam}')`);
     return r;
   };
-  const age = (r) => db.exec(`reset role; update public.sesh_rooms set started_at = now() - interval '6 minutes' where id = '${r}'`);
+  const setup = (r, mins, people) => db.exec(`reset role; update public.sesh_rooms set started_at = now() - interval '${mins} minutes', on_camera = ${people}, watching = 0 where id = '${r}'`);
+  const catchAll = async (r) => {
+    await as(pam);
+    const out = [];
+    for (let d = 1; d <= 5; d++) out.push(await one(`select public.catch_room_duck('${r}', ${d}::smallint)`));
+    return out.join(",");
+  };
   const a = await newRoom("Duck one");
+  await setup(a, 36, 1);
   await as(pam);
-  res.tooSoon = await one(`select public.catch_room_duck('${a}')`);
-  await age(a);
+  res.alone = await one(`select public.catch_room_duck('${a}', 1::smallint)`);
+  await setup(a, 36, 2);
   await as(pam);
   const before = Number(await one(`select balance from public.my_points()`));
-  res.caught = await one(`select public.catch_room_duck('${a}')`);
-  res.again = await one(`select public.catch_room_duck('${a}')`);
-  res.plus5 = Number(await one(`select balance from public.my_points()`)) - before;
-  res.mine = await one(`select public.my_room_duck('${a}')`);
+  res.all = await catchAll(a);
+  res.again = await one(`select public.catch_room_duck('${a}', 1::smallint)`);
+  res.plus52 = Number(await one(`select balance from public.my_points()`)) - before;
+  res.mine = (await one(`select public.my_room_ducks('${a}')`)).join(",");
+  const endsBefore = await one(`select extract(epoch from ends_at) from public.sesh_rooms where id = '${a}'`);
+  res.extend = await one(`select public.extend_sesh_room('${a}')`);
+  res.net = Number(await one(`select balance from public.my_points()`)) - before - 52;
+  res.mins = Math.round((Number(await one(`select extract(epoch from ends_at) from public.sesh_rooms where id = '${a}'`)) - Number(endsBefore)) / 60);
   await as(sam);
-  res.samRefused = await db.query(`select public.catch_room_duck('${a}')`).then(() => false, () => true);
-  const got = [];
-  for (const t of ["Duck two", "Duck three", "Duck four"]) {
-    const r = await newRoom(t);
-    await age(r);
-    await as(pam);
-    got.push(await one(`select public.catch_room_duck('${r}')`));
-  }
-  res.daily = got.join(",");
+  res.samRefused = await db.query(`select public.catch_room_duck('${a}', 1::smallint)`).then(() => false, () => true);
+  const b = await newRoom("Duck two");
+  await setup(b, 6, 2);
+  await as(pam);
+  res.tooSoon = await one(`select public.catch_room_duck('${b}', 3::smallint)`);
+  await setup(b, 36, 2);
+  res.b = await catchAll(b);
+  const c = await newRoom("Duck three");
+  await setup(c, 36, 2);
+  res.c = await catchAll(c);
+  const d = await newRoom("Duck four");
+  await setup(d, 36, 2);
+  res.d = await catchAll(d);
   await db.exec(`reset role;`);
-  const ok = res.tooSoon === "too_soon" && res.caught === "caught" && res.again === "already" && res.plus5 === 5
-    && res.mine === true && res.samRefused && res.daily === "caught,caught,daily_limit";
-  if (ok) console.log("ok  Sesh Rooms duck: 5 Joint Points after 5 minutes, once per sesh, 3 a day");
-  else fail(`Sesh Rooms duck wrong: ${JSON.stringify(res)}`);
+  const ok = res.alone === "alone" && res.all === "caught,caught,caught,caught,caught" && res.again === "already"
+    && res.plus52 === 52 && res.mine === "1,2,3,4,5" && res.extend === "extended" && res.net === -8 && res.mins === 25
+    && res.samRefused && res.tooSoon === "too_soon" && res.b === "caught,caught,caught,caught,caught"
+    && res.c === "caught,caught,caught,caught,caught" && res.d === "daily_limit,daily_limit,daily_limit,daily_limit,daily_limit";
+  if (ok) console.log("ok  Sesh Rooms ducks: 5 per sesh worth 52, need 2+ people, 15 a day; 20 points = 25 min + 12 back");
+  else fail(`Sesh Rooms ducks wrong: ${JSON.stringify(res)}`);
 }
 
 await db.close();

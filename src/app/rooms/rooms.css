@@ -145,7 +145,7 @@
 .sr-edit-form input, .sr-edit-form select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 0; }
 .sr-corner { position: absolute; z-index: 4; font-size: 0.85rem; font-weight: 600; }
 .sr-count { top: 12px; left: 14px; background: rgba(255, 255, 255, 0.14); padding: 5px 10px; border-radius: 999px; }
-.sr-actions { top: 10px; right: 12px; display: flex; gap: 6px; align-items: center; }
+.sr-actions { top: 10px; right: 12px; display: flex; gap: 6px; align-items: center; z-index: 7; }
 .sr-watching { bottom: 54px; right: 14px; background: rgba(255, 255, 255, 0.14); padding: 5px 10px; border-radius: 999px; }
 .sr-clock { font-variant-numeric: tabular-nums; padding: 5px 8px; }
 .sr-clock.low { color: #ffb38a; }
@@ -157,10 +157,30 @@
 .sr-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 .sr-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .sr-btn.danger { background: #a3362b; border-color: #a3362b; }
-.sr-time-warn {
-  position: absolute; bottom: 96px; left: 50%; transform: translateX(-50%); z-index: 5;
-  background: #fff3c4; color: var(--text); border-radius: 999px; padding: 6px 14px; font-size: 0.85rem;
+/* Last 5 minutes: a small pop-up offering extra time for Joint Points. */
+.sr-time-pop {
+  position: absolute; top: 56px; right: 12px; z-index: 6; width: min(280px, calc(100% - 24px));
+  background: #fff3c4; color: var(--text); border-radius: 18px; padding: 12px 14px 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); display: grid; gap: 6px; font-size: 0.85rem; text-align: center;
 }
+.sr-time-pop p { margin: 0; }
+.sr-time-pop a { color: var(--olive-dark, #4a4628); font-weight: 700; }
+.sr-time-pop-left { font-weight: 700; }
+.sr-time-pop-x {
+  position: absolute; top: 6px; right: 8px; border: 0; background: none; cursor: pointer;
+  font-size: 0.85rem; color: var(--text); width: 28px; height: 28px; border-radius: 999px;
+}
+.sr-time-pop-x:focus-visible { outline: 2px solid var(--orange); }
+.sr-time-pop-buy { justify-self: center; }
+/* Hover (or focus) the corner clock to see time spent. */
+.sr-clock { position: relative; cursor: default; }
+.sr-clock:focus-visible { outline: 2px solid var(--orange); border-radius: 8px; }
+.sr-clock-tip {
+  display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 9; white-space: nowrap;
+  background: var(--white); color: var(--text); font-size: 0.78rem; font-weight: 600;
+  padding: 5px 10px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+.sr-clock:hover .sr-clock-tip, .sr-clock:focus .sr-clock-tip { display: block; }
 .sr-lk { display: contents; }
 .sr-stage-bottom { position: absolute; bottom: 52px; left: 14px; z-index: 4; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 28px); }
 .sr-start-audio { position: absolute; z-index: 6; top: 50%; left: 50%; transform: translate(-50%, -50%); }
@@ -357,7 +377,7 @@
   .sr-actions .sr-btn { padding: 5px 9px; font-size: 0.72rem; }
   .sr-comments { margin-top: -24px; width: 100%; max-width: none; }
   .sr-comment-list { max-height: calc(60vh - 140px); min-height: 180px; }
-  .sr-actions .sr-clock { display: none; }
+  .sr-actions .sr-clock { font-size: 0.75rem; padding: 4px 4px; }
 }
 
 /* Phone held sideways: full video, your own chat box and the newest comment only. */
@@ -404,9 +424,15 @@
 /* The Joint Points duck: flies left to right with a little banner trailing behind. */
 .sr-duck {
   position: absolute; left: 0; z-index: 7; display: flex; align-items: center; gap: 0;
-  background: none; border: 0; padding: 4px; cursor: pointer;
+  background: none; border: 0; padding: 14px; margin: -10px; cursor: pointer; /* big, easy-to-hit target */
   animation: sr-duck-fly 4.3s linear forwards, sr-duck-bob 1.4s ease-in-out infinite;
 }
+/* Hovering (or keyboard focus) holds the duck still so it's easy to catch. */
+.sr-duck:hover, .sr-duck:focus-visible { animation-play-state: paused; }
+.sr-duck.rtl { left: auto; right: 0; flex-direction: row-reverse; animation-name: sr-duck-fly-rtl, sr-duck-bob; }
+.sr-duck.rtl img { transform: scaleX(-1); }
+.sr-duck.rtl .sr-duck-rope { margin-right: 0; margin-left: -4px; }
+.sr-duck.rtl .sr-duck-banner { clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%); padding: 5px 9px 5px 12px; }
 .sr-duck img { image-rendering: pixelated; display: block; }
 .sr-duck:focus-visible { outline: 2px dashed #ffd84d; border-radius: 8px; }
 .sr-duck-banner {
@@ -417,6 +443,7 @@
 }
 .sr-duck-rope { width: 18px; height: 2px; background: #e8e2c8; margin-right: -4px; }
 @keyframes sr-duck-fly { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 40px)); } }
+@keyframes sr-duck-fly-rtl { from { transform: translateX(260px); } to { transform: translateX(calc(-100vw - 40px)); } }
 @keyframes sr-duck-bob { 0%, 100% { margin-top: 0; } 50% { margin-top: -8px; } }
 @keyframes sr-banner-wave { 0%, 100% { transform: skewY(0deg); } 50% { transform: skewY(-3deg); } }
 
@@ -425,7 +452,7 @@
   position: absolute; z-index: 8; width: 0; height: 0; pointer-events: none;
   animation: sr-spark-drift 1.2s ease-out forwards;
 }
-@keyframes sr-spark-drift { from { transform: translateX(0); } to { transform: translateX(70px); } }
+@keyframes sr-spark-drift { from { transform: translateX(0); } to { transform: translateX(var(--drift, 0px)); } }
 .sr-sparkle { position: absolute; left: 0; top: 0; width: 24px; height: 24px; image-rendering: pixelated; opacity: 0; animation: sr-spark 1.1s ease-out forwards; }
 .sr-sparkle.s0 { --dx: 0px; --dy: 0px; width: 34px; height: 34px; }
 .sr-sparkle.s1 { --dx: -28px; --dy: -20px; animation-delay: 0.04s; }
@@ -441,8 +468,8 @@
   100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) - 8px)) scale(0.3); }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* No flying: the duck waits in the top corner for a few seconds. */
-  .sr-duck { animation: none; left: auto; right: 16px; }
+  /* No flying: the duck waits at the right edge (middle height) for 20 seconds. */
+  .sr-duck, .sr-duck.rtl { animation: none; left: auto; right: 16px; }
   .sr-duck-banner { animation: none; }
   .sr-sparkles { animation: none; }
   .sr-sparkle { animation-duration: 0.01s; opacity: 1; }
