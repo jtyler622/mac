@@ -64,6 +64,14 @@ export default function PointsShop({
         </div>
       </section>
 
+      <section className="pp-section pp-buy" aria-label="Buy thumbs up points">
+        <h2>Buy thumbs up points</h2>
+        <p className="muted small">
+          Earn Joint Points by logging strains, getting 👍 and catching ducks in Live Sesh. Buying points with a card is coming soon.
+        </p>
+        <span className="button-ghost pp-merch-soon" aria-disabled="true">💳 Coming soon</span>
+      </section>
+
       {SECTIONS.map((sec) => {
         const list = items.filter((i) => i.kind === sec.kind);
         if (list.length === 0 && !sec.empty) return null;
