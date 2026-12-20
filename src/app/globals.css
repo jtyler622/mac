@@ -840,20 +840,24 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .site-footer { padding: 18px 20px 28px; text-align: center; font-size: 0.85rem; color: var(--muted); }
 .site-footer a { color: inherit; display: inline-block; padding: 6px 4px; }
 
-/* Desktop ad slot, bottom-left. Pages move right to make room, so it never covers content. */
+/* Desktop ad slot: bottom-left of the page, above the footer. */
 .ad-rail { display: none; }
 @media (min-width: 1100px) {
+  /* JT (2026-12-19): the ad sits at the bottom of the page, bottom left, and scrolls with
+     the page instead of floating on screen. The page lays out top to bottom so the ad
+     lands after the page content, just above the footer, and never covers anything. */
+  body:has(.ad-rail) { display: flex; flex-direction: column; }
+  body:has(.ad-rail) > * { flex-shrink: 0; }
+  body:has(.ad-rail) > .site-footer { order: 10; }
   .ad-rail {
-    display: block; position: fixed; left: 16px; bottom: 16px; z-index: 20;
+    display: block; order: 9; align-self: flex-start; margin: 32px 0 0 16px;
     max-width: 200px; padding: 6px 6px 4px; background: var(--white);
     border-radius: 18px; box-shadow: 0 6px 24px rgba(47, 43, 24, 0.12);
   }
-  /* Only nudges the page right on narrower screens; centered again from about 1500px wide. */
-  body:has(.ad-rail) .page { margin-left: max(232px, calc((100vw - 1040px) / 2)); }
 }
 .ad-label { margin: 0 0 4px; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .ad-link { display: block; line-height: 0; border-radius: 12px; overflow: hidden; }
-.ad-link img { display: block; max-width: 200px; max-height: min(400px, calc(100vh - 140px)); width: auto; height: auto; }
+.ad-link img { display: block; max-width: 200px; max-height: 400px; width: auto; height: auto; }
 .ad-house {
   display: flex; flex-direction: column; justify-content: center; gap: 8px;
   width: 188px; height: 156px; padding: 14px; box-sizing: border-box; text-align: center;
