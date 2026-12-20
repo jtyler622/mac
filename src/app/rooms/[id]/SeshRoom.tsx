@@ -23,6 +23,7 @@ export type RoomInfo = {
   topicId: number;
   status: "live" | "ended";
   endsAt: string;
+  startedAt: string;
   locked: boolean;
 };
 export type CommentRow = { id: number; user_id: string; username: string; body: string; likes: number; floated_at: string | null; created_at: string };
@@ -65,6 +66,11 @@ export default function SeshRoom(props: {
   const topicName = topics.find((t) => t.id === room.topicId)?.name ?? "";
   const secondsLeft = Math.max(0, Math.floor((new Date(room.endsAt).getTime() - now) / 1000));
   const ended = room.status === "ended" || secondsLeft === 0;
+  // The clock counts UP toward the room's limit (45:00, or more after +30 min).
+  const startMs = new Date(room.startedAt).getTime();
+  const totalSeconds = Math.max(0, Math.round((new Date(room.endsAt).getTime() - startMs) / 1000));
+  const elapsed = Math.min(totalSeconds, Math.max(0, Math.floor((now - startMs) / 1000)));
+  const [cameraAtStart, setCameraAtStart] = useState(true);
 
   // Clock.
   useEffect(() => {
@@ -224,14 +230,21 @@ export default function SeshRoom(props: {
             {!videoReady ? (
               <p className="age-error">Live video isn&apos;t switched on yet (the LiveKit keys still need to be added). Comments work.</p>
             ) : (
+              <>
+              <fieldset className="sr-cam-choice">
+                <legend className="small">Your camera when you join</legend>
+                <label><input type="radio" name="cam-start" checked={cameraAtStart} onChange={() => setCameraAtStart(true)} /> 🎥 Video on</label>
+                <label><input type="radio" name="cam-start" checked={!cameraAtStart} onChange={() => setCameraAtStart(false)} /> 🙂 Video off (just my avatar)</label>
+              </fieldset>
               <div className="sr-join-buttons">
                 <button type="button" className="button-primary" disabled={joining} onClick={() => join(true)}>
-                  {joining ? "Joining…" : isHost ? "🎥 Go live" : "🎥 Join on camera"}
+                  {joining ? "Joining…" : isHost ? (cameraAtStart ? "🎥 Go live" : "🎙️ Go live, video off") : (cameraAtStart ? "🎥 Join on camera" : "🎙️ Join, video off")}
                 </button>
                 {!isOrigHost ? (
                   <button type="button" className="button-ghost" disabled={joining} onClick={() => join(false)}>👀 Just watch</button>
                 ) : null}
               </div>
+              </>
             )}
             {joinError ? <p className="age-error" role="alert">{joinError}</p> : null}
           </div>
@@ -240,7 +253,7 @@ export default function SeshRoom(props: {
             token={pass.token}
             serverUrl={pass.url}
             connect
-            video={pass.onCamera}
+            video={pass.onCamera && cameraAtStart}
             audio={pass.onCamera}
             options={{ adaptiveStream: true, dynacast: true }}
             onDisconnected={(reason) => {
@@ -264,6 +277,7 @@ export default function SeshRoom(props: {
               isOrigHost={isOrigHost}
               onCounts={setCounts}
               onNotice={setNotice}
+              cameraAtStart={cameraAtStart}
             />
             <RoomAudioRenderer />
             <StartAudio label="🔊 Tap to hear the room" className="sr-start-audio" />
@@ -275,7 +289,7 @@ export default function SeshRoom(props: {
           <>
             <p className="sr-corner sr-count" aria-label={`${counts.cams} of 8 on camera`}>🎥 {counts.cams}/8</p>
             <div className="sr-corner sr-actions">
-              <span className={`sr-clock${secondsLeft < 300 ? " low" : ""}`} aria-label={`${fmt(secondsLeft)} left`}>⏱ {fmt(secondsLeft)}</span>
+              <span className={`sr-clock${secondsLeft < 300 ? " low" : ""}`} aria-label={`${fmt(elapsed)} of ${fmt(totalSeconds)}, ${fmt(secondsLeft)} left`}>⏱ {fmt(elapsed)} / {fmt(totalSeconds)}</span>
               {pass ? (
                 <button type="button" className="sr-btn" onClick={addTime} title="Add 30 minutes for 20 Joint Points">+30 min · 20 JP</button>
               ) : null}

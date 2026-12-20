@@ -68,6 +68,7 @@ async function Room({ params }: { params: PageProps<"/rooms/[id]">["params"] }) 
     topicId: room.topic_id,
     status: room.status as RoomInfo["status"],
     endsAt: room.ends_at,
+    startedAt: room.started_at,
     locked: room.locked,
   };
   return (

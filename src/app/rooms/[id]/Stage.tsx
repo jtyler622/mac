@@ -29,13 +29,14 @@ export const colorFor = (name: string) => {
   return `hsl(${h} 55% 62%)`;
 };
 
-export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice }: {
+export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice, cameraAtStart = true }: {
   room: RoomInfo;
   me: string;
   isHost: boolean;
   isOrigHost: boolean;
   onCounts: (c: { cams: number; watching: number }) => void;
   onNotice: (s: string) => void;
+  cameraAtStart?: boolean;
 }) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
@@ -69,14 +70,18 @@ export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice
   });
 
   // When the server gives a camera spot, turn the camera and mic on.
+  // The first time, follow the "video on / video off" choice from the join card.
   const wasOnCam = useRef(iAmOnCam);
+  const firstSpot = useRef(true);
   useEffect(() => {
     if (iAmOnCam && !wasOnCam.current) {
-      localParticipant.setCameraEnabled(true).catch(() => onNotice("We couldn't turn on your camera. Check your browser's camera permission."));
+      const camera = firstSpot.current ? cameraAtStart : true;
+      firstSpot.current = false;
+      localParticipant.setCameraEnabled(camera).catch(() => onNotice("We couldn't turn on your camera. Check your browser's camera permission."));
       localParticipant.setMicrophoneEnabled(true).catch(() => null);
     }
     wasOnCam.current = iAmOnCam;
-  }, [iAmOnCam, localParticipant, onNotice]);
+  }, [iAmOnCam, localParticipant, onNotice, cameraAtStart]);
 
   // Fewer people = bigger boxes. 1 fills the stage, 2 side by side, up to 8 in a tidy grid.
   const layout = camTracks.length <= 1 ? "one" : camTracks.length === 2 ? "two" : camTracks.length <= 4 ? "four" : "eight";
@@ -102,6 +107,25 @@ export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice
       <div className="sr-stage-bottom">
         <ClipButton room={room} me={me} onNotice={onNotice} />
         {iAmOnCam ? (
+          <>
+          <button
+            type="button"
+            className="sr-btn"
+            aria-pressed={!localParticipant.isCameraEnabled}
+            onClick={() => {
+              localParticipant.setCameraEnabled(!localParticipant.isCameraEnabled)
+                .catch(() => onNotice("We couldn't turn on your camera. Check your browser's camera permission."));
+            }}
+          >{localParticipant.isCameraEnabled ? "🙂 Video off" : "🎥 Video on"}</button>
+          <button
+            type="button"
+            className="sr-btn"
+            aria-pressed={!localParticipant.isMicrophoneEnabled}
+            onClick={() => {
+              localParticipant.setMicrophoneEnabled(!localParticipant.isMicrophoneEnabled)
+                .catch(() => onNotice("We couldn't turn on your mic. Check your browser's microphone permission."));
+            }}
+          >{localParticipant.isMicrophoneEnabled ? "🔇 Mute" : "🎙️ Unmute"}</button>
           <button
             type="button"
             className="sr-btn"
@@ -123,7 +147,8 @@ export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice
                 setBusy(false);
               }
             }}
-          >{busy ? "Stepping off…" : "Step off camera"}</button>
+          >{busy ? "Stepping off…" : "👀 Just watch"}</button>
+          </>
         ) : (
           <button
             type="button"
