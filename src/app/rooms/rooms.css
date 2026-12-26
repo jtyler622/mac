@@ -429,6 +429,7 @@
   animation: sr-duck-fly 7.8s steps(52, end) forwards, sr-duck-bob 1.6s steps(4, end) infinite;
 }
 .sr-duck.fast { animation-duration: 4.3s, 1.6s; animation-timing-function: steps(30, end), steps(4, end); }
+.sr-duck.welcome { animation-duration: 6.7s, 1.6s; animation-timing-function: steps(45, end), steps(4, end); }
 /* Hovering (or keyboard focus) holds the duck still so it's easy to catch. */
 .sr-duck:hover, .sr-duck:focus-visible { animation-play-state: paused; }
 .sr-duck.rtl { left: auto; right: -280px; flex-direction: row-reverse; animation-name: sr-duck-fly-rtl, sr-duck-bob; }

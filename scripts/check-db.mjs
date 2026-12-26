@@ -763,6 +763,7 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   await setup(a, 36, 1);
   await as(pam);
   res.alone = await one(`select public.catch_room_duck('${a}', 1::smallint)`);
+  res.welcomeAlone = await one(`select public.catch_room_duck('${a}', 0::smallint)`); // welcome duck pays solo
   await setup(a, 36, 2);
   await as(pam);
   const before = Number(await one(`select balance from public.my_points()`));
@@ -783,6 +784,9 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   await db.exec(`select public.toggle_comment_like(${cm})`);
   res.smallFloat = await one(`select floated_at is not null from public.room_comments where id = ${cm}`);
   const b = await newRoom("Duck two");
+  await setup(b, 1, 1);
+  await as(pam);
+  res.welcomeTwice = await one(`select public.catch_room_duck('${b}', 0::smallint)`); // once a day
   await setup(b, 6, 2);
   await as(pam);
   res.tooSoon = await one(`select public.catch_room_duck('${b}', 3::smallint)`);
@@ -795,11 +799,11 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   await setup(d, 36, 2);
   res.d = await catchAll(d);
   await db.exec(`reset role;`);
-  const ok = res.alone === "alone" && res.all === "caught,caught,caught,caught,caught" && res.again === "already"
-    && res.plus52 === 52 && res.mine === "1,2,3,4,5" && res.extend === "extended" && res.net === -8 && res.mins === 25
+  const ok = res.alone === "alone" && res.welcomeAlone === "caught" && res.welcomeTwice === "welcome_used" && res.all === "caught,caught,caught,caught,caught" && res.again === "already"
+    && res.plus52 === 52 && res.mine === "0,1,2,3,4,5" && res.extend === "extended" && res.net === -8 && res.mins === 25
     && res.samRefused && res.smallFloat === true && res.tooSoon === "too_soon" && res.b === "caught,caught,caught,caught,caught"
-    && res.c === "caught,caught,caught,caught,caught" && res.d === "daily_limit,daily_limit,daily_limit,daily_limit,daily_limit";
-  if (ok) console.log("ok  Sesh Rooms ducks: 5 per sesh worth 52, need 2+ people, 15 a day; 20 points = 25 min + 12 back");
+    && res.c === "caught,caught,caught,caught,daily_limit" && res.d === "daily_limit,daily_limit,daily_limit,daily_limit,daily_limit";
+  if (ok) console.log("ok  Sesh Rooms ducks: welcome duck pays solo once a day, the rest need 2+ people, 15 a day; 20 points = 25 min + 12 back");
   else fail(`Sesh Rooms ducks wrong: ${JSON.stringify(res)}`);
 }
 

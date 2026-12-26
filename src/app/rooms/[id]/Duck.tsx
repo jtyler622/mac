@@ -8,19 +8,23 @@ import Sparkles from "./Sparkles";
 // except the 35-minute duck, which is fast (4.3 s) (JT).
 const SLOW_MS = 7_800;
 const FAST_MS = 4_300;
+const WELCOME_MS = 6_700; // the welcome duck, 10 seconds in (JT)
 // The wing swings down for a moment at these points (share of the flight), JT:
 // slow ducks flap 4 times, the 4th as they leave the room; the fast one flaps twice.
 const SLOW_FLAPS = [0.2, 0.4, 0.6]; // + a 4th worked out from the room's width (see exitShare)
 const FAST_FLAPS = [0.29, 0.65];
 const FLAP_MS = 320;
-// JT: ducks at 5, 10, 15, 25 and 35 minutes, worth 5, 5, 12, 15 and 15 Joint Points.
-const DUCKS = [
-  { which: 1, min: 5, points: 5 },
-  { which: 2, min: 10, points: 5 },
-  { which: 3, min: 15, points: 12 },
-  { which: 4, min: 25, points: 15 },
-  { which: 5, min: 35, points: 15, fast: true },
+// JT: a welcome duck 10 seconds in, then ducks at 3, 10, 15, 25 and 35 minutes.
+type Speed = "slow" | "fast" | "welcome";
+const DUCKS: { which: number; sec: number; points: number; speed: Speed }[] = [
+  { which: 0, sec: 10, points: 5, speed: "welcome" },
+  { which: 1, sec: 3 * 60, points: 5, speed: "slow" },
+  { which: 2, sec: 10 * 60, points: 5, speed: "slow" },
+  { which: 3, sec: 15 * 60, points: 12, speed: "slow" },
+  { which: 4, sec: 25 * 60, points: 15, speed: "slow" },
+  { which: 5, sec: 35 * 60, points: 15, speed: "fast" },
 ];
+const FLIGHT_MS: Record<Speed, number> = { slow: SLOW_MS, fast: FAST_MS, welcome: WELCOME_MS };
 
 /**
  * When (as a share of the flight) the duck's body reaches the far edge of the room, so the last
@@ -37,11 +41,11 @@ function exitShare(btn: HTMLButtonElement | null, rtl: boolean) {
   return Math.min(0.95, Math.max(0.65, share));
 }
 
-type Flight = { which: number; points: number; top: number; rtl: boolean; fast: boolean };
+type Flight = { which: number; points: number; top: number; rtl: boolean; speed: Speed };
 
 /**
  * JT's Joint Points ducks: a tiny pixel duck flies across the room with a "N Joint Points!!!" banner
- * at 5, 10, 15, 25 and 35 minutes. Click it (it waits while you hover) for sparkles and the points.
+ * 10 seconds in (the welcome duck) and at 3, 10, 15, 25 and 35 minutes. Click it (it waits while you hover) for sparkles and the points.
  * It flies through the middle of the room at a different height and direction each time, never
  * along the very top or bottom.
  */
@@ -65,14 +69,14 @@ export default function Duck({ roomId, startedAt, onNotice }: {
       const got = new Set((data as number[] | null) ?? []);
       const start = new Date(startedAt).getTime();
       for (const d of DUCKS) {
-        const wait = start + d.min * 60_000 - Date.now();
-        if (got.has(d.which) || wait < -20_000) continue;
+        const wait = start + d.sec * 1000 - Date.now();
+        if (got.has(d.which) || wait < -5_000) continue;
         timers.push(setTimeout(() => setFlight({
           which: d.which,
           points: d.points,
           top: 24 + Math.floor(Math.random() * 38), // 24-62% down: never the very top or bottom
           rtl: Math.random() < 0.5,
-          fast: Boolean(d.fast),
+          speed: d.speed,
         }), Math.max(0, wait)));
       }
     });
@@ -82,8 +86,8 @@ export default function Duck({ roomId, startedAt, onNotice }: {
   // Two flaps on the way across; it's gone once it crosses the screen.
   useEffect(() => {
     if (!flight) return;
-    const ms = flight.fast ? FAST_MS : SLOW_MS;
-    const flaps = flight.fast ? FAST_FLAPS : [...SLOW_FLAPS, exitShare(duckRef.current, flight.rtl)];
+    const ms = FLIGHT_MS[flight.speed];
+    const flaps = flight.speed === "fast" ? FAST_FLAPS : [...SLOW_FLAPS, exitShare(duckRef.current, flight.rtl)];
     const timers = flaps.flatMap((share) => [
       setTimeout(() => setFlap(true), share * ms),
       setTimeout(() => setFlap(false), share * ms + FLAP_MS),
@@ -114,6 +118,7 @@ export default function Duck({ roomId, startedAt, onNotice }: {
       already: "You already caught this duck.",
       alone: "Ducks pay out when at least 2 people are in the sesh. Invite a friend!",
       daily_limit: "Nice catch! You've hit today's limit of 15 ducks, so no points this time.",
+      welcome_used: "Nice catch! The welcome duck pays once a day. More ducks are on the way.",
       too_soon: "The duck got away. Catch the next one!",
       gone: "This sesh is over.",
     };
@@ -127,7 +132,7 @@ export default function Duck({ roomId, startedAt, onNotice }: {
           key={flight.which}
           ref={duckRef}
           type="button"
-          className={`sr-duck${flight.rtl ? " rtl" : ""}${flight.fast ? " fast" : ""}`}
+          className={`sr-duck${flight.rtl ? " rtl" : ""}${flight.speed !== "slow" ? ` ${flight.speed}` : ""}`}
           style={{ top: `${flight.top}%` }}
           onClick={catchIt}
           onAnimationEnd={(e) => { if (e.animationName === "sr-duck-fly" || e.animationName === "sr-duck-fly-rtl") setFlight(null); }}
