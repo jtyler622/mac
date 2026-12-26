@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { mediaUrl, postsHref, timeAgo, type Post } from "@/lib/posts";
+import { MERCH_URL } from "@/lib/site";
 import PostMenu from "./PostMenu";
 import VoteButtons from "./VoteButtons";
 
@@ -10,6 +11,11 @@ export function CloudTop() {
       <path d="M0 45 C-2 30 10 20 28 23 C32 8 58 2 74 14 C88 -4 126 -4 140 11 C156 -2 190 -1 202 13 C216 2 246 5 252 18 C270 9 296 13 299 26 C313 25 322 34 320 45 Z" />
     </svg>
   );
+}
+
+/** JT's rule: every cloud post carries a small Let's Sesh mark. */
+export function CloudMark() {
+  return <p className="post-mark" aria-hidden="true">☁ {MERCH_URL}</p>;
 }
 
 /** Small line above the title: the topic, then the sub-topic, brand or dispensary. Each opens that part of Posts. */
@@ -66,6 +72,7 @@ export default function PostCard({ post, signedIn }: { post: Post; signedIn: boo
           <Link href={`${href}#comments`} className="post-comments-link">Comments: {post.comments}</Link>
           <div className="post-actions"><VoteButtons post={post} signedIn={signedIn} /></div>
         </div>
+        <CloudMark />
       </div>
     </article>
   );

@@ -4,7 +4,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import { mediaUrl, postsHref, type Post, type PostComment } from "@/lib/posts";
-import { CloudTop, PostByline, PostTopicLine } from "../PostCard";
+import { CloudMark, CloudTop, PostByline, PostTopicLine } from "../PostCard";
 import PostMenu from "../PostMenu";
 import VoteButtons from "../VoteButtons";
 import Comments from "./Comments";
@@ -67,6 +67,7 @@ async function OnePost({ params }: { params: PageProps<"/posts/[id]">["params"] 
           ) : null}
           {post.body ? <p className="post-full-words">{post.body}</p> : null}
           <div className="post-card-foot"><div className="post-actions"><VoteButtons post={post} signedIn={signedIn} /></div></div>
+          <CloudMark />
         </div>
       </article>
       <Comments postId={post.id} initial={(comments ?? []) as PostComment[]} signedIn={signedIn} staff={staff === true} />
