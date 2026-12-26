@@ -37,7 +37,7 @@ export default function SuggestedFeed({ initial, myId }: { initial: Row[]; myId:
   return (
     <div className="circle-feed cloud-grid size-m">
       {rows.map((r) => (
-        <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} />
+        <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} showHigh />
       ))}
       {!done && <div ref={sentinel} className="muted small feed-more">{loading ? "Loading more…" : ""}</div>}
       {done && rows.length > 3 && <p className="muted small feed-more">You&apos;re all caught up.</p>}

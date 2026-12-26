@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import LogCard, { type LogCardData } from "@/components/LogCard";
+import HowHighCloud from "@/components/HowHighCloud";
 import { activityLabel } from "@/lib/activities";
 import { createClient } from "@/lib/supabase/server";
 import StrainNotes from "./StrainNotes";
@@ -55,6 +56,7 @@ async function Feed() {
 
   return (
     <>
+      {myId && <HowHighCloud />}
       {!myId && (
         <section className="card visitor-banner">
           <p>
@@ -94,7 +96,7 @@ async function Feed() {
           <h2>Mentioned you</h2>
           <p className="muted small">Friends who tagged you in their logs.</p>
           <div className="circle-feed cloud-grid size-m">
-            {mentions.map((c) => <LogCard key={c.log_id} log={c} matching={[]} myId={myId} />)}
+            {mentions.map((c) => <LogCard key={c.log_id} log={c} matching={[]} myId={myId} showHigh />)}
           </div>
         </section>
       )}
@@ -106,7 +108,7 @@ async function Feed() {
           <p className="muted card empty-circle">No matches from friends this week yet.</p>
         ) : (
           <div className="circle-feed cloud-grid size-m">
-            {likeYou.map((r) => <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} />)}
+            {likeYou.map((r) => <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} showHigh />)}
           </div>
         )}
       </section>}

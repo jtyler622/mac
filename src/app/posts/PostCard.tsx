@@ -3,6 +3,7 @@ import { mediaUrl, postsHref, timeAgo, type Post } from "@/lib/posts";
 import { SITE_DOMAIN } from "@/lib/site";
 import PostMenu from "./PostMenu";
 import VoteButtons from "./VoteButtons";
+import UserHigh from "@/components/UserHigh";
 
 /** The cumulus top that every post grows out of. */
 export function CloudTop() {
@@ -39,6 +40,7 @@ export function PostByline({ username, avatar, at }: { username: string; avatar:
     <p className="post-byline">
       {avatar ? <img src={avatar} alt="" width={26} height={26} /> : null}
       <Link href={`/u/${username}`}>@{username}</Link>
+      <UserHigh username={username} />
       <time dateTime={at} suppressHydrationWarning>{timeAgo(at)}</time>
     </p>
   );

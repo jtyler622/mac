@@ -1,19 +1,14 @@
-import Joint from "./Joint";
-import { highLabel } from "@/lib/high";
+import { highLabel, highShort } from "@/lib/high";
 
-/** "CoolGuy420 🚬🚬 Stoned": the joints someone picked today, next to their username. */
+/** "CoolGuy420 · Stoned": what someone picked today, next to their username (words only). */
 export default function HighBadge({ level }: { level: number | null | undefined }) {
   const label = highLabel(level);
-  if (!label || !level) return null;
+  const short = highShort(level);
+  if (!label || !short) return null;
   return (
-    <span className="high-badge" title={`How high: ${label}`}>
-      <span className="high-badge-joints" aria-hidden="true">
-        {Array.from({ length: level }, (_, i) => <Joint key={i} lit size={18} />)}
-      </span>
-      <span className="high-badge-label">
-        <span className="sr-only">How high: </span>
-        {label}
-      </span>
+    <span className="high-badge" title={`So high, I'm: ${label}`}>
+      <span className="sr-only">So high, I&apos;m: </span>
+      {short === label ? label : <abbr title={label}>{short}</abbr>}
     </span>
   );
 }

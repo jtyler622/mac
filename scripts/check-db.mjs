@@ -807,20 +807,33 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   else fail(`Sesh Rooms ducks wrong: ${JSON.stringify(res)}`);
 }
 
-// "How High Are You?": set, change, clear, 24-hour expiry, shown on feed cards.
+// "How High Are You?": set, share or keep private, clear, 24-hour expiry, shown on feed cards.
 await as(b);
 await db.exec(`select public.set_my_high(3::smallint)`);
+const hhMine = await one(`select public.high_level_of('${b}')`);
+await as(a);
+const hhPrivate = await one(`select public.high_level_of('${b}')`);
+await as(b);
+await db.exec(`select public.set_my_high(3::smallint, true)`);
+await as(a);
 const hh1 = await one(`select public.high_level_of('${b}')`);
 const hhCard = await one(`select high_level from public.log_cards where user_id = '${b}' limit 1`);
+const hhNames = await one(`select count(*)::int from public.high_levels_for(array[(select username from public.profiles where id = '${b}')])`);
+await as(b);
+const hhShared = await one(`select shared from public.my_high()`);
 await expectError(`select public.set_my_high(5::smallint)`, "how high level 5");
 await db.exec(`select public.set_my_high(null)`);
 const hh2 = await one(`select public.high_level_of('${b}')`);
-await db.exec(`select public.set_my_high(2::smallint)`);
+await db.exec(`select public.set_my_high(2::smallint, true)`);
 await db.exec(`reset role;`);
 await db.exec(`update public.high_levels set set_at = now() - interval '25 hours' where user_id = '${b}'`);
+await as(a);
 const hh3 = await one(`select public.high_level_of('${b}')`);
-if (hh1 === 3 && hhCard === 3 && hh2 === null && hh3 === null) console.log("ok  how high: set 3, shown on cards, clears on tap, expires after 24 hours");
-else fail(`how high wrong: ${JSON.stringify({ hh1, hhCard, hh2, hh3 })}`);
+await db.exec(`reset role;`);
+const hhRes = { hhMine, hhPrivate, hh1, hhCard, hhNames, hhShared, hh2, hh3 };
+if (hhMine === 3 && hhPrivate === null && hh1 === 3 && hhCard === 3 && hhNames === 1 && hhShared === true && hh2 === null && hh3 === null)
+  console.log("ok  how high: private until shared, shown on cards and by username, clears on tap, expires after 24 hours");
+else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
 // Posts: a topic is required, Brands and Dispo's can name one, votes switch, 3 reports hide a post.
 {
   const u = (n) => `00000000-0000-0000-0000-0000000001${String(n).padStart(2, "0")}`;

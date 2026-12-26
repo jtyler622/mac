@@ -1200,3 +1200,21 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .how-high-pick { background: rgba(255, 255, 255, 0.6); }
 .how-high-pick:hover { background: #fff; }
 .how-high-note { color: #5a5640; }
+
+/* How High round 2: Share question, then a small "So High, I'm:" cloud */
+.how-high-share { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.how-high-share .button-primary { padding: 10px 20px; min-height: 44px; }
+.how-high-share-no { font: inherit; font-weight: 600; min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 2px solid var(--olive); background: #fff; color: var(--olive-dark); cursor: pointer; }
+.how-high-share-no:hover { background: #f6f1e6; }
+.how-high-share-no:focus-visible, .how-high-done:focus-visible { outline: 3px solid var(--olive-dark); outline-offset: 2px; }
+.how-high.how-high-small { max-width: 360px; aspect-ratio: 360 / 120; }
+.how-high-done { font: inherit; color: inherit; background: none; border: 0; border-radius: 40px; cursor: pointer; inset: 20% 12% 14%; }
+.how-high-so { font-size: 1.02rem; color: var(--olive-dark); }
+.how-high-so strong { color: #2f6b2a; }
+.how-high-small .how-high-note { font-size: 0.7rem; }
+.how-high-small .how-high-icons { height: 10px; }
+@media (max-width: 600px) {
+  .how-high.how-high-small { aspect-ratio: 360 / 140; }
+}
+.high-badge { padding: 1px 8px; border-radius: 999px; background: #eef7ea; border: 1px solid #b9d8b2; font-size: 0.72rem; }
+.high-badge abbr { text-decoration: none; }
