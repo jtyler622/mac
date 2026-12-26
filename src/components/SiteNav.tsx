@@ -8,6 +8,7 @@ import FriendsPopup from "./FriendsPopup";
 
 const MEMBER_LINKS = [
   { href: "/feed", label: "Feed" },
+  { href: "/posts", label: "Posts" },
   { href: "/journal", label: "Journal" },
   { href: "/rooms", label: "Sesh Rooms" },
   { href: "/terpenes", label: "Terpenes" },
@@ -18,6 +19,7 @@ const MEMBER_LINKS = [
 // "+ Log a strain" lives only on the Strain Journal, as its floating button (JT, 2026-12-17).
 const VISITOR_LINKS = [
   { href: "/feed", label: "Feed" },
+  { href: "/posts", label: "Posts" },
   { href: "/terpenes", label: "Terpenes" },
   { href: "/sign-in", label: "Sign in" },
 ];
