@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { mediaUrl, postsHref, timeAgo, type Post } from "@/lib/posts";
-import { MERCH_URL } from "@/lib/site";
+import { SITE_DOMAIN } from "@/lib/site";
 import PostMenu from "./PostMenu";
 import VoteButtons from "./VoteButtons";
 
@@ -15,7 +15,7 @@ export function CloudTop() {
 
 /** JT's rule: every cloud post carries a small Let's Sesh mark. */
 export function CloudMark() {
-  return <p className="post-mark" aria-hidden="true">☁ {MERCH_URL}</p>;
+  return <p className="post-mark" aria-hidden="true">☁ {SITE_DOMAIN}</p>;
 }
 
 /** Small line above the title: the topic, then the sub-topic, brand or dispensary. Each opens that part of Posts. */
