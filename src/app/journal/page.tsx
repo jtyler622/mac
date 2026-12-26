@@ -11,6 +11,7 @@ import RankPopup, { type RankLog } from "./RankPopup";
 import FavoritesEditor, { type EditableFavorite } from "@/components/FavoritesEditor";
 import RecentStrains from "@/components/RecentStrains";
 import { fetchRecentStrains } from "@/lib/recent";
+import HowHighCloud from "@/components/HowHighCloud";
 
 export const metadata: Metadata = { title: "Strain Journal | Let's Sesh" };
 
@@ -19,6 +20,8 @@ export default function JournalPage({ searchParams }: PageProps<"/journal">) {
     <>
       <SiteHeader />
       <main className="page">
+        {/* "How High Are You?" stays at the top of the page people land on after signing in (JT). */}
+        <HowHighCloud />
         <div className="page-title">
           <h1>Strain Journal</h1>
           <div className="title-actions">

@@ -1137,3 +1137,66 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .breathe-label { font-size: 1.3rem; font-weight: 600; color: var(--olive-dark); }
 .breathe-tips { text-align: left; display: grid; gap: 6px; padding-left: 1.2em; }
 @media (prefers-reduced-motion: reduce) { .breathe-cloud { transition: none; } }
+
+/* ---------- "How High Are You?" (JT 2026-12-26): a tight oval cloud ---------- */
+.how-high { position: relative; max-width: 620px; margin: 6px auto 18px; aspect-ratio: 420 / 170; }
+.how-high-shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 10px rgba(81, 75, 43, 0.12)); }
+.how-high-shape path { fill: var(--white); stroke: #5b5640; stroke-width: 2.2px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.how-high-body { position: absolute; inset: 15% 9% 9%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+.how-high-title { font-size: 1.05rem; color: var(--olive-dark); margin: 0; }
+.how-high-joints { display: flex; justify-content: center; gap: 6px; flex-wrap: nowrap; }
+.how-high-pick {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 88px; min-height: 52px; padding: 5px 8px;
+  border: 1.5px solid transparent; border-radius: 999px; background: none; color: var(--muted); font: inherit; cursor: pointer;
+}
+.how-high-pick:hover { background: #f6f1e6; }
+.how-high-pick:focus-visible { outline: 3px solid var(--olive-dark); outline-offset: 2px; }
+.how-high-pick:disabled { cursor: default; }
+.how-high-icons { display: flex; gap: 1px; height: 12px; align-items: center; }
+.how-high-label { font-size: 0.76rem; font-weight: 600; white-space: nowrap; }
+.how-high-pick.on .how-high-label { color: #2f6b2a; }
+.how-high-pick.picked { border-color: #3f8a37; background: #eef7ea; }
+.how-high-pick.picked .how-high-label { font-weight: 800; }
+.how-high-note { font-size: 0.72rem; color: var(--muted); margin: 0; }
+/* The joint icon: grey until lit, then green outline and a glowing ember. */
+.joint { display: block; overflow: visible; }
+.joint .joint-body { fill: #e4e1d8; stroke: #8f8a7a; stroke-width: 1.2; }
+.joint .joint-tip { fill: #cfc9b8; stroke: #8f8a7a; stroke-width: 1; }
+.joint .joint-ember { fill: #bdb8a8; }
+.joint.lit .joint-body { fill: #fffdf6; stroke: #3f8a37; stroke-width: 1.6; }
+.joint.lit .joint-tip { fill: #d9b98a; stroke: #3f8a37; }
+.joint.lit .joint-ember { fill: #e8611c; filter: drop-shadow(0 0 2px #ff9a3c); }
+.joint .joint-smoke { fill: none; stroke: #b8b3a6; stroke-width: 1.2; stroke-linecap: round; }
+/* Next to a username: joints + level. */
+.high-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: 0.72rem; font-weight: 700; color: #2f6b2a; white-space: nowrap; }
+.high-badge-joints { display: inline-flex; gap: 1px; }
+@media (max-width: 560px) {
+  .how-high { aspect-ratio: auto; min-height: 170px; }
+  .how-high-body { inset: 16% 7% 10%; }
+  .how-high-joints { flex-wrap: wrap; gap: 2px; }
+  .how-high-pick { min-width: 74px; min-height: 44px; padding: 4px 6px; }
+  .how-high-label { font-size: 0.7rem; }
+}
+/* Tighter oval (JT: small, tight, like an oval, still a cloud). */
+.how-high { max-width: 560px; aspect-ratio: 420 / 135; margin: 0 auto 14px; }
+.how-high-body { inset: 17% 10% 11%; gap: 2px; }
+.how-high-title { font-size: 1rem; }
+.how-high-pick { min-height: 44px; padding: 4px 8px; min-width: 80px; }
+.how-high-icons { height: 14px; }
+@media (max-width: 560px) {
+  .how-high { aspect-ratio: 420 / 190; min-height: 0; }
+  .how-high-body { inset: 15% 6% 10%; }
+  .how-high-joints { flex-wrap: nowrap; gap: 0; }
+  .how-high-pick { min-width: 0; flex: 1 1 0; padding: 4px 2px; }
+  .how-high-label { white-space: normal; font-size: 0.66rem; line-height: 1.15; }
+  .how-high-icons .joint { width: 16px; height: 6px; }
+  .how-high-note { font-size: 0.64rem; }
+}
+.how-high-joints { align-items: stretch; } .how-high-pick { justify-content: center; }
+
+/* Fluffy cloud look (JT's references 2026-12-26): no outline, soft puffs, shade underneath */
+.fluffy-cloud { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.how-high-shape { filter: none; }
+.how-high-pick { background: rgba(255, 255, 255, 0.6); }
+.how-high-pick:hover { background: #fff; }
+.how-high-note { color: #5a5640; }
