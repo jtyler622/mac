@@ -1,0 +1,72 @@
+import Link from "next/link";
+import { mediaUrl, postsHref, timeAgo, type Post } from "@/lib/posts";
+import PostMenu from "./PostMenu";
+import VoteButtons from "./VoteButtons";
+
+/** The cumulus top that every post grows out of. */
+export function CloudTop() {
+  return (
+    <svg className="post-cloud-top" viewBox="0 0 320 44" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 45 C-2 30 10 20 28 23 C32 8 58 2 74 14 C88 -4 126 -4 140 11 C156 -2 190 -1 202 13 C216 2 246 5 252 18 C270 9 296 13 299 26 C313 25 322 34 320 45 Z" />
+    </svg>
+  );
+}
+
+/** Small line above the title: the topic, then the sub-topic, brand or dispensary. Each opens that part of Posts. */
+export function PostTopicLine({ post }: { post: Post }) {
+  return (
+    <p className="post-topic">
+      <Link href={postsHref({ topic: post.topic_slug_out })}>{post.topic}</Link>
+      {post.about ? (
+        <>
+          <span aria-hidden="true"> › </span>
+          <Link href={postsHref({ topic: post.topic_slug_out, about: post.about })}>{post.about}</Link>
+          {post.about_place ? <span className="post-place"> ({post.about_place})</span> : null}
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+export function PostByline({ username, avatar, at }: { username: string; avatar: string | null; at: string }) {
+  return (
+    <p className="post-byline">
+      {avatar ? <img src={avatar} alt="" width={26} height={26} /> : null}
+      <Link href={`/u/${username}`}>@{username}</Link>
+      <time dateTime={at} suppressHydrationWarning>{timeAgo(at)}</time>
+    </p>
+  );
+}
+
+/**
+ * One post on the board, laid out like JT's 2021 doc: who wrote it top left, the menu top right, the topic
+ * in small text over the title, comments bottom left, thumbs bottom right.
+ */
+export default function PostCard({ post, signedIn }: { post: Post; signedIn: boolean }) {
+  const href = `/posts/${post.id}`;
+  const still = post.media_kind === "video" ? post.poster_path : post.media_path;
+  return (
+    <article className="post-card" aria-labelledby={`post-${post.id}`}>
+      <CloudTop />
+      <div className="post-card-body">
+        <div className="post-card-head">
+          <PostByline username={post.username} avatar={post.avatar_path} at={post.created_at} />
+          <PostMenu post={post} signedIn={signedIn} />
+        </div>
+        <PostTopicLine post={post} />
+        <h2 id={`post-${post.id}`} className="post-card-title"><Link href={href}>{post.title}</Link></h2>
+        {still ? (
+          <Link href={href} className="post-still" tabIndex={-1} aria-hidden="true">
+            <img src={mediaUrl(still)} alt="" loading="lazy" />
+            {post.media_kind === "video" ? <span className="post-play">▶</span> : null}
+          </Link>
+        ) : null}
+        {post.body ? <p className={`post-words${still ? " short" : ""}`}>{post.body}</p> : null}
+        <div className="post-card-foot">
+          <Link href={`${href}#comments`} className="post-comments-link">Comments: {post.comments}</Link>
+          <div className="post-actions"><VoteButtons post={post} signedIn={signedIn} /></div>
+        </div>
+      </div>
+    </article>
+  );
+}

@@ -807,6 +807,82 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   else fail(`Sesh Rooms ducks wrong: ${JSON.stringify(res)}`);
 }
 
+// Posts: a topic is required, Brands and Dispo's can name one, votes switch, 3 reports hide a post.
+{
+  const u = (n) => `00000000-0000-0000-0000-0000000001${String(n).padStart(2, "0")}`;
+  const [hal, pam, third, sam] = [0, 1, 2, 3].map(u);
+  const topic = async (slug) => one(`select id from public.post_topics where slug = '${slug}'`);
+  const refused = (sql) => db.query(sql).then(() => false, (e) => e.message);
+  const res = {};
+  await db.exec("reset role");
+  // The file can be run twice.
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261227000040_posts.sql"), "utf8"));
+  const [brands, dispos, movies] = [await topic("brands"), await topic("dispos"), await topic("movies")];
+  await as(hal);
+  res.noTopic = await refused(`select public.create_post(null, 'No topic here', 'hello')`);
+  res.empty = await refused(`select public.create_post(${movies}::smallint, 'Nothing in it')`);
+  res.sale = await refused(`select public.create_post(${movies}::smallint, 'Got zips', 'venmo me')`);
+  res.otherFolder = await refused(`select public.create_post(${movies}::smallint, 'Not mine', null, null, null, 'photo', '${pam}/x.jpg')`);
+  const p1 = await one(`select public.create_post(${dispos}::smallint, 'Nice shop', 'Eighths were $35 and the staff knew their terps', 'Buzzy', 'Ithaca, NY')`);
+  const p2 = await one(`select public.create_post(${brands}::smallint, 'Great carts', 'Loved these', 'Fernway')`);
+  const p3 = await one(`select public.create_post(${movies}::smallint, 'Movie night', null, 'studio ghibli', null, 'photo', '${hal}/abc-1.jpg')`);
+  res.ownVote = await refused(`select public.vote_post(${p1}, 1::smallint)`);
+  await as(pam);
+  await db.exec(`select public.vote_post(${p1}, 1::smallint); select public.vote_post(${p1}, (-1)::smallint); select public.vote_post(${p2}, 1::smallint)`);
+  await db.exec(`select public.add_post_comment(${p2}, 'Same here')`);
+  res.slur = await refused(`select public.add_post_comment(${p2}, 'text me for a deal')`);
+  await db.exec("reset role");
+  res.words = [];
+  for (const [text, bad] of [["Let's pick a strain, these pics are each in kind", false], ["n1gg3r", true], ["n i g g e r s", true], ["White Power", true], ["you faggots", true], ["I'm a gram and a half in", false]]) {
+    if ((await one(`select public.text_has_slur('${text.replaceAll("'", "''")}')`)) !== bad) res.words.push(text);
+  }
+  res.roomsFalsePositive = await one(`select public.name_is_blocked('Let''s pick a strain')`);
+  await as(pam);
+  res.notYours = await refused(`select public.delete_post(${p1})`);
+  res.direct = await refused(`select * from public.posts`);
+  const row = (await db.query(`select * from public.posts_page('dispos')`)).rows[0];
+  res.dispo = `${row.about}|${row.about_place}|${row.likes}|${row.my_vote}|${row.mine}`;
+  res.popular = Number((await db.query(`select id from public.posts_page(null, null, 'popular')`)).rows[0].id) === Number(p2);
+  await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub', '', false);`);
+  res.visitor = (await db.query(`select * from public.posts_page()`)).rows.length;
+  res.visitorComments = (await db.query(`select * from public.post_comment_list(${p2})`)).rows.length;
+  res.visitorPost = await refused(`select public.create_post(${movies}::smallint, 'Visitor', 'hi there')`);
+  res.about = (await db.query(`select about from public.posts_page(null, null, 'new', ${p3})`)).rows[0].about;
+  await as(pam);
+  // Following only Horror doesn't bring in a Studio Ghibli post; following all of Movies does.
+  await db.exec(`insert into public.topic_follows (user_id, topic_id, about) values ('${pam}', ${movies}, 'horror')`);
+  res.subFollow = (await db.query(`select id from public.posts_page(null, null, 'new', null, 'mine')`)).rows.length > 0;
+  await db.exec(`insert into public.topic_follows (user_id, topic_id) values ('${pam}', ${movies})`);
+  res.followed = (await db.query(`select id from public.posts_page(null, null, 'new', null, 'mine')`)).rows.map((r) => Number(r.id)).join() === String(p3);
+  res.followOther = await refused(`insert into public.topic_follows (user_id, topic_id) values ('${hal}', ${movies})`);
+  await db.exec(`delete from public.topic_follows where user_id = '${pam}' and about = ''; select public.save_post(${p2}, true)`);
+  res.savedCount = (await db.query(`select id from public.posts_page(null, null, 'new', null, 'saved')`)).rows.length;
+  res.searched = [(await db.query(`select id from public.posts_page(null, null, 'new', null, 'all', 'staff  BUZZY')`)).rows.length, (await db.query(`select id from public.posts_page(null, null, 'new', null, 'all', 'buzzy carts')`)).rows.length].join();
+  res.topicRow = (await db.query(`select following, cardinality(subtopics) as n from public.post_topic_list() where slug = 'movies'`)).rows[0];
+  for (const who of [pam, third, sam]) {
+    await as(who);
+    await db.exec(`select public.report_post(${p1}, 'spam'); select public.report_post(${p1}, 'spam')`);
+  }
+  res.hidden = (await db.query(`select * from public.posts_page('dispos')`)).rows.length;
+  res.keepRefused = await refused(`select public.keep_reported(${p1})`);
+  await db.exec(`reset role; update public.profiles set role = 'moderator' where id = '${sam}'`);
+  await as(sam);
+  res.queue = (await db.query(`select * from public.reported_posts()`)).rows[0]?.reports;
+  await db.exec(`select public.keep_reported(${p1})`);
+  res.back = (await db.query(`select * from public.posts_page('dispos')`)).rows.length;
+  await db.exec(`reset role; update public.profiles set role = 'member' where id = '${sam}'; insert into public.room_lockouts (user_id, kind) values ('${sam}', 'restricted')`);
+  await as(sam);
+  res.restricted = await refused(`select public.add_post_comment(${p2}, 'hi')`);
+  await as(hal);
+  res.files = await one(`select public.delete_post(${p3})`);
+  await db.exec(`reset role; delete from public.room_lockouts where user_id = '${sam}'`);
+  const ok = res.noTopic && res.empty && res.sale && res.otherFolder && res.ownVote && res.slur && res.notYours && res.direct && res.visitorPost
+    && res.keepRefused && res.restricted && res.dispo === "Buzzy|Ithaca, NY|0|-1|false" && res.popular && res.visitor === 3 && res.visitorComments === 1
+    && res.about === 'Studio Ghibli' && res.followed && res.followOther && res.topicRow.following.join() === 'horror' && res.topicRow.n === 9 && res.searched === '1,0' && res.savedCount === 1 && res.subFollow === false && res.hidden === 0 && res.queue === 3 && res.back === 1 && res.files?.length === 1 && res.words.length === 0;
+  if (ok) console.log("ok  Posts: topic required, sub-topics, brands and dispos, following, saving, search, votes, comments, visitors read only, 3 reports hide, staff restore");
+  else fail(`Posts wrong: ${JSON.stringify(res)}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

@@ -9,8 +9,8 @@ const NO_AGE_GATE = ["/age-check", "/api/", "/auth/", "/privacy", "/termsofservi
 // Pages a Google sign-up can see before finishing on /welcome.
 const BEFORE_PROFILE = ["/welcome", "/age-check", "/api/", "/auth/", "/reset-password", "/privacy", "/termsofservice", "/terms"];
 // Pages that need a signed-in user.
-// The Feed and the Terpene Library are open to visitors (JT, 2026-12-17).
-const SIGNED_IN_ONLY = ["/reset-password", "/onboarding", "/profile", "/journal", "/try", "/friends", "/u/", "/points", "/rooms", "/contact"];
+// The Feed, Posts and the Terpene Library are open to visitors (JT, 2026-12-17).
+const SIGNED_IN_ONLY = ["/reset-password", "/onboarding", "/profile", "/journal", "/try", "/friends", "/u/", "/points", "/rooms", "/contact", "/posts/reports"];
 
 const startsWithAny = (path: string, prefixes: string[]) => prefixes.some((p) => path.startsWith(p));
 
@@ -32,8 +32,8 @@ export async function proxy(request: NextRequest) {
 
   // 2. Keep the sign-in session fresh, and send signed-out visitors to sign in.
   const { response, userId, needsProfile } = await updateSession(request);
-  // Logging a strain is what asks a visitor to make an account.
-  if (!userId && path.startsWith("/journal/new")) {
+  // Logging a strain or writing a post is what asks a visitor to make an account.
+  if (!userId && (path.startsWith("/journal/new") || path.startsWith("/posts/new"))) {
     return redirectTo(request, "/sign-up", here);
   }
   if (!userId && (startsWithAny(path, SIGNED_IN_ONLY) || path.startsWith("/welcome"))) {
