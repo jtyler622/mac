@@ -1,0 +1,35 @@
+/* Open-and-close side bar (SideDrawer): a tab on the left edge, a cloud-white panel when open. */
+.side-drawer { position: fixed; left: 0; top: 140px; z-index: 60; display: flex; align-items: flex-start; pointer-events: none; }
+.side-drawer > * { pointer-events: auto; }
+.side-drawer-tab {
+  order: 2; writing-mode: vertical-rl; display: inline-flex; align-items: center; gap: 8px;
+  background: #4c1469; color: #fff; border: 0; border-radius: 0 14px 14px 0; padding: 14px 8px;
+  font-weight: 700; font-size: 0.85rem; cursor: pointer; box-shadow: 2px 4px 14px rgba(0, 0, 0, 0.2); min-width: 36px;
+}
+.side-drawer-arrow { writing-mode: horizontal-tb; font-size: 1.1rem; line-height: 1; }
+.side-drawer-tab:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.side-drawer-badge {
+  writing-mode: horizontal-tb; background: #3fb950; color: #08260f; border-radius: 999px;
+  min-width: 20px; padding: 1px 6px; font-size: 0.72rem; text-align: center;
+}
+.side-drawer-panel {
+  order: 1; width: 260px; max-height: calc(100vh - 170px); overflow-y: auto; background: #fffdf7;
+  border-radius: 0 22px 22px 0; box-shadow: 4px 8px 28px rgba(0, 0, 0, 0.22); padding: 14px 14px 18px;
+}
+.side-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 2px solid #e6dfcc; padding-bottom: 8px; margin-bottom: 10px; }
+.side-drawer-head h2 { font-size: 1.05rem; margin: 0; }
+.side-drawer-x { border: 0; background: none; width: 32px; height: 32px; border-radius: 999px; cursor: pointer; font-size: 0.9rem; }
+.side-drawer-x:focus-visible { outline: 2px solid var(--orange); }
+.side-drawer-backdrop { display: none; }
+@media (max-width: 899px) {
+  .side-drawer { top: 96px; }
+  .side-drawer-panel { width: min(82vw, 300px); max-height: calc(100vh - 120px); }
+  .side-drawer-tab { padding: 10px 6px; font-size: 0.78rem; }
+  .side-drawer.open .side-drawer-backdrop {
+    display: block; position: fixed; inset: 0; z-index: -1; background: rgba(20, 10, 30, 0.35); border: 0; pointer-events: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .side-drawer-panel:not([hidden]) { animation: side-drawer-in 160ms ease-out; }
+}
+@keyframes side-drawer-in { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }

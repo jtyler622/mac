@@ -478,3 +478,16 @@
   .sr-sparkles { animation: none; }
   .sr-sparkle { animation-duration: 0.01s; opacity: 1; }
 }
+
+/* Friends online (side bar in a Sesh Room). */
+.online-friends { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.online-friends li { display: flex; align-items: center; gap: 8px; }
+.online-friend { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; text-decoration: none; color: var(--text); }
+.online-friend-name { display: grid; min-width: 0; line-height: 1.2; }
+.online-friend-name strong, .online-friend-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.online-friend-invite {
+  flex: none; border: 1.5px solid #4c1469; color: #4c1469; background: #fff; border-radius: 999px;
+  padding: 4px 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer; min-height: 30px;
+}
+.online-friend-invite:disabled { border-color: #8f8a7a; color: #5e5a4c; cursor: default; }
+.online-friend-invite:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
