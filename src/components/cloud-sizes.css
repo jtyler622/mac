@@ -1,0 +1,138 @@
+/* Strain clouds that shrink from one to four per row (JT's sketch, 2026-12-18). */
+.cloud-page { width: 100%; }
+.clouds { list-style: none; display: grid; gap: 22px 28px; margin: 0 auto; align-items: start; }
+.clouds-a { grid-template-columns: minmax(0, 1fr); max-width: 660px; }
+.clouds-b { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 860px; }
+.clouds-c { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 20px; max-width: 960px; }
+.clouds-d { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; }
+/* Words scale with their own cloud, so a cloud reads the same on a phone and a desktop. */
+.clouds > li { position: relative; container-type: inline-size; min-width: 0; }
+.clouds > li:hover, .clouds > li:focus-within { z-index: 2; }
+.clouds-mark { margin-top: 18px; text-align: center; font-size: 0.75rem; font-weight: 600; color: #6f6a5c; }
+
+.cloud-open > .sc-sized { transition: transform 0.2s ease; }
+.cloud-open:hover > .sc-sized { transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) {
+  .cloud-open > .sc-sized { transition: none; }
+  .cloud-open:hover > .sc-sized { transform: none; }
+}
+
+/* A: the whole entry, as tall as it needs to be. */
+.sc-size-a .sc-body { position: relative; inset: auto; padding: clamp(40px, 11cqw, 72px) 11% clamp(30px, 8cqw, 52px); }
+.sc-size-a .sc-name { font-size: clamp(1.4rem, 6cqw, 2rem); }
+.sc-size-a .sc-head .hearts { font-size: 1.2rem; }
+.sc-size-a .sc-brand { white-space: normal; }
+.sc-size-a .sc-bottom { padding-top: 14px; flex-wrap: wrap; }
+
+.sc-size-a .sc-corners { padding: 0 5%; }
+.sc-sized .sc-name-open { padding-bottom: 0.14em; } /* room for g and y */
+
+/* B, C and D: fixed shapes, so rows line up. */
+.sc-size-b { aspect-ratio: 1 / 0.76; }
+.sc-size-c { aspect-ratio: 1 / 0.88; }
+.sc-size-d { aspect-ratio: 1 / 0.8; }
+.sc-size-b .sc-body, .sc-size-c .sc-body, .sc-size-d .sc-body { justify-content: center; overflow: hidden; }
+.sc-size-b .sc-body { inset: 13% 9% 9%; }
+.sc-size-c .sc-body, .sc-size-d .sc-body { inset: 12% 8% 12%; }
+.sc-size-b .sc-head, .sc-size-c .sc-head, .sc-size-d .sc-head { margin-top: 0; }
+.sc-size-b .sc-main { margin-top: 2cqw; }
+.sc-size-b .sc-name { font-size: clamp(0.92rem, 7cqw, 1.6rem); }
+.sc-size-c .sc-name { font-size: clamp(0.76rem, 7.6cqw, 1.3rem); }
+.sc-size-d .sc-name { font-size: clamp(0.7rem, 8.4cqw, 1.15rem); overflow-wrap: anywhere; }
+.sc-size-b .sc-head .hearts { font-size: clamp(0.8rem, 5cqw, 1.1rem); }
+.sc-size-c .sc-head .hearts { font-size: clamp(0.72rem, 5.6cqw, 1rem); }
+.sc-size-d .sc-head .hearts { font-size: clamp(0.68rem, 7cqw, 1rem); }
+.sc-size-b .sc-terps, .sc-size-b .sc-puffs { gap: 5px; margin-top: 6px; }
+.sc-size-c .sc-terps { gap: 4px; margin-top: 5px; }
+.sc-size-b .sc-terp, .sc-size-c .sc-terp { font-size: clamp(0.7rem, 4cqw, 0.82rem); padding: 2px 9px; gap: 5px; white-space: nowrap; }
+.sc-size-b .sc-puff { font-size: clamp(0.7rem, 3.6cqw, 0.78rem); padding: 2px 9px; }
+.sc-size-b .sc-bottom { flex: none; margin-top: auto; }
+
+/* Phones: less room, so a taller cloud and fewer ovals. */
+@container (max-width: 260px) {
+  .sc-size-b { aspect-ratio: 1 / 1.12; }
+  .sc-size-b .sc-body { inset: 11% 7% 8%; }
+  .sc-size-b .sc-terp small, .sc-size-c .sc-terp small, .sc-size-b .sc-bottom { display: none; }
+  .sc-size-b .sc-terps > :nth-child(n + 3), .sc-size-b .sc-puffs > :nth-child(n + 3) { display: none; }
+}
+@container (max-width: 160px) {
+  .sc-size-c { aspect-ratio: 1 / 1.15; }
+  .sc-size-c .sc-body { inset: 10% 3% 11%; overflow: visible; }
+  .sc-size-c .sc-terp { border: 0; background: none !important; padding: 0; gap: 3px; line-height: 1.3; font-size: 0.66rem; letter-spacing: -0.02em; }
+  .sc-size-c .sc-terp .dot { width: 8px; height: 8px; box-shadow: none; flex: none; }
+  .sc-size-c .sc-terps { gap: 1px; flex-direction: column; align-items: center; }
+  .sc-size-d { aspect-ratio: 1 / 1.05; }
+  .sc-size-d .sc-body { inset: 10% 4% 11%; }
+  .sc-size-d .sc-name { line-height: 1.15; }
+}
+@media (max-width: 600px) {
+  .clouds-a, .clouds-b { gap: 16px 12px; }
+  .clouds-c { gap: 12px 8px; }
+  .clouds-d { gap: 10px 5px; }
+}
+
+@container (max-width: 100px) {
+  .sc-size-c .sc-terps > :nth-child(n + 2) { display: none; }
+}
+
+/* "+≡ Want to try", "+ New" and "Filter" */
+.cloud-tools { display: flex; justify-content: center; align-items: center; gap: 18px; margin: 0 auto 18px; }
+.cloud-button {
+  position: relative; display: inline-grid; place-items: center; min-width: 118px; min-height: 64px; padding: 0 18px;
+  border: 0; background: none; font: inherit; font-weight: 600; color: var(--olive-dark); text-decoration: none; cursor: pointer;
+}
+.cloud-button > .fluffy-cloud { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cloud-button-words { position: relative; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cloud-button:hover .cloud-button-words { text-decoration: underline; text-underline-offset: 3px; }
+.cloud-button:focus-visible { outline: 3px solid var(--olive-dark); outline-offset: 3px; border-radius: 28px; }
+.cloud-button.round { min-width: 74px; padding: 0 10px; }
+.cloud-button-count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--olive-dark); color: var(--white); font-size: 0.75rem; line-height: 20px; }
+@media (max-width: 600px) {
+  .cloud-tools { gap: 8px; }
+  .cloud-button { min-width: 98px; padding: 0 12px; font-size: 0.88rem; }
+}
+
+@media (max-width: 360px) {
+  .cloud-tools { gap: 4px; }
+  .cloud-button { min-width: 84px; padding: 0 9px; font-size: 0.8rem; }
+  .cloud-button svg { width: 16px; }
+}
+
+.cloud-size-picker { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 auto 18px; }
+.cloud-size-picker > span { margin-right: 4px; }
+.cloud-size-picker button {
+  min-width: 40px; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #8f8866; background: var(--white);
+  font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--olive-dark); cursor: pointer;
+}
+.cloud-size-picker button.on { background: var(--olive-dark); border-color: var(--olive-dark); color: var(--white); }
+.cloud-size-picker button:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+/* The panel that opens under Filter */
+.cloud-filter {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px 16px; max-width: 760px; margin: 0 auto 20px;
+  padding: 20px 24px; border-radius: 32px; background: var(--white); border: 1.5px solid #e3d8bf;
+}
+.cloud-filter label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 600; color: var(--olive-dark); min-width: 0; }
+.cloud-filter select, .cloud-filter input {
+  width: 100%; min-width: 0; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid #8f8866; background: var(--white);
+  font: inherit; font-size: 1rem; font-weight: 500; color: var(--text);
+}
+.cloud-filter select:focus-visible, .cloud-filter input:focus-visible { outline: 3px solid var(--orange); outline-offset: 1px; }
+.cloud-filter-foot { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .cloud-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 18px 16px; gap: 12px 10px; border-radius: 26px; }
+}
+.cloud-count { text-align: center; margin: 0 0 14px; color: var(--muted); }
+.clouds-more { display: block; margin: 24px auto 0; }
+
+/* My List to Try */
+.try-add { max-width: 560px; margin: 0 auto 20px; }
+.try-remove {
+  position: absolute; z-index: 3; top: 0; right: 0; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--white);
+  background: var(--error); color: var(--white); font: inherit; font-size: 1.1rem; font-weight: 700; line-height: 1; cursor: pointer;
+}
+.try-remove:focus-visible { outline: 3px solid var(--olive-dark); outline-offset: 2px; }
+.try-remove:disabled { opacity: 0.6; }
+.clouds-d .try-remove { width: 32px; height: 32px; font-size: 0.9rem; }
+.try-log { white-space: nowrap; text-decoration: none; }
+.clouds-b .try-log { padding: 6px 14px; font-size: 0.82rem; }
