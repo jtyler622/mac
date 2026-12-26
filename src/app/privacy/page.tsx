@@ -25,8 +25,8 @@ export default function PrivacyPage() {
           photo to fill in your log. We keep the lab report link and the test details on your log, not the photo.</li>
         <li><strong>Online status:</strong> when you&apos;re signed in, we note when you were last active so your friends can
           see who&apos;s online.</li>
-        <li><strong>Location:</strong> if you allow it, your browser&apos;s location is used on your device to sort nearby
-          dispensaries. We don&apos;t store it.</li>
+        <li><strong>Location:</strong> if you allow it, your browser&apos;s location is used on your device to sort and suggest
+          nearby dispensaries. We don&apos;t store it.</li>
         <li><strong>Cookies:</strong> we use cookies to remember that you passed the 21+ check, to keep you signed in and to remember
           display choices like how many clouds you like per row.
           We don&apos;t use advertising or tracking cookies.</li>

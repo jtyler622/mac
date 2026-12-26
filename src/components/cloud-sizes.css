@@ -136,3 +136,12 @@
 .clouds-d .try-remove { width: 32px; height: 32px; font-size: 0.9rem; }
 .try-log { white-space: nowrap; text-decoration: none; }
 .clouds-b .try-log { padding: 6px 14px; font-size: 0.82rem; }
+
+/* Suggested dispo */
+.dispo-ask { display: grid; justify-items: center; gap: 6px; max-width: 560px; margin: 0 auto 18px; text-align: center; }
+.sc-dispo { display: grid; justify-items: center; gap: 3px; margin-top: 14px; padding: 12px 20px; border-radius: 26px; background: #fbf6ec; border: 1.5px solid #e3d8bf; font-size: 0.92rem; color: var(--text); }
+.sc-dispo strong { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.sc-dispo a { color: var(--mauve); font-weight: 600; padding: 4px 0; }
+.sc-dispo small { color: var(--muted); }
+.sc-hint { max-width: 100%; margin-top: 6px; font-size: clamp(0.7rem, 3.8cqw, 0.82rem); font-weight: 600; color: var(--olive-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-size-c .sc-hint, .sc-size-d .sc-hint { margin-top: 2px; }

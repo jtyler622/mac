@@ -54,6 +54,10 @@ type Props = {
   matching?: string[];
   /** In a list that shrinks as it grows (CloudGrid): how much this cloud shows. */
   size?: CloudSize;
+  /** A block shown in the opened cloud and at size a, e.g. a suggested dispo. */
+  extra?: ReactNode;
+  /** The short version of `extra` for the smaller sizes; c and d show just a pin. */
+  hint?: string;
 };
 
 /**
@@ -102,7 +106,7 @@ const everything = (d: StrainCloudData) => ({
   dense: false,
 });
 
-function CloudBody({ data, top, actions, footer, matching = [], size, view }: Props & { view: "compact" | "full" }) {
+function CloudBody({ data, top, actions, footer, matching = [], size, extra, hint, view }: Props & { view: "compact" | "full" }) {
   const full = view === "full";
   const plan = full ? everything(data) : size ? sizePlan(data, size) : compactPlan(data);
   // Sizes b, c and d leave out the shop, date, brand and note; c and d leave out the bottom row too.
@@ -191,6 +195,12 @@ function CloudBody({ data, top, actions, footer, matching = [], size, view }: Pr
               {activities.map((a) => <li key={a} className="sc-puff">{activityLabel(a)}</li>)}
             </ul>
           </Section>
+        )}
+        {!small && extra}
+        {small && hint && (
+          <p className="sc-hint">
+            <span aria-hidden="true">📍</span> <span className={tiny ? "sr-only" : undefined}>{hint}</span>
+          </p>
         )}
         {!small && data.notes && <p className="sc-quote">“{withMentions(data.notes)}”</p>}
         {!full && !size && hidden > 0 && <p className="sc-more-hint">+{hidden} more inside</p>}

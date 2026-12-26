@@ -1,6 +1,8 @@
 import Link from "next/link";
 import StrainCloud from "@/components/StrainCloud";
 import JointPointButton from "@/components/JointPointButton";
+import type { CloudSize } from "@/lib/cloud-size";
+import "./cloud-sizes.css";
 import HighBadge from "@/components/HighBadge";
 
 export type LogCardData = {
@@ -48,11 +50,12 @@ export function Face({ path, name, size }: { path: string | null; name: string; 
 }
 
 /** A strain log as shown in the Feed and My Circle: who logged it, then the strain cloud. */
-export default function LogCard({ log, matching = [], myId, showHigh = false }: { log: LogCardData; matching?: string[]; myId: string | null; showHigh?: boolean }) {
+export default function LogCard({ log, matching = [], myId, showHigh = false, size }: { log: LogCardData; matching?: string[]; myId: string | null; showHigh?: boolean; size?: CloudSize }) {
   const terpenes = log.terpene_details ?? log.terpenes.map((name) => ({ name, color: null, percent: null }));
   return (
     <StrainCloud
       matching={matching}
+      size={size}
       top={
         <Link href={log.user_id === myId ? "/profile" : `/u/${log.username}`} className="circle-who sc-who">
           <Face path={log.avatar_path} name={log.display_name} size={40} />
