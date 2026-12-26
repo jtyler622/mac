@@ -1,6 +1,7 @@
 import Link from "next/link";
 import StrainCloud from "@/components/StrainCloud";
 import JointPointButton from "@/components/JointPointButton";
+import HighBadge from "@/components/HighBadge";
 
 export type LogCardData = {
   log_id: number;
@@ -13,6 +14,8 @@ export type LogCardData = {
   logged_on: string;
   /** Loose date as typed ("summer '97"); missing until the loose-dates SQL has run. */
   logged_when?: string | null;
+  /** "How High Are You?" level (1-4) set in the last 24 hours; missing until the how-high SQL has run. */
+  high_level?: number | null;
   type: string | null;
   brand: string | null;
   dispensary_name: string | null;
@@ -56,6 +59,7 @@ export default function LogCard({ log, matching = [], myId }: { log: LogCardData
           <span>
             <strong>{log.display_name}</strong>
             <span className="muted small">@{log.username}</span>
+            <HighBadge level={log.high_level} />
           </span>
         </Link>
       }

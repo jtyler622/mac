@@ -807,6 +807,21 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   else fail(`Sesh Rooms ducks wrong: ${JSON.stringify(res)}`);
 }
 
+// "How High Are You?": set, change, clear, 24-hour expiry, shown on feed cards.
+await as(b);
+await db.exec(`select public.set_my_high(3::smallint)`);
+const hh1 = await one(`select public.high_level_of('${b}')`);
+const hhCard = await one(`select high_level from public.log_cards where user_id = '${b}' limit 1`);
+await expectError(`select public.set_my_high(5::smallint)`, "how high level 5");
+await db.exec(`select public.set_my_high(null)`);
+const hh2 = await one(`select public.high_level_of('${b}')`);
+await db.exec(`select public.set_my_high(2::smallint)`);
+await db.exec(`reset role;`);
+await db.exec(`update public.high_levels set set_at = now() - interval '25 hours' where user_id = '${b}'`);
+const hh3 = await one(`select public.high_level_of('${b}')`);
+if (hh1 === 3 && hhCard === 3 && hh2 === null && hh3 === null) console.log("ok  how high: set 3, shown on cards, clears on tap, expires after 24 hours");
+else fail(`how high wrong: ${JSON.stringify({ hh1, hhCard, hh2, hh3 })}`);
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");
