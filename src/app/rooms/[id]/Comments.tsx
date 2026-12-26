@@ -1,5 +1,6 @@
 "use client";
 
+import UserHigh from "@/components/UserHigh";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { hideComment, postComment, toggleLike } from "../actions";
@@ -93,7 +94,7 @@ export default function Comments({ roomId, me, isHost, canPost, initial, initial
         {comments.map((c) => (
           <li key={c.id} className={`comment-cloud${c.body.length > 120 ? " long" : c.body.length < 25 ? " short" : ""}${c.user_id === me ? " mine" : ""}`}>
             <span className="comment-text">
-              <strong>{c.username}:</strong> {c.body}
+              <strong>{c.username}<UserHigh username={c.username} />:</strong> {c.body}
             </span>
             <button
               type="button"

@@ -1,5 +1,6 @@
 "use client";
 
+import UserHigh from "@/components/UserHigh";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { pinComment, unpinPin } from "../actions";
@@ -210,7 +211,7 @@ export default function Floaters({ roomId, hostId, isHost, initialPins }: {
         >
           <span className="sr-floater-text">
             {it.pinned ? <span aria-label="pinned">📌 </span> : null}
-            <strong>{it.username}:</strong> {it.body}
+            <strong>{it.username}<UserHigh username={it.username} />:</strong> {it.body}
           </span>
           <span className="sr-floater-likes" aria-label={`${it.likes} thumbs up`}>{it.likes}👍</span>
           {isHost ? <PinMenu item={it} /> : null}
