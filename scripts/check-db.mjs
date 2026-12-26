@@ -919,6 +919,27 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`Sesh Rooms text check wrong: ${JSON.stringify({ fine, sale })}`);
 }
 
+// Discover: popular strains, by feeling, my circle, stats; viewer's tried / favorite / to-try flags.
+{
+  await db.exec(`reset role;`);
+  const happy = await one(`select id from public.effects where name = 'Happy'`);
+  const dlog = await one(`insert into public.strain_logs (user_id, strain_id, hearts, logged_on, type, dispensary_name) values ('${b}', 3, 4, current_date, 'hybrid', 'Discover Shop') returning id`);
+  await db.exec(`insert into public.log_tags (log_id, kind, effect_id) values (${dlog}, 'effect', ${happy})`);
+  await db.exec(`insert into public.try_list (user_id, strain_id) values ('${a}', 3) on conflict do nothing`);
+  await as(a);
+  const pop = (await db.query(`select strain_id, tried, on_list from public.discover_strains('popular')`)).rows;
+  const feel = (await db.query(`select strain_id from public.discover_strains('feeling', null, 'happy')`)).rows.map((r) => Number(r.strain_id));
+  const name3 = await one(`select name from public.strains where id = 3`);
+  const found = (await db.query(`select strain_id from public.discover_strains('popular', '${name3.slice(0, 4).replace(/'/g, "''")}')`)).rows.map((r) => Number(r.strain_id));
+  const stats = (await db.query(`select label from public.discover_stats()`)).rows.map((r) => r.label);
+  const feelings = (await db.query(`select name from public.discover_feelings()`)).rows.map((r) => r.name);
+  const row3 = pop.find((r) => Number(r.strain_id) === 3);
+  await db.exec(`reset role;`);
+  const ok = row3 && row3.on_list === true && feel.includes(3) && found.includes(3) && stats.includes("Logs this week") && stats.includes("Top shop") && feelings.includes("Happy");
+  if (ok) console.log("ok  discover: popular, by feeling, search, stats, to-try flag");
+  else fail(`discover wrong: ${JSON.stringify({ row3, feel, found, stats, feelings })}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");
