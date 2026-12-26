@@ -4,13 +4,15 @@ import { SITE_DOMAIN } from "@/lib/site";
 import PostMenu from "./PostMenu";
 import VoteButtons from "./VoteButtons";
 import UserHigh from "@/components/UserHigh";
+import FluffyCloud from "@/components/FluffyCloud";
 
 /** The cumulus top that every post grows out of. */
 export function CloudTop() {
   return (
-    <svg className="post-cloud-top" viewBox="0 0 320 44" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 45 C-2 30 10 20 28 23 C32 8 58 2 74 14 C88 -4 126 -4 140 11 C156 -2 190 -1 202 13 C216 2 246 5 252 18 C270 9 296 13 299 26 C313 25 322 34 320 45 Z" />
-    </svg>
+    <>
+      <FluffyCloud className="post-cloud-bg" width={360} height={420} />
+      <span className="post-cloud-top" aria-hidden="true" />
+    </>
   );
 }
 

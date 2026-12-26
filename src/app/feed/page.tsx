@@ -8,6 +8,7 @@ import { activityLabel } from "@/lib/activities";
 import { createClient } from "@/lib/supabase/server";
 import StrainNotes from "./StrainNotes";
 import SuggestedFeed from "./SuggestedFeed";
+import Discover, { type DiscoverStat, type DiscoverStrain } from "./Discover";
 
 export const metadata: Metadata = { title: "Feed | Let's Sesh" };
 
@@ -49,6 +50,18 @@ async function Feed() {
     supabase.rpc("feed_suggested", { page_offset: 0, page_size: 20 }),
     myId ? supabase.rpc("my_mentions", { max_results: 6 }) : Promise.resolve({ data: [] }),
   ]);
+  // Discover: what's popular, by feeling, in my circle, and this week's stats.
+  const [{ data: popData }, { data: circleData }, { data: feelData }, { data: statData }] = await Promise.all([
+    supabase.rpc("discover_strains", { row_kind: "popular", max_results: 12 }),
+    myId ? supabase.rpc("discover_strains", { row_kind: "circle", max_results: 12 }) : Promise.resolve({ data: null }),
+    supabase.rpc("discover_feelings", { max_results: 10 }),
+    supabase.rpc("discover_stats"),
+  ]);
+  const feelings = ((feelData ?? []) as { name: string }[]).map((f) => f.name);
+  const firstFeeling = feelings[0] ?? null;
+  const { data: byFeelData } = firstFeeling
+    ? await supabase.rpc("discover_strains", { row_kind: "feeling", feeling: firstFeeling, max_results: 12 })
+    : { data: [] };
   const mentions = (mentionData ?? []) as LogCardData[];
   const sotw = ((sotwData ?? []) as StrainOfWeek[])[0] ?? null;
   const likeYou = (likeData ?? []) as Row[];
@@ -112,6 +125,16 @@ async function Feed() {
           </div>
         )}
       </section>}
+
+      <Discover
+        popular={(popData ?? []) as DiscoverStrain[]}
+        circle={myId ? ((circleData ?? []) as DiscoverStrain[]) : null}
+        feelings={feelings}
+        firstFeeling={firstFeeling}
+        byFeeling={(byFeelData ?? []) as DiscoverStrain[]}
+        stats={(statData ?? []) as DiscoverStat[]}
+        signedIn={!!myId}
+      />
 
       <section className="feed-section">
         <h2>{myId ? "Suggested" : "From the community"}</h2>

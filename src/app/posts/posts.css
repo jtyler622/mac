@@ -145,3 +145,11 @@
 @media (min-width: 1100px) { body:has(.posts-page .side-drawer.open) .ad-rail { margin-left: 320px; } }
 
 .post-mark { text-align: center; font-size: 0.7rem; color: var(--muted); }
+
+/* Fluffy cloud look (JT 2026-12-26): the whole post sits on one soft cloud */
+.post-card { filter: none; }
+.post-cloud-bg { z-index: 0; }
+.post-cloud-top { display: block; height: 30px; }
+.post-full .post-cloud-top { height: 44px; }
+.post-card-body { position: relative; z-index: 1; background: transparent; padding: 4px 30px 34px; }
+.post-full .post-card-body { padding: 4px clamp(30px, 6vw, 64px) 44px; }
