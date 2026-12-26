@@ -1218,3 +1218,16 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 }
 .high-badge { padding: 1px 8px; border-radius: 999px; background: #eef7ea; border: 1px solid #b9d8b2; font-size: 0.72rem; }
 .high-badge abbr { text-decoration: none; }
+/* Strain clouds and other cloud boxes use FluffyCloud (no outline) */
+.sc-outline.fluffy-cloud { z-index: 0; filter: none; }
+.cloud-shape.fluffy-cloud { z-index: 0; }
+.rank-cloud.fluffy-cloud { filter: none; }
+/* The fluffy cloud has no tall dome, so the strain cloud's words can start higher. */
+.sc-body, .sc-compact .sc-body { inset: 14% 10% 9%; }
+.sc-full .sc-body { inset: 12% 9% 8%; }
+.sc-compact { aspect-ratio: 10 / 8; }
+@media (max-width: 600px) {
+  .sc-compact .sc-body { inset: 13% 9% 8%; }
+  .sc-full .sc-body { inset: 10% 9% 7%; }
+}
+@media (max-width: 600px) { .sc-compact { aspect-ratio: 1 / 1.02; } }

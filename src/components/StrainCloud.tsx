@@ -5,6 +5,7 @@ import CloudOpener from "@/components/CloudOpener";
 import { terpeneColor } from "@/lib/colors";
 import { activityLabel } from "@/lib/activities";
 import { showLooseDate } from "@/lib/loose-date";
+import FluffyCloud from "./FluffyCloud";
 import { SITE_DOMAIN } from "@/lib/site";
 
 export type CloudTerpene = { name: string; color: string | null; percent: number | null };
@@ -199,16 +200,7 @@ function Section({ full, title, children }: { full: boolean; title: string; chil
  * (wide on desktop, tall for a phone's full screen).
  */
 function CloudOutline() {
-  return (
-    <>
-      <svg className="sc-outline sc-outline-wide" viewBox="0 0 400 320" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M56 300 C22 302 4 272 16 248 C-2 230 2 188 32 180 C10 150 28 104 68 104 C62 66 102 44 136 60 C148 20 200 6 228 38 C256 10 312 22 318 66 C352 60 384 90 372 122 C400 136 400 180 376 194 C400 216 392 268 352 272 C344 300 308 310 286 298 C264 312 226 312 208 300 C188 312 150 312 134 300 C112 312 78 310 56 300 Z" />
-      </svg>
-      <svg className="sc-outline sc-outline-tall" viewBox="0 0 300 420" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M50 400 C18 402 4 376 14 354 C-4 334 2 296 26 288 C2 262 4 222 30 210 C4 186 10 140 44 132 C36 96 68 70 100 80 C108 40 150 22 178 46 C206 22 254 34 258 76 C290 76 308 110 292 138 C304 156 302 196 284 210 C304 230 304 270 282 286 C302 306 298 354 266 362 C262 392 230 408 206 396 C188 412 154 412 138 400 C120 412 84 410 50 400 Z" />
-      </svg>
-    </>
-  );
+  return <FluffyCloud className="sc-outline" width={400} height={340} />;
 }
 
 /** Turns "@username" in a note into a link to that profile. */
