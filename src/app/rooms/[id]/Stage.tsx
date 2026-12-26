@@ -1,5 +1,6 @@
 "use client";
 
+import UserHigh from "@/components/UserHigh";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   VideoTrack,
@@ -231,7 +232,7 @@ function Tile({ track, room, me, isHost, isOrigHost, onNotice }: {
         )}
         <span className="sr-tile-name">
           {!micOn ? <span aria-label="muted">🔇 </span> : null}
-          {name}{isMe ? " (you)" : ""}{role ? <span className="sr-role"> · {role}</span> : null}
+          {name}{isMe ? " (you)" : ""}{m.username ? <UserHigh username={m.username} /> : null}{role ? <span className="sr-role"> · {role}</span> : null}
         </span>
       </div>
       <button

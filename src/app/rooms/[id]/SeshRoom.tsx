@@ -1,5 +1,6 @@
 "use client";
 
+import UserHigh from "@/components/UserHigh";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -212,7 +213,7 @@ export default function SeshRoom(props: {
       <OnlineFriends roomId={room.id} isHost={isHost} />
       <div className="sr-top">
         <RoomTools inRoom />
-        <h1 className="room-heading">{room.hostUsername}&apos;s Sesh Room</h1>
+        <h1 className="room-heading">{room.hostUsername}&apos;s Sesh Room<UserHigh username={room.hostUsername} /></h1>
         <div className="sr-top-right">
           <div className="sr-privacy" role="group" aria-label="Who can see this room">
             <span className="sr-privacy-on" aria-current="true">🔒 Private</span>
