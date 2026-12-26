@@ -883,6 +883,15 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   else fail(`Posts wrong: ${JSON.stringify(res)}`);
 }
 
+// Sesh Rooms text check: word by word, so normal sentences pass but slurs and selling don't.
+{
+  const p = async (t) => one(`select coalesce(public.room_text_problem('${t.replaceAll("'", "''")}'), 'ok')`);
+  const fine = await p("Let's pick a strain");
+  const sale = await p("dm me, $40 an eighth on venmo");
+  if (fine === "ok" && sale !== "ok") console.log("ok  Sesh Rooms text: word-by-word slur check, sale talk still blocked");
+  else fail(`Sesh Rooms text check wrong: ${JSON.stringify({ fine, sale })}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");
