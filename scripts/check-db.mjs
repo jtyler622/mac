@@ -910,6 +910,49 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`Posts wrong: ${JSON.stringify(res)}`);
 }
 
+// Posts: a thumbs up pays the writer, and the same topic opens again after the wait.
+{
+  const u = (n) => `00000000-0000-0000-0000-0000000001${String(n).padStart(2, "0")}`;
+  const [hal, pam] = [u(0), u(1)];
+  await db.exec("reset role");
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261227000045_post_points_and_wait.sql"), "utf8")); // can run twice
+  const [movies, nature] = [await one(`select id from public.post_topics where slug = 'movies'`), await one(`select id from public.post_topics where slug = 'nature'`)];
+  const post = (t, title) => db.query(`select public.create_post(${t}::smallint, '${title}', 'hello there') as id`).then((r) => r.rows[0].id, (e) => `${e.hint}: ${e.message}`);
+  const points = async (who) => { await as(who); return Number(await one(`select balance from public.my_points()`)); };
+  const tally = async (who) => (await db.query(`select sent, received from public.joint_point_tally('${who}')`)).rows[0];
+  const res = {};
+  const before = await points(hal);
+  const halBefore = await tally(hal);
+  const pamBefore = await tally(pam);
+  const p1 = await post(movies, "First one");
+  res.wait = await one(`select public.post_topic_wait(${movies}::smallint)`);
+  res.again = await post(movies, "Too soon");
+  res.otherTopic = typeof (await post(nature, "Another topic")) !== "string";
+  await as(pam);
+  res.someoneElse = await one(`select public.post_topic_wait(${movies}::smallint)`);
+  await db.exec(`select public.vote_post(${p1}, 1::smallint)`);
+  res.liked = (await points(hal)) - before;
+  res.received = (await tally(hal)).received - halBefore.received;
+  res.sent = (await tally(pam)).sent - pamBefore.sent;
+  await as(pam);
+  await db.exec(`select public.vote_post(${p1}, (-1)::smallint)`);
+  res.disliked = (await points(hal)) - before;
+  await db.exec(`reset role; update public.posts set created_at = now() - interval '29 minutes' where id = ${p1}`);
+  await as(hal);
+  res.almost = await one(`select public.post_topic_wait(${movies}::smallint)`);
+  await db.exec(`reset role; update public.posts set created_at = now() - interval '30 minutes' where id = ${p1}`);
+  await as(hal);
+  res.later = typeof (await post(movies, "Back again")) !== "string";
+  await db.exec(`reset role; update public.post_settings set minutes_between_posts = 0`);
+  await as(hal);
+  res.off = await one(`select public.post_topic_wait(${movies}::smallint)`);
+  await db.exec(`reset role; update public.post_settings set minutes_between_posts = 30`);
+  const ok = res.wait === 30 && /^topic_wait: Woah, Nelly! .* 30 minutes\.$/.test(res.again) && res.otherTopic && res.someoneElse === 0
+    && res.liked === 1 && res.received === 1 && res.sent === 1 && res.disliked === 0 && res.almost === 1 && res.later && res.off === 0;
+  if (ok) console.log("ok  Posts: a thumbs up earns the writer 1 Joint Point, one post per topic every 30 minutes, the wait can be changed");
+  else fail(`Posts points or wait wrong: ${JSON.stringify(res)}`);
+}
+
 // Sesh Rooms text check: word by word, so normal sentences pass but slurs and selling don't.
 {
   const p = async (t) => one(`select coalesce(public.room_text_problem('${t.replaceAll("'", "''")}'), 'ok')`);
@@ -935,6 +978,27 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const names = rows[0]?.terpenes.map((t) => t.name).join();
   if (rows.length === 1 && names === "Limonene,Myrcene,Linalool" && rows[0].effects.length > 0 && rows[0].effects.length <= 6 && visitor) console.log("ok  strain facts: top 3 terpenes in order with feelings, signed-in only");
   else fail(`strain facts wrong: ${JSON.stringify({ rows, visitor })}`);
+}
+
+// Discover: popular strains, by feeling, my circle, stats; viewer's tried / favorite / to-try flags.
+{
+  await db.exec(`reset role;`);
+  const happy = await one(`select id from public.effects where name = 'Happy'`);
+  const dlog = await one(`insert into public.strain_logs (user_id, strain_id, hearts, logged_on, type, dispensary_name) values ('${b}', 3, 4, current_date, 'hybrid', 'Discover Shop') returning id`);
+  await db.exec(`insert into public.log_tags (log_id, kind, effect_id) values (${dlog}, 'effect', ${happy})`);
+  await db.exec(`insert into public.try_list (user_id, strain_id) values ('${a}', 3) on conflict do nothing`);
+  await as(a);
+  const pop = (await db.query(`select strain_id, tried, on_list from public.discover_strains('popular')`)).rows;
+  const feel = (await db.query(`select strain_id from public.discover_strains('feeling', null, 'happy')`)).rows.map((r) => Number(r.strain_id));
+  const name3 = await one(`select name from public.strains where id = 3`);
+  const found = (await db.query(`select strain_id from public.discover_strains('popular', '${name3.slice(0, 4).replace(/'/g, "''")}')`)).rows.map((r) => Number(r.strain_id));
+  const stats = (await db.query(`select label from public.discover_stats()`)).rows.map((r) => r.label);
+  const feelings = (await db.query(`select name from public.discover_feelings()`)).rows.map((r) => r.name);
+  const row3 = pop.find((r) => Number(r.strain_id) === 3);
+  await db.exec(`reset role;`);
+  const ok = row3 && row3.on_list === true && feel.includes(3) && found.includes(3) && stats.includes("Logs this week") && stats.includes("Top shop") && feelings.includes("Happy");
+  if (ok) console.log("ok  discover: popular, by feeling, search, stats, to-try flag");
+  else fail(`discover wrong: ${JSON.stringify({ row3, feel, found, stats, feelings })}`);
 }
 
 await db.close();
