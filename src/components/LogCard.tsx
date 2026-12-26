@@ -48,7 +48,7 @@ export function Face({ path, name, size }: { path: string | null; name: string; 
 }
 
 /** A strain log as shown in the Feed and My Circle: who logged it, then the strain cloud. */
-export default function LogCard({ log, matching = [], myId }: { log: LogCardData; matching?: string[]; myId: string | null }) {
+export default function LogCard({ log, matching = [], myId, showHigh = false }: { log: LogCardData; matching?: string[]; myId: string | null; showHigh?: boolean }) {
   const terpenes = log.terpene_details ?? log.terpenes.map((name) => ({ name, color: null, percent: null }));
   return (
     <StrainCloud
@@ -59,7 +59,7 @@ export default function LogCard({ log, matching = [], myId }: { log: LogCardData
           <span>
             <strong>{log.display_name}</strong>
             <span className="muted small">@{log.username}</span>
-            <HighBadge level={log.high_level} />
+            {showHigh && <HighBadge level={log.high_level} />}
           </span>
         </Link>
       }
