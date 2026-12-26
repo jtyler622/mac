@@ -14,6 +14,7 @@ import Floaters from "./Floaters";
 import InviteDialog from "./InviteDialog";
 import Duck from "./Duck";
 import Sparkles from "./Sparkles";
+import OnlineFriends from "./OnlineFriends";
 import VibeTicker from "./VibeTicker";
 
 export type RoomInfo = {
@@ -208,6 +209,7 @@ export default function SeshRoom(props: {
 
   return (
     <div className={`sr${pass && !pass.onCamera ? " sr-watcher" : ""}`}>
+      <OnlineFriends roomId={room.id} isHost={isHost} />
       <div className="sr-top">
         <RoomTools inRoom />
         <h1 className="room-heading">{room.hostUsername}&apos;s Sesh Room</h1>
