@@ -8,6 +8,13 @@ import { BRANDS } from "@/lib/brands";
 import { createClient } from "@/lib/supabase/client";
 import { MediaProblem, prepareMedia, type ReadyMedia } from "@/lib/post-media";
 import { POST_BUCKET, postError, type PostTopic } from "@/lib/posts";
+import TopicWaitDialog from "./TopicWaitDialog";
+
+/** Minutes until this person can post in the topic again. The database has the final say, so a failed check reads as 0. */
+async function minutesToWait(topicId: string) {
+  const { data } = await createClient().rpc("post_topic_wait", { topic: Number(topicId) });
+  return typeof data === "number" ? data : 0;
+}
 
 /** Write a post. The topic is required; Brands and Dispo's can also name the exact one. */
 export default function PostForm({ userId, topics, startTopic, startAbout }: { userId: string; topics: PostTopic[]; startTopic: number | null; startAbout: string }) {
@@ -25,6 +32,8 @@ export default function PostForm({ userId, topics, startTopic, startAbout }: { u
   const [mediaError, setMediaError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [wait, setWait] = useState<{ topic: string; minutes: number } | null>(null);
+  const topicRef = useRef<HTMLSelectElement>(null);
 
   const topic = topics.find((t) => String(t.id) === topicId);
   const kind = topic?.kind;
@@ -32,6 +41,24 @@ export default function PostForm({ userId, topics, startTopic, startAbout }: { u
 
   const preview = useMemo(() => (media ? URL.createObjectURL(media.kind === "video" ? media.poster : media.file) : null), [media]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+  // Say so as soon as the topic is picked, before anyone writes a whole post.
+  const topicName = topic?.name;
+  useEffect(() => {
+    if (!topicId || !topicName) return;
+    let current = true;
+    minutesToWait(topicId).then((minutes) => { if (current && minutes > 0) setWait({ topic: topicName, minutes }); });
+    return () => { current = false; };
+  }, [topicId, topicName]);
+
+  /** Keeps everything they wrote and sends them back to pick another topic. */
+  function closeWait() {
+    setWait(null);
+    setTopicId("");
+    setAbout("");
+    setPlace("");
+    topicRef.current?.focus();
+  }
 
   function clearMedia() {
     pickCount.current += 1; // a check still running on an older file is ignored
@@ -73,6 +100,13 @@ export default function PostForm({ userId, topics, startTopic, startAbout }: { u
       return path;
     };
     try {
+      // Checked before uploading, so a big video isn't sent for nothing.
+      const minutes = await minutesToWait(topicId);
+      if (minutes > 0) {
+        setWait({ topic: topicName ?? "this topic", minutes });
+        setBusy(false);
+        return;
+      }
       let path: string | null = null;
       let poster: string | null = null;
       if (media?.kind === "photo") path = await upload(media.file, "jpg", "image/jpeg");
@@ -99,10 +133,11 @@ export default function PostForm({ userId, topics, startTopic, startAbout }: { u
   }
 
   return (
+    <>
     <form onSubmit={submit} className="post-form">
       <label className="post-field">
         <span>Topic <small>(required)</small></span>
-        <select value={topicId} required onChange={(e) => { setTopicId(e.target.value); setAbout(""); setPlace(""); }}>
+        <select ref={topicRef} value={topicId} required onChange={(e) => { setTopicId(e.target.value); setAbout(""); setPlace(""); }}>
           <option value="" disabled>Pick a topic</option>
           {topics.map((t) => <option key={t.id} value={t.id}>{t.name}{t.detail ? ` (${t.detail})` : ""}</option>)}
         </select>
@@ -173,5 +208,7 @@ export default function PostForm({ userId, topics, startTopic, startAbout }: { u
       </div>
       <p className="muted small">Every post needs a topic, a title, and some words, a photo or a video.</p>
     </form>
+    {wait ? <TopicWaitDialog topic={wait.topic} minutes={wait.minutes} onClose={closeWait} /> : null}
+    </>
   );
 }

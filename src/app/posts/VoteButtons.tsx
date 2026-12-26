@@ -39,7 +39,7 @@ export default function VoteButtons({ post, signedIn }: { post: Post; signedIn: 
 
   return (
     <>
-      <button type="button" className="post-vote" aria-pressed={vote === 1} disabled={busy} onClick={() => press(1)}>
+      <button type="button" className="post-vote" aria-pressed={vote === 1} title={vote === 1 ? "Take back your Joint Point" : "Like it and give a Joint Point"} disabled={busy} onClick={() => press(1)}>
         <span aria-hidden="true">👍</span> <span className="sr-only">Like, </span><span className="post-count">{likes}</span>
       </button>
       <button type="button" className="post-vote" aria-pressed={vote === -1} disabled={busy} onClick={() => press(-1)}>

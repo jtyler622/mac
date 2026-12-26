@@ -67,7 +67,7 @@ export default function PointsShop({
       <section className="pp-section pp-buy" aria-label="Buy thumbs up points">
         <h2>Buy thumbs up points</h2>
         <p className="muted small">
-          Earn Joint Points by logging strains, getting 👍 and catching ducks in Live Sesh. Buying points with a card is coming soon.
+          Earn Joint Points by logging strains, getting 👍 on your logs and posts, and catching ducks in Live Sesh. Buying points with a card is coming soon.
         </p>
         <span className="button-ghost pp-merch-soon" aria-disabled="true">💳 Coming soon</span>
       </section>
