@@ -919,6 +919,24 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`Sesh Rooms text check wrong: ${JSON.stringify({ fine, sale })}`);
 }
 
+// My List to Try clouds: usual terpenes (top 3) and the feelings they bring, for signed-in people only.
+{
+  await db.exec("reset role");
+  const id = (await db.query(`insert into public.strains (name) values ('Facts Test Kush') returning id`)).rows[0].id;
+  await db.exec(`insert into public.terpene_observations (strain_id, terpene_id, rank, source)
+    select ${id}, t.id, x.rank, 'lab' from (values ('Limonene', 1), ('Myrcene', 2), ('Linalool', 3), ('Ocimene', 4)) x(name, rank)
+    join public.terpenes t on t.name = x.name`);
+  await db.exec("set role authenticated");
+  const rows = (await db.query(`select * from public.strain_facts(array[${id}, -1])`)).rows;
+  await db.exec("reset role; set role anon");
+  let visitor = false;
+  try { await db.query(`select * from public.strain_facts(array[${id}])`); } catch { visitor = true; }
+  await db.exec("reset role");
+  const names = rows[0]?.terpenes.map((t) => t.name).join();
+  if (rows.length === 1 && names === "Limonene,Myrcene,Linalool" && rows[0].effects.length > 0 && rows[0].effects.length <= 6 && visitor) console.log("ok  strain facts: top 3 terpenes in order with feelings, signed-in only");
+  else fail(`strain facts wrong: ${JSON.stringify({ rows, visitor })}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

@@ -27,7 +27,8 @@ export default function PrivacyPage() {
           see who&apos;s online.</li>
         <li><strong>Location:</strong> if you allow it, your browser&apos;s location is used on your device to sort nearby
           dispensaries. We don&apos;t store it.</li>
-        <li><strong>Cookies:</strong> we use cookies to remember that you passed the 21+ check and to keep you signed in.
+        <li><strong>Cookies:</strong> we use cookies to remember that you passed the 21+ check, to keep you signed in and to remember
+          display choices like how many clouds you like per row.
           We don&apos;t use advertising or tracking cookies.</li>
       </ul>
 

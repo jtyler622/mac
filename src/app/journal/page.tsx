@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import FavoriteStar from "@/components/FavoriteStar";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import StrainCloud from "@/components/StrainCloud";
-import JointPointButton from "@/components/JointPointButton";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import RankPopup, { type RankLog } from "./RankPopup";
 import FavoritesEditor, { type EditableFavorite } from "@/components/FavoritesEditor";
 import RecentStrains from "@/components/RecentStrains";
 import { fetchRecentStrains } from "@/lib/recent";
+import { cloudSizeCookie, readCloudSize } from "@/lib/cloud-size";
+import JournalView, { type JournalEntry } from "./JournalView";
 
 export const metadata: Metadata = { title: "Strain Journal | Let's Sesh" };
 
@@ -18,14 +18,9 @@ export default function JournalPage({ searchParams }: PageProps<"/journal">) {
   return (
     <>
       <SiteHeader />
-      <main className="page">
-        {/* "How High Are You?" stays at the top of the page people land on after signing in (JT). */}
-        <div className="page-title">
-          <h1>Strain Journal</h1>
-          <div className="title-actions">
-            <Link href="/try" className="button-ghost">List To Try</Link>
-            <Link href="/journal/new" className="button-primary float-cta log-fab">+ Log a strain</Link>
-          </div>
+      <main className="page cloud-page">
+        <div className="page-title journal-title">
+          <h1>My Strain Journal</h1>
         </div>
         <Suspense fallback={<p className="muted">Loading your journal…</p>}>
           <Journal searchParams={searchParams} />
@@ -80,7 +75,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
     let query = supabase.from("strain_logs").select(columns).eq("user_id", auth.claims.sub);
     // Top rated: most hearts first, then the order picked in "Which do you like more?".
     if (top) query = query.order("hearts", { ascending: false, nullsFirst: false }).order("rank_score", { ascending: false, nullsFirst: false });
-    return query.order("logged_on", { ascending: false }).order("id", { ascending: false }).limit(200);
+    return query.order("logged_on", { ascending: false }).order("id", { ascending: false }).limit(1000);
   };
   // The lab report link needs supabase-m7-package-scan.sql; without it, load the journal anyway.
   const { data } = await load(COLUMNS);
@@ -98,18 +93,50 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   }));
   const top3 = <FavoritesEditor favorites={favList} />;
 
+  const sizeChoice = readCloudSize((await cookies()).get(cloudSizeCookie("journal"))?.value);
+
   if (entries.length === 0) {
     return (
-      <>
-      {top3}
-      <div className="card empty">
-        <p>Your journal is empty.</p>
-        <p className="muted">Log the strains you try to track what you love and grow your Terpene Profile.</p>
-        <Link href="/journal/new" className="button-primary float-cta">Log your first strain</Link>
-      </div>
-      </>
+      <JournalView entries={[]} sort="new" sizeChoice={sizeChoice}>
+        {top3}
+        <div className="card empty">
+          <p>Your journal is empty.</p>
+          <p className="muted">Log the strains you try to track what you love and grow your Terpene Profile.</p>
+          <Link href="/journal/new" className="button-primary float-cta">Log your first strain</Link>
+        </div>
+      </JournalView>
     );
   }
+
+  const items: JournalEntry[] = entries.map((e) => {
+    const tags = [...e.log_tags].sort((a, b) => a.id - b.id);
+    return {
+      id: e.id,
+      strainId: e.strains?.id ?? null,
+      starred: e.strains ? favorites.has(e.strains.id) : false,
+      coaUrl: e.coa_url ?? null,
+      jointPoints: e.joint_points?.[0]?.count ?? 0,
+      cloud: {
+        strainName: e.strains?.name ?? "Unknown strain",
+        brand: e.brand,
+        dispensaryName: e.dispensary_name,
+        city: e.dispensary_city,
+        state: e.dispensary_state,
+        loggedOn: e.logged_on,
+        loggedWhen: e.logged_when ?? null,
+        type: e.type,
+        hearts: e.hearts,
+        notes: e.notes,
+        terpenes: tags
+          .filter((t) => t.kind === "terpene" && t.terpenes)
+          .map((t) => ({ name: t.terpenes!.name, color: t.terpenes!.color, percent: t.percent }))
+          .sort((a, b) => (b.percent ?? -1) - (a.percent ?? -1)),
+        effects: tags.filter((t) => t.kind === "effect" && t.effects).map((t) => t.effects!.name),
+        smells: e.smells ?? [],
+        activities: tags.filter((t) => t.kind === "activity" && t.activities).map((t) => t.activities!.name),
+      },
+    };
+  });
 
   return (
     <>
@@ -119,61 +146,16 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
           👍 <strong>+1 Joint Point</strong> for posting! Spend them in <Link href="/points">Points Place</Link>.
         </p>
       )}
-      {top3}
-      <RecentStrains items={recent} />
-      <nav className="journal-sort" aria-label="Sort the journal">
-        <span className="muted small">Sort by</span>
-        <Link href="/journal" className={`chip${top ? "" : " selected"}`}>Newest</Link>
-        <Link href="/journal?sort=top" className={`chip${top ? " selected" : ""}`}>Top rated</Link>
-      </nav>
-      {top && !entries.some((e) => e.hearts) && (
-        <div className="top-empty" role="status">
-          <strong>You haven&apos;t favorited any of the strains you&apos;ve tried here!</strong>
-          <p>Fill out more of your strains: open one, tap Edit and give it hearts. Your favorites will line up here, best first.</p>
-        </div>
-      )}
-    <div className={`journal-list cloud-grid size-${entries.length <= 2 ? "l" : entries.length <= 8 ? "m" : "s"}`}>
-      {entries.map((e) => {
-        const tags = [...e.log_tags].sort((a, b) => a.id - b.id);
-        const terps = tags
-          .filter((t) => t.kind === "terpene" && t.terpenes)
-          .map((t) => ({ name: t.terpenes!.name, color: t.terpenes!.color, percent: t.percent }))
-          .sort((a, b) => (b.percent ?? -1) - (a.percent ?? -1));
-        return (
-          <StrainCloud
-            key={e.id}
-            data={{
-              strainName: e.strains?.name ?? "Unknown strain",
-              brand: e.brand,
-              dispensaryName: e.dispensary_name,
-              city: e.dispensary_city,
-              state: e.dispensary_state,
-              loggedOn: e.logged_on,
-              loggedWhen: e.logged_when ?? null,
-              type: e.type,
-              hearts: e.hearts,
-              notes: e.notes,
-              terpenes: terps,
-              effects: tags.filter((t) => t.kind === "effect" && t.effects).map((t) => t.effects!.name),
-              smells: e.smells ?? [],
-              activities: tags.filter((t) => t.kind === "activity" && t.activities).map((t) => t.activities!.name),
-            }}
-            footer={<JointPointButton logId={e.id} count={e.joint_points?.[0]?.count ?? 0} given={false} own />}
-            actions={
-              <>
-                {e.strains && <FavoriteStar strainId={e.strains.id} starred={favorites.has(e.strains.id)} />}
-                {e.coa_url && (
-                  <a href={e.coa_url} target="_blank" rel="noopener noreferrer nofollow" className="link-button" title="Lab report from the package">
-                    🔬 Lab report
-                  </a>
-                )}
-                <Link href={`/journal/${e.id}/edit`} className="link-button">Edit</Link>
-              </>
-            }
-          />
-        );
-      })}
-    </div>
+      <JournalView entries={items} sort={top ? "top" : "new"} sizeChoice={sizeChoice}>
+        {top3}
+        <RecentStrains items={recent} />
+        {top && !entries.some((e) => e.hearts) && (
+          <div className="top-empty" role="status">
+            <strong>You haven&apos;t favorited any of the strains you&apos;ve tried here!</strong>
+            <p>Fill out more of your strains: open one, tap Edit and give it hearts. Your favorites will line up here, best first.</p>
+          </div>
+        )}
+      </JournalView>
     </>
   );
 }

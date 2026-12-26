@@ -7,6 +7,7 @@ import { activityLabel } from "@/lib/activities";
 import { showLooseDate } from "@/lib/loose-date";
 import FluffyCloud from "./FluffyCloud";
 import { SITE_DOMAIN } from "@/lib/site";
+import type { CloudSize } from "@/lib/cloud-size";
 
 export type CloudTerpene = { name: string; color: string | null; percent: number | null };
 export type StrainCloudData = {
@@ -51,6 +52,8 @@ type Props = {
   footer?: ReactNode;
   /** Terpene names in the viewer's Terpene Profile; these glow. */
   matching?: string[];
+  /** In a list that shrinks as it grows (CloudGrid): how much this cloud shows. */
+  size?: CloudSize;
 };
 
 /**
@@ -82,11 +85,29 @@ function compactPlan(d: StrainCloudData) {
   return { terps, feelings, smells, activities, dense: load > 2.6 };
 }
 
-function CloudBody({ data, top, actions, footer, matching = [], view }: Props & { view: "compact" | "full" }) {
+/** What each list size shows (JT's sketch): a everything, b terpenes and feelings, c terpenes, d just the name and hearts. */
+function sizePlan(d: StrainCloudData, size: CloudSize) {
+  if (size === "a") return everything(d);
+  return { terps: size === "b" ? 3 : size === "c" ? 2 : 0, feelings: size === "b" ? 3 : 0, smells: 0, activities: 0, dense: false };
+}
+
+/** "Beta-Caryophyllene" becomes "β-Caryophyllene", so it fits a small cloud. */
+const shortTerpene = (name: string) => name.replace(/^Alpha-/, "α-").replace(/^Beta-/, "β-");
+
+const everything = (d: StrainCloudData) => ({
+  terps: d.terpenes.length,
+  feelings: d.effects.length,
+  smells: d.smells.length,
+  activities: d.activities.length,
+  dense: false,
+});
+
+function CloudBody({ data, top, actions, footer, matching = [], size, view }: Props & { view: "compact" | "full" }) {
   const full = view === "full";
-  const plan = full
-    ? { terps: data.terpenes.length, feelings: data.effects.length, smells: data.smells.length, activities: data.activities.length, dense: false }
-    : compactPlan(data);
+  const plan = full ? everything(data) : size ? sizePlan(data, size) : compactPlan(data);
+  // Sizes b, c and d leave out the shop, date, brand and note; c and d leave out the bottom row too.
+  const small = !full && size !== undefined && size !== "a";
+  const tiny = small && size !== "b";
   const where = [data.dispensaryName, [data.city, data.state].filter(Boolean).join(", ")].filter(Boolean);
   const terps = data.terpenes.slice(0, plan.terps);
   const effects = data.effects.slice(0, plan.feelings);
@@ -98,16 +119,18 @@ function CloudBody({ data, top, actions, footer, matching = [], view }: Props & 
   const dateText = showLooseDate(data.loggedOn, data.loggedWhen);
 
   return (
-    <article className={`strain-cloud sc-${view}${plan.dense ? " dense" : ""}`}>
+    <article className={`strain-cloud ${!full && size ? `sc-sized sc-size-${size}` : `sc-${view}`}${plan.dense ? " dense" : ""}`}>
       <CloudOutline />
       <div className="sc-body">
-        <div className="sc-corners">
-          <div className="sc-where">
-            {top ??
-              (where.length > 0 ? where.map((w, i) => <span key={i}>{w}</span>) : null)}
+        {!small && (
+          <div className="sc-corners">
+            <div className="sc-where">
+              {top ??
+                (where.length > 0 ? where.map((w, i) => <span key={i}>{w}</span>) : null)}
+            </div>
+            <p className="sc-date">{dateText}</p>
           </div>
-          <p className="sc-date">{dateText}</p>
-        </div>
+        )}
         <div className="sc-head">
           {data.hearts ? <Hearts value={data.hearts} /> : null}
           <h3 className="sc-name">
@@ -120,13 +143,13 @@ function CloudBody({ data, top, actions, footer, matching = [], view }: Props & 
               </button>
             )}
           </h3>
-          {(data.brand || (top && where.length > 0)) && (
+          {!small && (data.brand || (top && where.length > 0)) && (
             <p className="sc-brand">
               {data.brand && <>by {data.brand}</>}
               {top && where.length > 0 && <span className="sc-from"> · {where.join(", ")}</span>}
             </p>
           )}
-          {full && data.type && <span className={`type type-${data.type}`}>{TYPE_LABELS[data.type] ?? data.type}</span>}
+          {(full || size === "a") && data.type && <span className={`type type-${data.type}`}>{TYPE_LABELS[data.type] ?? data.type}</span>}
         </div>
         <div className="sc-main">
         {terps.length > 0 && (
@@ -141,7 +164,7 @@ function CloudBody({ data, top, actions, footer, matching = [], view }: Props & 
                   title={matching.includes(t.name) ? "In your Terpene Profile" : undefined}
                 >
                   <span className="dot" style={{ background: c }} aria-hidden="true" />
-                  {t.name}
+                  {tiny ? <><span aria-hidden="true">{shortTerpene(t.name)}</span><span className="sr-only">{t.name}</span></> : t.name}
                   {t.percent != null && <small>{Number(t.percent)}%</small>}
                 </li>
               );
@@ -169,16 +192,18 @@ function CloudBody({ data, top, actions, footer, matching = [], view }: Props & 
             </ul>
           </Section>
         )}
-        {data.notes && <p className="sc-quote">“{withMentions(data.notes)}”</p>}
-        {!full && hidden > 0 && <p className="sc-more-hint">+{hidden} more inside</p>}
+        {!small && data.notes && <p className="sc-quote">“{withMentions(data.notes)}”</p>}
+        {!full && !size && hidden > 0 && <p className="sc-more-hint">+{hidden} more inside</p>}
         </div>
         {full && actions && <div className="sc-actions">{actions}</div>}
-        <div className="sc-bottom">
-          {/* Watermark, so a screenshot of this cloud leads people back to the site (JT). */}
-          <span className="sc-mark" aria-hidden="true">☁ {SITE_DOMAIN}</span>
-          {/* Joint Point: bottom right of the cloud (JT). */}
-          {footer && <div className="sc-jp">{footer}</div>}
-        </div>
+        {!tiny && (
+          <div className="sc-bottom">
+            {/* Watermark, so a screenshot of this cloud leads people back to the site (JT). */}
+            <span className="sc-mark" aria-hidden="true">☁ {SITE_DOMAIN}</span>
+            {/* Joint Point: bottom right of the cloud (JT). */}
+            {footer && <div className="sc-jp">{footer}</div>}
+          </div>
+        )}
       </div>
     </article>
   );
