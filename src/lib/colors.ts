@@ -45,16 +45,15 @@ const luminance = (hex: string) => {
 };
 
 /**
- * A terpene's color as CSS variables: the color, text that reads on it (WCAG AA), a dot and
- * a pale card. Pairs with white in them ("black and white", "white and gold") show both.
+ * A terpene's color as CSS variables: the color, text that reads on it (WCAG AA) and
+ * a pale fill, which is plain white for pairs like "black and white" and "white and gold".
  */
-export function terpeneTheme(name: string | null): Record<"--terp" | "--terp-ink" | "--terp-dot" | "--terp-card", string> {
+export function terpeneTheme(name: string | null): Record<"--terp" | "--terp-ink" | "--terp-card", string> {
   const color = terpeneColor(name);
   const withWhite = name?.split(" and ").includes("white") ?? false;
   return {
     "--terp": color,
     "--terp-ink": 1.05 / (luminance(color) + 0.05) >= 4.5 ? "#ffffff" : "#000000",
-    "--terp-dot": withWhite ? `linear-gradient(135deg, ${color} 50%, #ffffff 50%)` : color,
     "--terp-card": withWhite ? "#ffffff" : `color-mix(in srgb, ${color} 20%, white)`,
   };
 }
