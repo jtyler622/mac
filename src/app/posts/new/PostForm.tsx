@@ -16,14 +16,18 @@ async function minutesToWait(topicId: string) {
   return typeof data === "number" ? data : 0;
 }
 
+/** A 420Bot account an admin can post as. The list is empty for everyone else. */
+export type BotAccount = { id: string; username: string };
+
 /** Write a post. The topic is required; Brands and Dispo's can also name the exact one. */
-export default function PostForm({ userId, topics, startTopic, startAbout }: { userId: string; topics: PostTopic[]; startTopic: number | null; startAbout: string }) {
+export default function PostForm({ userId, bots, topics, startTopic, startAbout }: { userId: string; bots: BotAccount[]; topics: PostTopic[]; startTopic: number | null; startAbout: string }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const pickCount = useRef(0);
   const [topicId, setTopicId] = useState(startTopic ? String(startTopic) : "");
   const [about, setAbout] = useState(startAbout);
   const [place, setPlace] = useState("");
+  const [postAs, setPostAs] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [alt, setAlt] = useState("");
@@ -114,13 +118,14 @@ export default function PostForm({ userId, topics, startTopic, startAbout }: { u
         poster = await upload(media.poster, "jpg", "image/jpeg");
         path = await upload(media.file, media.ext, media.file.type);
       }
-      const { data, error: e3 } = await supabase.rpc("create_post", {
+      const { data, error: e3 } = await supabase.rpc(postAs ? "create_bot_post" : "create_post", {
+        ...(postAs ? { as_account: postAs } : {}),
         topic: Number(topicId), post_title: title, post_body: body, about_name: about, about_where: place,
         kind: media?.kind ?? null, path, poster, alt,
       });
       if (e3 || !data) throw new Error(postError(e3?.message, "Your post didn't save. Try again."));
       // The site can keep this page in memory, so leave a blank form behind for the next post.
-      setTopicId(""); setAbout(""); setPlace(""); setTitle(""); setBody(""); setAlt("");
+      setPostAs(""); setTopicId(""); setAbout(""); setPlace(""); setTitle(""); setBody(""); setAlt("");
       clearMedia();
       setBusy(false);
       router.push(`/posts/${data}`);
@@ -135,6 +140,15 @@ export default function PostForm({ userId, topics, startTopic, startAbout }: { u
   return (
     <>
     <form onSubmit={submit} className="post-form">
+      {bots.length ? (
+        <label className="post-field">
+          <span>Post as <small>(only admins see this)</small></span>
+          <select value={postAs} onChange={(e) => setPostAs(e.target.value)}>
+            <option value="">Yourself</option>
+            {bots.map((s) => <option key={s.id} value={s.id}>@{s.username}</option>)}
+          </select>
+        </label>
+      ) : null}
       <label className="post-field">
         <span>Topic <small>(required)</small></span>
         <select ref={topicRef} value={topicId} required onChange={(e) => { setTopicId(e.target.value); setAbout(""); setPlace(""); }}>

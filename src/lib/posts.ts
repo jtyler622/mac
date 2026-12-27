@@ -41,7 +41,8 @@ export const REPORT_REASONS = [
   { value: "other", label: "Other" },
 ];
 
-export const mediaUrl = (path: string) => `${SUPABASE_URL}/storage/v1/object/public/${POST_BUCKET}/${path}`;
+/** Uploads live in storage. 420Bot's posts (supabase/420bot-posts.sql) use drawings from public/420bot. */
+export const mediaUrl = (path: string) => path.startsWith("420bot/") ? `/${path}` : `${SUPABASE_URL}/storage/v1/object/public/${POST_BUCKET}/${path}`;
 
 /** The address of the Posts page with these filters on. */
 export function postsHref({ topic, about, sort, show, search }: Partial<PostFilter>) {
