@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import Hearts from "@/components/Hearts";
 import { terpeneColor } from "@/lib/colors";
-import { JointIcon } from "@/components/JointPointButton";
+import JointIcon from "@/components/JointIcon";
 import FavoriteStar from "@/components/FavoriteStar";
 import { activityLabel } from "@/lib/activities";
 import RecentStrains from "@/components/RecentStrains";
@@ -68,7 +68,7 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
             </ul>
           )}
           {jointPoints && (
-            <div className="jp-box" title="1 Joint Point for every strain logged, plus every thumbs up others give your logs and posts">
+            <div className="jp-box" title="1 Joint Point for every strain logged, plus every one others give your logs and posts">
               <JointIcon />
               <div>
                 <p className="jp-box-count">{jointPoints.received.toLocaleString()}</p>

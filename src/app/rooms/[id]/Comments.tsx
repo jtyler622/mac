@@ -1,5 +1,6 @@
 "use client";
 
+import JointIcon from "@/components/JointIcon";
 import UserHigh from "@/components/UserHigh";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -7,8 +8,8 @@ import { hideComment, postComment, toggleLike } from "../actions";
 import type { CommentRow } from "./SeshRoom";
 
 /**
- * The comments bar under the video. Every comment is a cloud sized by its length, with a 👍 on the
- * right that shows the count in front of it. 4+ 👍 floats the comment to the top of the room (Floaters).
+ * The comments bar under the video. Every comment is a cloud sized by its length, with a joint icon on the
+ * right that shows the count in front of it. 2+ likes float the comment to the top of the room (Floaters).
  */
 export default function Comments({ roomId, me, isHost, canPost, initial, initialLiked }: {
   roomId: string;
@@ -102,11 +103,11 @@ export default function Comments({ roomId, me, isHost, canPost, initial, initial
               type="button"
               className={`comment-like${liked.has(c.id) ? " on" : ""}`}
               aria-pressed={liked.has(c.id)}
-              aria-label={`${c.likes} thumbs up. Give ${c.username} a thumbs up`}
+              aria-label={`Like ${c.username}'s comment (${c.likes})`}
               disabled={c.user_id === me || !canPost}
               onClick={() => like(c)}
             >
-              {c.likes > 0 ? <span className="comment-like-n">{c.likes}</span> : null}👍
+              {c.likes > 0 ? <span className="comment-like-n">{c.likes}</span> : null}<JointIcon lit={liked.has(c.id)} />
             </button>
             {isHost && c.user_id !== me ? (
               <button type="button" className="comment-hide" aria-label={`Hide ${c.username}'s comment`} title="Hide" onClick={() => hideComment(c.id)}>✕</button>

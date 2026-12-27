@@ -702,16 +702,22 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .cloud-grid.size-l { max-width: 1040px; }
 @media (max-width: 760px) { .cloud-grid { grid-template-columns: 1fr; padding: 0 18px; } }
 
-/* Joint Point = thumbs up, at each cloud's bottom right (tucked in from the edge). */
-.jp-icon { font-size: 1.05rem; line-height: 1; }
-.jp-box .jp-icon { font-size: 2.2rem; }
+/* Joint Point = a joint icon, at each cloud's bottom right (tucked in from the edge). */
+.jp-icon { width: 1.6em; height: 1.6em; flex: none; display: inline-block; vertical-align: -0.4em; overflow: visible; stroke-linejoin: round; stroke-linecap: round; }
+.jp-icon .jp-paper { fill: #e4e1d8; stroke: #6b6545; stroke-width: 1.4; }
+.jp-icon .jp-filter { fill: #cfc9b8; stroke: #6b6545; stroke-width: 1.4; }
+.jp-icon .jp-twist { fill: none; stroke: #6b6545; stroke-width: 1.4; }
+.jp-icon.lit .jp-paper { fill: #fffdf6; stroke: #3b2b1a; }
+.jp-icon.lit .jp-filter { fill: #d9b98a; stroke: #3b2b1a; }
+.jp-icon .jp-ember { fill: #ff8c1a; stroke: #c23a12; stroke-width: 1.4; }
+.jp-icon .jp-smoke { fill: none; stroke: currentColor; stroke-width: 1.3; opacity: 0.6; }
 .jp-count { font-weight: 700; }
 .sc-jp .jp { padding: 6px 14px; box-shadow: 0 2px 0 #eadfca; }
 .sc-jp .jp:hover { transform: translateY(-1px); }
 
 /* Points Place */
 .pp-balance { display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-radius: 999px; background: var(--cream); border: 2px solid var(--orange); width: fit-content; }
-.jp-icon.big { font-size: 2.4rem; }
+.jp-icon.big { font-size: 2.2rem; }
 .pp-balance-count { font-size: 2rem; font-weight: 700; line-height: 1; color: var(--olive-dark); }
 .pp-balance-label { font-weight: 600; color: var(--olive-dark); }
 .pp-section { margin-top: 30px; }

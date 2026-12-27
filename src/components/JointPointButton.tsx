@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import JointIcon from "@/components/JointIcon";
 import { createClient } from "@/lib/supabase/client";
 
 // Whether the signed-in person is an admin or moderator; asked once per page.
@@ -61,12 +62,7 @@ export default function JointPointButton({ logId, count, given, own }: { logId: 
       title={state.given ? "Take back your Joint Point" : "Give a Joint Point"}
       aria-label={state.given ? `Joint Point given (${state.count})` : `Give a Joint Point (${state.count})`}
     >
-      <JointIcon /> <span className="jp-count">{state.count}</span>
+      <JointIcon lit={state.given} /> <span className="jp-count">{state.count}</span>
     </button>
   );
-}
-
-/** Joint Point icon: a thumbs up for now (JT 2026-12-17). */
-export function JointIcon() {
-  return <span className="jp-icon" aria-hidden="true">👍</span>;
 }

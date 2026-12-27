@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import JointIcon from "@/components/JointIcon";
 import { createClient } from "@/lib/supabase/client";
 
 export type ShopItem = {
@@ -70,7 +71,7 @@ export default function PointsShop({
   return (
     <>
       <section className="pp-balance" aria-label="Your Joint Points">
-        <span className="jp-icon big" aria-hidden="true">👍</span>
+        <JointIcon big />
         <div>
           <p className="pp-balance-count">{balance.balance.toLocaleString()}</p>
           <p className="pp-balance-label">Joint Points to spend</p>
@@ -78,10 +79,10 @@ export default function PointsShop({
         </div>
       </section>
 
-      <section className="pp-section pp-buy" aria-label="Buy thumbs up points">
-        <h2>Buy thumbs up points</h2>
+      <section className="pp-section pp-buy" aria-label="Buy Joint Points">
+        <h2>Buy Joint Points</h2>
         <p className="muted small">
-          Earn Joint Points by logging strains, getting 👍 on your logs and posts, and catching ducks in Live Sesh. Buying points with a card is coming soon.
+          Earn Joint Points by logging strains, getting them on your logs and posts, and catching ducks in Live Sesh. Buying points with a card is coming soon.
         </p>
         <span className="button-ghost pp-merch-soon" aria-disabled="true">💳 Coming soon</span>
       </section>
@@ -120,7 +121,7 @@ export default function PointsShop({
                       )}
                       <strong>{i.name}</strong>
                       {i.blurb && <small className="muted">{i.blurb}</small>}
-                      <span className="pp-price">👍 {i.price}</span>
+                      <span className="pp-price"><JointIcon /> {i.price}<span className="sr-only"> Joint Points</span></span>
                       {mine && i.kind === "sesh_border" ? (
                         usingBorder === i.id ? (
                           <span className="chip cloud-chip selected" aria-current="true">Using it ✓</span>
