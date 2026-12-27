@@ -953,6 +953,38 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`Posts points or wait wrong: ${JSON.stringify(res)}`);
 }
 
+// Live sesh comments: each joint pays the writer 1 Joint Point, once per person, never your own.
+{
+  const u = (n) => `00000000-0000-0000-0000-0000000001${String(n).padStart(2, "0")}`;
+  const [hal, pam] = [u(0), u(1)];
+  await db.exec("reset role");
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261227000080_comment_points.sql"), "utf8")); // can run twice
+  const pts = async (who) => { await as(who); return (await db.query(`select * from public.my_points()`)).rows[0]; };
+  const tally = async (who) => (await db.query(`select sent, received from public.joint_point_tally('${who}')`)).rows[0];
+  const topic = await one(`select id from public.room_topics where name = 'Stoned Philosophy'`);
+  await as(hal);
+  const room = await one(`select public.start_sesh_room('Comment points', ${topic}::smallint, '{}')`);
+  await db.exec(`select public.invite_to_room('${room}', '${pam}')`);
+  const before = await pts(pam);
+  const sentBefore = (await tally(hal)).sent;
+  const cm = await one(`select public.post_room_comment('${room}', 'joint for this one')`);
+  const own = await db.query(`select public.toggle_comment_like(${cm})`).then(() => false, () => true);
+  await as(hal);
+  await db.exec(`select public.toggle_comment_like(${cm})`);
+  const twice = await db.query(`insert into public.room_comment_likes (comment_id, room_id, user_id) values (${cm}, '${room}', '${hal}')`).then(() => false, () => true);
+  const sent = (await tally(hal)).sent - sentBefore;
+  const liked = await pts(pam);
+  const same = (await tally(pam)).received === liked.earned;
+  await as(hal);
+  await db.exec(`select public.toggle_comment_like(${cm})`);
+  const back = await pts(pam);
+  const direct = await db.query(`select public.points_earned('${hal}')`).then(() => false, () => true);
+  await db.exec("reset role");
+  const res = { own, twice, sent, plus: liked.balance - before.balance, same, back: back.balance - before.balance, direct };
+  if (own && twice && sent === 1 && res.plus === 1 && same && res.back === 0 && direct) console.log("ok  live sesh comments: a joint earns the writer 1 Joint Point, once per person, never your own; profile and Points Place agree");
+  else fail(`Comment points wrong: ${JSON.stringify(res)}`);
+}
+
 // Sesh Room borders: only ones you bought can be used; none is the default.
 {
   const u = "00000000-0000-0000-0000-0000000009b1";

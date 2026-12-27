@@ -489,7 +489,6 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 .jp-box svg { width: 40px; height: 40px; color: var(--orange); flex: none; }
 .jp-box-count { font-size: 1.8rem; font-weight: 700; line-height: 1; color: var(--olive-dark); }
 .jp-box-label { font-weight: 600; font-size: 0.9rem; color: var(--olive-dark); }
-.jp-box-given { font-size: 0.8rem; color: var(--muted); }
 
 /* Chip boxes (terpenes, feelings, smells on Log a strain) */
 .chipbox { position: relative; }
