@@ -62,30 +62,34 @@ async function Terpene({ params }: { params: PageProps<"/terpenes/[name]">["para
         {t.found_in.length > 0 && <p className="small">Also found in nature: <strong>{t.found_in.join(", ")}</strong></p>}
       </section>
 
-      {research.length > 0 && (
-        <section className="terp-section" aria-labelledby="terp-research">
-          <h2 id="terp-research">What researchers are studying</h2>
-          <ul className="terp-research">
-            {research.map((r) => (
-              <li key={r.claim}>
-                <span className={`terp-evidence ${r.level}`}>{EVIDENCE_LABEL[r.level]}</span>
-                <span>
-                  {r.claim}
-                  {r.source && (
-                    <>
-                      {" "}
-                      <a href={r.source.url} target="_blank" rel="noopener noreferrer" className="small">
-                        {r.source.label}<span className="sr-only"> (opens in a new tab)</span>
-                      </a>
-                    </>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="muted small">{RESEARCH_NOTE}</p>
-        </section>
-      )}
+      <section className="terp-section" aria-labelledby="terp-research">
+        <h2 id="terp-research">What researchers are studying</h2>
+        {research.length === 0 ? (
+          <p className="muted">We don&apos;t have research to share on {t.name} yet. Your own journal is a good place to start.</p>
+        ) : (
+          <>
+            <ul className="terp-research">
+              {research.map((r) => (
+                <li key={r.claim}>
+                  <span className={`terp-evidence ${r.level}`}>{EVIDENCE_LABEL[r.level]}</span>
+                  <span>
+                    {r.claim}
+                    {r.source && (
+                      <>
+                        {" "}
+                        <a href={r.source.url} target="_blank" rel="noopener noreferrer" className="small">
+                          {r.source.label}<span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      </>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="muted small">{RESEARCH_NOTE}</p>
+          </>
+        )}
+      </section>
 
       <section className="terp-section terp-you">
         <h2>What it does for you</h2>
