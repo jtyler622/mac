@@ -1,3 +1,4 @@
+import { isTeam } from "@/lib/posts";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Hearts from "@/components/Hearts";
@@ -59,7 +60,7 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
           {/* eslint-disable-next-line @next/next/no-img-element -- small local SVGs */}
           {avatar && <img className="profile-avatar" src={avatar.image_path} alt={avatar.name} width={120} height={120} />}
           <h1>{displayName}</h1>
-          <p className="handle">@{username}</p>
+          <p className="handle">@{username} {isTeam(username) ? <span className="team-tag">Let&apos;s Sesh team</span> : null}</p>
           {favs.length > 0 && (
             <ul className="fav-bubbles" aria-label="Favorite strains">
               {favs.slice(0, 3).map((f) => (

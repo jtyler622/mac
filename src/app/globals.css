@@ -1293,3 +1293,6 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .sr-tile[data-border="candy"], .pp-swatch[data-border="candy"] { background: repeating-linear-gradient(45deg, #d62839 0 8px, #fff 8px 16px); }
 .sr-tile[data-border="checkers"], .pp-swatch[data-border="checkers"] { background: repeating-conic-gradient(#2e7d32 0 25%, #111 0 50%) 0 0 / 12px 12px; }
 .sr-tile[data-border="tiedye"], .pp-swatch[data-border="tiedye"] { background: conic-gradient(#ff4fa3, #ffb347, #fff35c, #5cff8d, #4fc3ff, #b86bff, #ff4fa3); }
+
+/* Beside the names of accounts the Let's Sesh team runs. */
+.team-tag { background: #4c1469; color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }

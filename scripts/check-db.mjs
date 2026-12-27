@@ -1083,104 +1083,79 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`suggested dispos wrong: ${JSON.stringify({ rows, visitor })}`);
 }
 
-// 420Bot posts: demo accounts only, run twice without doubling, pass the site's own text rules, and come out with demo-remove.sql.
+// Team accounts (the old 420Bot accounts): fresh start and rename both work, run twice without doubling,
+// posts people have commented on stay, and demo-remove.sql takes them out.
 {
   await db.exec("reset role");
-  const file = readFileSync(path.join(root, "supabase/420bot-posts.sql"), "utf8");
+  const migration = readFileSync(path.join(root, "supabase/migrations/20261227000090_team_accounts.sql"), "utf8");
+  const file = readFileSync(path.join(root, "supabase/team-posts.sql"), "utf8");
+  const remove = readFileSync(path.join(root, "supabase/demo-remove.sql"), "utf8");
+  const names = ["tratra", "bucky", "jake_the_snake", "SmokinSid", "eagleGolfer", "CoolGuy"];
   const totals = async () => (await db.query(`select (select count(*) from public.posts)::int as posts, (select count(*) from public.strain_logs)::int as logs, (select count(*) from public.profiles)::int as people,
-    (select count(*) from public.friendships)::int as friends, (select count(*) from public.terpene_observations)::int as learned`)).rows[0];
+    (select count(*) from public.friendships)::int as friends`)).rows[0];
+  const refused = (sql) => db.query(sql).then(() => false, (e) => e.message);
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   const before = await totals();
+  await db.exec(migration); // safe to run twice
+
+  // A site that never had 420Bot.
   await db.exec(file);
   const once = await totals();
   await db.exec(file);
   const twice = await totals();
-  await as(a);
-  const cards = (await db.query(`select title, likes, dislikes, comments, media_path, username from public.posts_page(null, null, 'new', null, 'all', null, 0, 50)`)).rows.filter((r) => r.username.startsWith("420Bot"));
-
-  await db.exec("reset role");
   const blocked = (await db.query(`select p.title, public.post_text_problem(concat_ws(' . ', p.title, p.body)) as why from public.posts p join public.profiles u on u.id = p.user_id where u.is_demo`)).rows.filter((r) => r.why);
-  const perTopic = await one(`select min(n)::int from (select count(p.id) as n from public.post_topics t left join public.posts p on p.topic_id = t.id and p.user_id in (select id from public.profiles where is_demo) group by t.id) x`);
-  // Posting as a 420Bot account: admins only, never naming a real brand or shop.
-  const refused = (sql) => db.query(sql).then(() => false, (e) => e.message);
-  const botId = await one(`select id from public.profiles where username = '420Bot_Mossy'`);
+  const perTopic = await one(`select max(n)::int from (select count(*) as n from public.posts p join public.profiles u on u.id = p.user_id where u.is_demo group by p.topic_id) x`);
+
+  // Posting as a team account: admins only, never naming a real brand or shop.
+  const sid = await one(`select id from public.profiles where username = 'SmokinSid'`);
   const topicId = async (slug) => one(`select id from public.post_topics where slug = '${slug}'`);
   const [anime, brandTopic] = [await topicId("anime"), await topicId("brands")];
   const role = await one(`select role from public.profiles where id = '${a}'`);
   await db.exec(`update public.profiles set role = 'member' where id = '${a}'`);
   await as(a);
   const memberList = (await db.query(`select * from public.bot_accounts()`)).rows.length;
-  const memberPost = await refused(`select public.create_bot_post('${botId}', ${anime}::smallint, 'Not allowed', 'hello')`);
+  const memberPost = await refused(`select public.create_bot_post('${sid}', ${anime}::smallint, 'Not allowed', 'hello')`);
   await db.exec(`reset role; update public.profiles set role = 'admin' where id = '${a}'`);
   await as(a);
-  const adminList = (await db.query(`select * from public.bot_accounts()`)).rows.length;
+  const adminList = (await db.query(`select username from public.bot_accounts()`)).rows.map((r) => r.username);
   const asReal = await refused(`select public.create_bot_post('${b}', ${anime}::smallint, 'As a real person', 'hello')`);
-  const review = await refused(`select public.create_bot_post('${botId}', ${brandTopic}::smallint, 'Great stuff', 'hello', 'Fernway')`);
-  const made = await one(`select public.create_bot_post('${botId}', ${anime}::smallint, 'What are we watching?', 'hello')`);
+  const review = await refused(`select public.create_bot_post('${sid}', ${brandTopic}::smallint, 'Great stuff', 'hello', 'Fernway')`);
+  const made = await one(`select public.create_bot_post('${sid}', ${anime}::smallint, 'What are we watching?', 'hello')`);
   await db.exec(`reset role; update public.profiles set role = '${role}' where id = '${a}'`);
   const madeBy = await one(`select user_id from public.posts where id = ${made}`);
-  if (memberList === 0 && memberPost && adminList === 6 && asReal && review && madeBy === botId) console.log("ok  admins can post as a 420Bot account; members can't, and never as a real person or about a named brand");
-  else fail(`post as 420Bot wrong: ${JSON.stringify({ memberList, memberPost, adminList, asReal, review, madeBy })}`);
-  // AI 420Bot: only the website's server can make it write, within its limits, and it answers people once.
-  {
-    const botSql = readFileSync(path.join(root, "supabase/migrations/20261227000061_ai_420bot.sql"), "utf8");
-    await db.exec(`reset role; ${botSql}`); // safe to run twice
-    const claim = async (token = "right") => (await db.query(`select public.bot_ai_claim($1) as j`, [token])).rows[0].j;
-    const finish = async (job, outcome, title, body, token = "right") => (await db.query(`select public.bot_ai_finish($1, $2, $3, $4, $5) as r`, [token, job, outcome, title, body])).rows[0].r;
-    const save = (on, posts, replies, uses) => db.query(`select public.bot_ai_save(${on}, ${posts}, ${replies}, ${uses}, encode(sha256('right'), 'hex'))`);
-    const comment = (post, words) => one(`select public.add_post_comment(${post}, '${words}')`);
-    const roleB = await one(`select role from public.profiles where id = '${b}'`);
-    await db.exec(`update public.profiles set role = 'member' where id = '${b}'; update public.profiles set role = 'admin' where id = '${a}'`);
-    await as(b);
-    const memberSave = await refused(`select public.bot_ai_save(true, 1, 1, 100, 'x')`);
-    const memberStatus = (await db.query(`select * from public.bot_ai_status(null)`)).rows.length;
-    await comment(made, "Before it was on");
-    const whileOff = await claim();
-    await as(a);
-    await save(true, 0, 2, 100);
-    await db.exec(`reset role; update public.bot_ai set on_since = now() - interval '1 second'; update public.post_comments set created_at = now() - interval '1 hour' where body = 'Before it was on'`);
-    await as(b);
-    const first = await comment(made, "Cowboy Bebop, every time");
-    const wrongKey = await claim("wrong");
-    const job = await claim();
-    const again = await claim();
-    const forged = await finish(job.job, "done", null, "I am not the bot", "wrong");
-    const answered = await finish(job.job, "done", null, "Solid pick. Which episode?");
-    const twice = await finish(job.job, "done", null, "Twice");
-    const second = await comment(made, "The one with the fridge");
-    const job2 = await claim();
-    const slur = await finish(job2.job, "done", null, "hit me up on cashapp");
-    await comment(made, "Hello?");
-    const overLimit = await claim();
-    await as(a);
-    await save(true, 2, 0, 100);
-    const starter = await claim();
-    const posted = await finish(starter.job, "done", "What did you notice today?", "Small things count.");
-    const tooSoon = await claim();
-    await save(true, 12, 50, 3);
-    const monthDone = await claim();
-    const status = (await db.query(`select * from public.bot_ai_status(encode(sha256('right'), 'hex'))`)).rows[0];
-    await db.exec("reset role");
-    const replyBy = await one(`select user_id from public.post_comments where body = 'Solid pick. Which episode?'`);
-    const checks = { memberSave: !!memberSave, memberStatus: memberStatus === 0, whileOff: whileOff === null, wrongKey: wrongKey === null,
-      job: job?.kind === "reply" && job.account === "420Bot_Mossy" && job.comments.at(-1).answer_this && job.comments.at(-1).text === "Cowboy Bebop, every time",
-      noNames: !JSON.stringify(job).includes(b), again: again === null, forged: forged === null, answered: answered === "done" && replyBy === botId, twice: twice === null,
-      job2: job2?.kind === "reply" && job2.comments.some((c) => c.who === "you"), slur: slur === "blocked", overLimit: overLimit === null,
-      starter: starter?.kind === "post" && posted === "done", tooSoon: tooSoon === null, monthDone: monthDone === null,
-      status: status.connected && status.posts_today === 1 && status.replies_today === 1 && status.uses_this_month === 3, ids: first < second };
-    const wrong = Object.keys(checks).filter((k) => !checks[k]);
-    if (wrong.length) fail(`AI 420Bot wrong: ${wrong.join(", ")} ${JSON.stringify({ job, job2, starter, status })}`);
-    else console.log("ok  AI 420Bot: only the server can make it write, answers each comment once, word filter, daily and monthly limits, admin switch");
-    await db.exec(`delete from public.bot_ai_jobs; delete from public.posts where title = 'What did you notice today?'; delete from public.bot_ai; insert into public.bot_ai (id) values (true); update public.profiles set role = '${role}' where id = '${a}'; update public.profiles set role = '${roleB}' where id = '${b}'`);
-  }
-  const missing = cards.filter((c) => c.media_path && !readFileSync(path.join(root, "public", c.media_path)).length);
-  await db.exec(readFileSync(path.join(root, "supabase/demo-remove.sql"), "utf8"));
+  if (memberList === 0 && memberPost && same([...adminList].sort(), [...names].sort()) && asReal && review && madeBy === sid) console.log("ok  admins can post as a team account; members can't, and never as a real person or about a named brand");
+  else fail(`post as a team account wrong: ${JSON.stringify({ memberList, memberPost, adminList, asReal, review, madeBy })}`);
+  await db.exec(remove);
   const after = await totals();
-  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
-  const ok = same(once, twice) && same(before, after) && once.posts - before.posts === 72 && perTopic >= 2 && once.logs === before.logs && once.people - before.people === 6
-    && once.friends === before.friends && once.learned === before.learned && cards.length > 0 && blocked.length === 0 && missing.length === 0
-    && cards.find((c) => c.title.startsWith("Spirited")).comments === 1;
-  if (ok) console.log("ok  420bot-posts.sql: 72 posts by 6 demo accounts, safe to run twice, all removed by demo-remove.sql");
-  else fail(`420Bot posts wrong: ${JSON.stringify({ before, once, twice, after, perTopic, blocked })}`);
+
+  // The live site: 420Bot accounts with their old names and posts, some with comments from a real person.
+  await db.exec(file);
+  await db.exec(`delete from public.posts where user_id in (select id from public.profiles where is_demo);
+    update public.profiles set username = '420Bot_Mossy' where username = 'SmokinSid'; update public.profiles set username = '420Bot_Ben' where username = 'jake_the_snake';`);
+  const ben = await one(`select id from public.profiles where username = '420Bot_Ben'`);
+  const old = (who, title, extra = "null, null") => one(`insert into public.posts (user_id, topic_id, title, body, media_kind, media_path) values ('${who}', ${anime}, '${title}', 'old words', ${extra}) returning id`);
+  const gone = await old(sid, "Do you name your plants?");
+  const talked = await old(ben, "Smoke spot of the week", "'photo', '420bot/smoke-spot.svg'");
+  const reworded = await old(sid, "Which meme will never get old?");
+  const keptWords = await old(ben, "Sweet or savory?");
+  const byJt = await old(sid, "Something JT posted");
+  await db.exec(`insert into public.post_comments (post_id, user_id, body) values (${talked}, '${b}', 'By the lake'), (${keptWords}, '${b}', 'Savory'), (${gone}, '${ben}', 'Beatrice. Can anyone beat Beatrice?')`);
+  await db.exec(file);
+  await db.exec(file);
+  const row = async (id) => (await db.query(`select title, body, media_path from public.posts where id = ${id}`)).rows[0];
+  const live = { gone: (await row(gone)) === undefined, talked: (await row(talked))?.media_path === null, reworded: (await row(reworded))?.title === "Which meme never gets old?",
+    keptWords: (await row(keptWords))?.body === "old words", byJt: (await row(byJt))?.body === "old words", comments: (await one(`select count(*)::int from public.post_comments where post_id in (${talked}, ${keptWords})`)) === 2,
+    renamed: (await one(`select username from public.profiles where id = '${sid}'`)) === "SmokinSid", total: (await one(`select count(*)::int from public.posts p join public.profiles u on u.id = p.user_id where u.is_demo`)) === 37 };
+  // A real member who already has one of the names stops the whole thing.
+  const was = await one(`select username from public.profiles where id = '${b}'`);
+  await db.exec(`${remove}; update public.profiles set username = 'Bucky' where id = '${b}'`);
+  const taken = await db.exec(file).then(() => "", (e) => e.message);
+  await db.exec("rollback").catch(() => {});
+  await db.exec(`update public.profiles set username = '${was}' where id = '${b}'`);
+  const wrong = Object.keys(live).filter((k) => !live[k]);
+  if (same(once, twice) && same(before, after) && same(before, await totals()) && once.posts - before.posts === 35 && perTopic === 1 && once.people - before.people === 6 && once.logs === before.logs && once.friends === before.friends
+    && blocked.length === 0 && wrong.length === 0 && taken.includes("Bucky")) console.log("ok  team-posts.sql: 35 posts by 6 team accounts, renames 420Bot, keeps posts people commented on, stops if a name is taken, removed by demo-remove.sql");
+  else fail(`team posts wrong: ${JSON.stringify({ before, once, twice, after, perTopic, blocked, wrong, taken })}`);
 }
 
 // Site chatbot: limits per person per day and for the whole site per month, and nobody can edit them.

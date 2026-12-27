@@ -16,7 +16,7 @@ async function minutesToWait(topicId: string) {
   return typeof data === "number" ? data : 0;
 }
 
-/** A 420Bot account an admin can post as. The list is empty for everyone else. */
+/** A team account an admin can post as. The list is empty for everyone else. */
 export type BotAccount = { id: string; username: string };
 
 /** Write a post. The topic is required; Brands and Dispo's can also name the exact one. */
