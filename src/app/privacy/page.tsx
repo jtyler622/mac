@@ -23,6 +23,11 @@ export default function PrivacyPage() {
           your To Try list, profile picks, avatar, friends, Joint Points and anything else you post.</li>
         <li><strong>Package scans:</strong> if you scan a package QR code or label photo, we read the linked lab report or
           photo to fill in your log. We keep the lab report link and the test details on your log, not the photo.</li>
+        <li><strong>Sesh Helper chat:</strong> when you ask our AI chatbot a question, your messages are sent to Anthropic, whose
+          AI writes the answer, along with a short summary of the terpenes, ratings and feelings in your journal. We
+          don&apos;t send your name, username or email. We don&apos;t save the chat on our servers, only how many questions you
+          asked each day. It stays in your browser tab until you clear it, sign out or close the tab. Anthropic may keep
+          messages for a limited time under its own policies.</li>
         <li><strong>Online status:</strong> when you&apos;re signed in, we note when you were last active so your friends can
           see who&apos;s online.</li>
         <li><strong>Location:</strong> if you allow it, your browser&apos;s location is used on your device to sort and suggest
@@ -55,7 +60,7 @@ export default function PrivacyPage() {
         <li>Google (optional sign-in)</li>
         <li>Cloudflare Turnstile (robot check)</li>
         <li>Resend (account emails)</li>
-        <li>Anthropic (reading package labels and lab reports when you scan)</li>
+        <li>Anthropic (reading package labels and lab reports when you scan, and answering your questions in the Sesh Helper chat)</li>
       </ul>
       <p>We may also share information if the law requires it, or to protect the safety of our members.</p>
 

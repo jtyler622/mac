@@ -1068,6 +1068,29 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`420Bot posts wrong: ${JSON.stringify({ before, once, twice, after, perTopic, blocked })}`);
 }
 
+// Site chatbot: limits per person per day and for the whole site per month, and nobody can edit them.
+{
+  await db.exec("reset role");
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261227000060_site_ai.sql"), "utf8")); // safe to run twice
+  const ask = async () => (await db.query(`select * from public.ai_chat_start()`)).rows[0];
+  await db.exec(`update public.ai_settings set chat_per_person_per_day = 2, chat_site_per_month = 3`);
+  await as(a);
+  const mine = [await ask(), await ask(), await ask()];
+  await as(b);
+  const theirs = [await ask(), await ask()];
+  await expectError(`update public.ai_settings set chat_site_per_month = 999999`, "member raising the chatbot limits");
+  await expectError(`delete from public.ai_chat_use`, "member resetting their chatbot questions");
+  await db.exec(`reset role; update public.ai_settings set chat_on = false`);
+  await as(a);
+  const off = await ask();
+  await db.exec(`reset role; set role anon`);
+  await expectError(`select * from public.ai_chat_start()`, "visitor using the chatbot");
+  await db.exec(`reset role; delete from public.ai_chat_use; delete from public.ai_settings; insert into public.ai_settings (id) values (true)`);
+  const got = [...mine, ...theirs, off].map((r) => `${r.status}:${r.questions_left}`).join(" ");
+  if (got === "ok:1 ok:0 daily_limit:0 ok:1 monthly_limit:0 off:0" && mine[0].model === "claude-opus-5-6") console.log("ok  chatbot limits: per person per day, whole site per month, and an off switch");
+  else fail(`chatbot limits wrong: ${got}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");
