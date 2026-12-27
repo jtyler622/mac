@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
  * - "mound": a tall heap of round puffs with a flat, shaded underside
  * It fills its parent (the parent needs position: relative) and redraws for the box's real
  * size, so a longer description or larger text makes a taller cloud, not a cropped one.
+ * A color lights the underside and edges, like a sunset; the middle stays white for the words.
  */
 export type PhotoCloudShape = "drift" | "mound";
 
@@ -28,7 +29,7 @@ const OUTLINES: Record<PhotoCloudShape, Point[]> = {
   ],
 };
 
-export default function PhotoCloud({ shape, id }: { shape: PhotoCloudShape; id: string }) {
+export default function PhotoCloud({ shape, id, color }: { shape: PhotoCloudShape; id: string; color?: string }) {
   const ref = useRef<SVGSVGElement>(null);
   const [{ w, h }, setSize] = useState({ w: 640, h: 380 });
 
@@ -49,6 +50,7 @@ export default function PhotoCloud({ shape, id }: { shape: PhotoCloudShape; id: 
   const { path, edge, inner } = useMemo(() => drawCloud(shape, w, h), [shape, w, h]);
   const base = Math.min(w, h);
   const mound = shape === "mound";
+  const lit = (gray: string, percent: number) => (color ? `color-mix(in srgb, ${color} ${percent}%, ${gray})` : gray);
 
   return (
     <svg
@@ -63,15 +65,16 @@ export default function PhotoCloud({ shape, id }: { shape: PhotoCloudShape; id: 
         <radialGradient id={`${id}-puff`} cx="0.38" cy="0.28" r="0.8">
           <stop offset="0" stopColor="#ffffff" />
           <stop offset="0.55" stopColor="#fafcfe" />
-          <stop offset="1" stopColor={mound ? "#c6d1dd" : "#eef2f6"} />
+          <stop offset="1" style={{ stopColor: lit(mound ? "#c6d1dd" : "#eef2f6", 30) }} />
         </radialGradient>
-        <linearGradient id={`${id}-under`} gradientUnits="userSpaceOnUse" x1="0" y1={h * 0.66} x2="0" y2={h * 0.97}>
-          <stop offset="0" stopColor="#8494a6" stopOpacity="0" />
-          <stop offset="1" stopColor="#8494a6" stopOpacity="0.75" />
+        {/* never higher than the last row or two, so large text stays off the darkest colors */}
+        <linearGradient id={`${id}-under`} gradientUnits="userSpaceOnUse" x1="0" y1={h - Math.min(h * 0.34, 135)} x2="0" y2={h * 0.97}>
+          <stop offset="0" style={{ stopColor: lit("#8494a6", 85) }} stopOpacity="0" />
+          <stop offset="1" style={{ stopColor: lit("#8494a6", 85) }} stopOpacity={color ? 0.9 : 0.75} />
         </linearGradient>
         <clipPath id={`${id}-clip`}>
           <path d={path} />
-          {edge.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.r} />)}
+          {[...edge, ...inner].map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.r} />)}
         </clipPath>
         {/* Rough edges: big slow noise tears the outline, small noise frays it. */}
         <filter id={`${id}-edge`} x="-8%" y="-8%" width="116%" height="116%">
@@ -87,9 +90,12 @@ export default function PhotoCloud({ shape, id }: { shape: PhotoCloudShape; id: 
         </filter>
       </defs>
 
+      {/* the color glowing onto the page around the cloud */}
+      {color && <ellipse cx={w / 2} cy={h * 0.6} rx={w * 0.47} ry={h * 0.42} fill={color} opacity="0.45" filter={`url(#${id}-soft)`} />}
+
       <g filter={`url(#${id}-edge)`}>
         {/* a blue-grey rim, so a white cloud stands out from the cream page */}
-        <g fill="#93a8be" opacity="0.75" filter={`url(#${id}-rim)`}>
+        <g style={{ fill: lit("#93a8be", 65) }} opacity="0.75" filter={`url(#${id}-rim)`}>
           <path d={path} />
           {edge.map((p, i) => <circle key={i} cx={p.x} cy={p.y + 3} r={p.r + 1.5} />)}
         </g>
@@ -114,9 +120,9 @@ export default function PhotoCloud({ shape, id }: { shape: PhotoCloudShape; id: 
           ) : (
             <g filter={`url(#${id}-soft)`}>
               <ellipse cx={w * 0.5} cy={h * 0.54} rx={w * 0.44} ry={h * 0.38} fill="#fbfcfe" />
-              <ellipse cx={w * 0.56} cy={h * 0.6} rx={w * 0.36} ry={h * 0.26} fill="#b3bec9" opacity="0.5" />
-              <ellipse cx={w * 0.68} cy={h * 0.5} rx={w * 0.17} ry={h * 0.14} fill="#a3afbb" opacity="0.35" />
-              <ellipse cx={w * 0.36} cy={h * 0.76} rx={w * 0.24} ry={h * 0.12} fill="#a3afbb" opacity="0.4" />
+              <ellipse cx={w * 0.56} cy={h * 0.6} rx={w * 0.36} ry={h * 0.26} style={{ fill: lit("#b3bec9", 45) }} opacity="0.5" />
+              <ellipse cx={w * 0.68} cy={h * 0.5} rx={w * 0.17} ry={h * 0.14} style={{ fill: lit("#a3afbb", 45) }} opacity="0.35" />
+              <ellipse cx={w * 0.36} cy={h * 0.76} rx={w * 0.24} ry={h * 0.12} style={{ fill: lit("#a3afbb", 45) }} opacity="0.4" />
             </g>
           )}
         </g>
