@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { BIRTHDAY_COOKIE, parseBirthday } from "@/lib/age";
 import SignUpForm from "./SignUpForm";
+import BrandCloud from "@/components/BrandCloud";
 
 export const metadata: Metadata = { title: "Sign up | Let's Sesh" };
 
@@ -11,7 +12,7 @@ export default function SignUpPage() {
   return (
     <main className="gate">
       <div className="gate-card wide">
-        <p className="brand">Let&apos;s Sesh</p>
+        <p className="brand"><BrandCloud /></p>
         <h1>Create your account</h1>
         <GoogleButton next={"/onboarding"} />
         <Suspense fallback={<p className="muted">Loading…</p>}>
