@@ -1,5 +1,6 @@
 "use client";
 
+import JointIcon from "@/components/JointIcon";
 import UserHigh from "@/components/UserHigh";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -7,7 +8,7 @@ import { pinComment, unpinPin } from "../actions";
 import type { PinRow } from "./SeshRoom";
 
 /**
- * JT's floating comments: a comment with 2+ 👍 squeezes out of the comments bar on the left or right,
+ * JT's floating comments: a comment with 2+ likes squeezes out of the comments bar on the left or right,
  * floats up to the top of the screen and lives there for the rest of the sesh (newest 4 show), or longer if pinned.
  * At most 4 at a time, 2 per side. They have a little physics: they rise like bubbles, bump each other
  * (longer comments are heavier and push shorter ones) and settle stacked against the top.
@@ -213,7 +214,7 @@ export default function Floaters({ roomId, hostId, isHost, initialPins }: {
             {it.pinned ? <span aria-label="pinned">📌 </span> : null}
             <strong>{it.username}<UserHigh username={it.username} />:</strong> {it.body}
           </span>
-          <span className="sr-floater-likes" aria-label={`${it.likes} thumbs up`}>{it.likes}👍</span>
+          <span className="sr-floater-likes" role="img" aria-label={`${it.likes} ${it.likes === 1 ? "like" : "likes"}`}>{it.likes}<JointIcon /></span>
           {isHost ? <PinMenu item={it} /> : null}
         </div>
       ))}

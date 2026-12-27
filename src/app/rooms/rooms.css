@@ -509,7 +509,7 @@
 /* ---------- Room layout, JT 2026-12-27 ----------
    Top of the page: "← Sesh Rooms", the title with its details under it, then clock, Options and End.
    The video boxes take most of the screen, the controls sit centered at the bottom, Invite is on the
-   stream, comments come up into the bottom of the frame and 2+ 👍 comments float along the top. */
+   stream, comments come up into the bottom of the frame and comments with 2+ likes float along the top. */
 .sr-top { grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: start; }
 .sr-back { justify-self: start; }
 .sr-head { text-align: center; min-width: 0; }

@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import JointIcon from "@/components/JointIcon";
 import { createClient } from "@/lib/supabase/client";
 import { postError, type Post } from "@/lib/posts";
 
-/** Thumbs Up and Thumbs Down with their counts. Tapping the one you picked takes it back. */
+/** A joint (gives a Joint Point) and a thumbs down, with their counts. Tapping the one you picked takes it back. */
 export default function VoteButtons({ post, signedIn }: { post: Post; signedIn: boolean }) {
   const [vote, setVote] = useState(post.my_vote);
   const [busy, setBusy] = useState(false);
@@ -17,7 +18,7 @@ export default function VoteButtons({ post, signedIn }: { post: Post; signedIn: 
   if (post.mine) {
     return (
       <span className="post-vote own">
-        <span aria-hidden="true">👍</span> {likes}<span className="sr-only"> likes,</span> <span aria-hidden="true">👎</span> {dislikes}<span className="sr-only"> dislikes</span>
+        <JointIcon /> {likes}<span className="sr-only"> Joint Points,</span> <span aria-hidden="true">👎</span> {dislikes}<span className="sr-only"> dislikes</span>
       </span>
     );
   }
@@ -39,8 +40,8 @@ export default function VoteButtons({ post, signedIn }: { post: Post; signedIn: 
 
   return (
     <>
-      <button type="button" className="post-vote" aria-pressed={vote === 1} title={vote === 1 ? "Take back your Joint Point" : "Like it and give a Joint Point"} disabled={busy} onClick={() => press(1)}>
-        <span aria-hidden="true">👍</span> <span className="sr-only">Like, </span><span className="post-count">{likes}</span>
+      <button type="button" className="post-vote" aria-pressed={vote === 1} title={vote === 1 ? "Take back your Joint Point" : "Give a Joint Point"} disabled={busy} onClick={() => press(1)}>
+        <JointIcon lit={vote === 1} /> <span className="sr-only">Give a Joint Point, </span><span className="post-count">{likes}</span>
       </button>
       <button type="button" className="post-vote" aria-pressed={vote === -1} disabled={busy} onClick={() => press(-1)}>
         <span aria-hidden="true">👎</span> <span className="sr-only">Dislike, </span><span className="post-count">{dislikes}</span>

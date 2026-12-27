@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import JointIcon from "@/components/JointIcon";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import RankPopup, { type RankLog } from "./RankPopup";
@@ -169,7 +170,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
       <JournalView entries={items} sort={top ? "top" : "new"} sizeChoice={sizeChoice}>
         {posted && (
           <p className="posted-note" role="status">
-            👍 <strong>+1 Joint Point</strong> for posting! Spend them in <Link href="/points">Points Place</Link>.
+            <JointIcon /> <strong>+1 Joint Point</strong> for posting! Spend them in <Link href="/points">Points Place</Link>.
           </p>
         )}
         {terpeneProfile}

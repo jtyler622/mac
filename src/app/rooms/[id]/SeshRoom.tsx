@@ -1,5 +1,6 @@
 "use client";
 
+import JointIcon from "@/components/JointIcon";
 import UserHigh from "@/components/UserHigh";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -253,7 +254,7 @@ export default function SeshRoom(props: {
       ) : null}
 
       <section className="sr-stage" aria-label="Live video" ref={stageRef}>
-        {/* Comments with 2+ 👍 float up and stay along the top of the screen. */}
+        {/* Comments with 2+ likes float up and stay along the top of the screen. */}
         <Floaters roomId={room.id} hostId={room.hostId} isHost={isHost} initialPins={props.initialPins} />
 
         {ended ? (
@@ -347,7 +348,7 @@ export default function SeshRoom(props: {
               <>
                 <p><strong>Joint Points get you extra time!</strong> 20 = 25 minutes</p>
                 <button type="button" className="button-primary sr-time-pop-buy" onClick={addTime} disabled={adding || balance === null}>
-                  {adding ? "Adding…" : "👍 Add 25 min · 20 JP"}
+                  {adding ? "Adding…" : <><JointIcon /> Add 25 min · 20 JP</>}
                 </button>
                 <p className="small muted">You get 12 Joint Points back.</p>
               </>
