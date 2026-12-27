@@ -1,0 +1,99 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { createClient } from "@/lib/supabase/server";
+import { readTurns, type ChatLine } from "@/lib/ai/chat";
+import { memberNotes, siteGuide } from "@/lib/ai/site-guide";
+import type { LibraryTerpene } from "@/lib/terpenes";
+
+const SORRY = "Something went wrong on our side. Please try again in a minute.";
+const CANT = "I can't help with that one. Try asking about terpenes, how a strain might feel, or how the site works.";
+const REASONS: Record<string, string> = {
+  off: "The Sesh Helper is taking a break right now. Please check back later.",
+  no_profile: "Please finish setting up your account first.",
+  daily_limit: "You've used all your questions for today. Come back tomorrow for more!",
+  monthly_limit: "The Sesh Helper has answered all it can this month. It'll be back on the 1st.",
+};
+
+const no = (message: string, status: number) => Response.json({ message }, { status });
+
+export async function POST(request: Request) {
+  // Other websites can't ask questions using a member's sign-in.
+  if (request.headers.get("sec-fetch-site") === "cross-site") return no("Not allowed.", 403);
+  const turns = readTurns(await request.json().catch(() => null));
+  if (!turns) return no("That message didn't come through. Please try again.", 400);
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) return no("Please sign in to chat.", 401);
+  if (!process.env.ANTHROPIC_API_KEY) return no("The Sesh Helper isn't switched on yet. Check back soon!", 503);
+
+  // Counts this question and says no when a limit is reached, before any money is spent.
+  const { data, error } = await supabase.rpc("ai_chat_start");
+  const start = (data as { status: string; model: string; questions_left: number }[] | null)?.[0];
+  if (error || !start) {
+    console.error("chat limit check failed", error);
+    return no(SORRY, 500);
+  }
+  if (start.status !== "ok") return no(REASONS[start.status] ?? SORRY, start.status.endsWith("_limit") ? 429 : 403);
+
+  const { data: rows, error: libraryError } = await supabase.rpc("terpene_library");
+  if (libraryError) console.error("chat terpene facts failed", libraryError);
+  const library = (rows ?? []) as LibraryTerpene[];
+
+  const stream = new Anthropic().beta.messages.stream(
+    {
+      model: start.model,
+      // Thinking counts toward this too. It caps what a single answer can cost.
+      max_tokens: 3000,
+      output_config: { effort: "low" },
+      system: [
+        { type: "text", text: siteGuide(library), cache_control: { type: "ephemeral" } },
+        { type: "text", text: memberNotes(library) },
+      ],
+      messages: turns.map((t) => ({ role: t.role, content: t.text })),
+      // If a safety filter stops an everyday question by mistake, another model can answer it.
+      // (Haiku has no backup model, so there it simply stays declined.)
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+    },
+    { signal: request.signal },
+  );
+
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (line: ChatLine) => controller.enqueue(encoder.encode(JSON.stringify(line) + "\n"));
+      try {
+        let said = false;
+        for await (const event of stream) {
+          if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+            said = true;
+            send({ type: "text", text: event.delta.text });
+          }
+        }
+        const final = await stream.finalMessage();
+        if (final.stop_reason === "refusal") send({ type: "error", message: CANT });
+        else if (!said) send({ type: "error", message: SORRY });
+        else {
+          if (final.stop_reason === "max_tokens") send({ type: "text", text: "… (I ran out of room. Ask me to keep going.)" });
+          send({ type: "done", left: start.questions_left });
+        }
+      } catch (e) {
+        if (request.signal.aborted) return;
+        if (e instanceof Anthropic.RateLimitError) send({ type: "error", message: "Lots of people are asking right now. Please try again in a minute." });
+        else {
+          // Status and message only: never log what a member asked.
+          console.error("chat answer failed", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
+          send({ type: "error", message: SORRY });
+        }
+      } finally {
+        try {
+          controller.close();
+        } catch {} // already closed: the member left the page
+      }
+    },
+    cancel() {
+      stream.abort();
+    },
+  });
+  return new Response(body, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" } });
+}

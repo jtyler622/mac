@@ -50,6 +50,7 @@ export default function TermsPage() {
         Terpene, strain and effect information, suggestions and anything members post are for general information and
         personal journaling only. They aren&apos;t medical advice, and cannabis isn&apos;t presented here as a treatment or
         cure for anything. Everyone&apos;s body reacts differently, so talk to a doctor about health questions.
+        The Sesh Helper chatbot is an AI and can be wrong, so double-check anything important.
       </p>
 
       <h2>Your posts</h2>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import Hearts from "@/components/Hearts";
 import AddFriendButton from "./AddFriendButton";
+import { announcePopup, onOtherPopup } from "./popups";
 import { acceptFriend, removeFriendship, requestMessage, sendFriendRequest } from "./FriendButtons";
 
 type Person = {
@@ -100,6 +101,9 @@ export default function FriendsPopup() {
     };
   }, [load]);
 
+  // Only one bottom-corner popup is open at a time.
+  useEffect(() => onOtherPopup("friends", () => setOpen(false)), []);
+
   // Keep the list fresh while the popup is open (it also reloads each time it opens).
   useEffect(() => {
     if (!open) return;
@@ -165,7 +169,10 @@ export default function FriendsPopup() {
         aria-label={open ? "Close friends" : `Open friends${incoming.length ? ` (${incoming.length} requests)` : ""}`}
         aria-expanded={open}
         onClick={() => {
-          if (!open) void load();
+          if (!open) {
+            announcePopup("friends");
+            void load();
+          }
           setOpen(!open);
           setPicked(null);
           setNote(null);
