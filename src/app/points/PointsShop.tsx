@@ -73,16 +73,15 @@ export default function PointsShop({
       <section className="pp-balance" aria-label="Your Joint Points">
         <JointIcon big />
         <div>
-          <p className="pp-balance-count">{balance.balance.toLocaleString()}</p>
-          <p className="pp-balance-label">Joint Points to spend</p>
-          <p className="muted small">{balance.earned.toLocaleString()} earned · {balance.spent.toLocaleString()} spent</p>
+          <p className="pp-balance-count">{balance.earned.toLocaleString()}</p>
+          <p className="pp-balance-label">{balance.earned === 1 ? "joint point" : "joint points"} earned</p>
         </div>
       </section>
 
       <section className="pp-section pp-buy" aria-label="Buy Joint Points">
         <h2>Buy Joint Points</h2>
         <p className="muted small">
-          Earn Joint Points by logging strains, getting them on your logs and posts, and catching ducks in Live Sesh. Buying points with a card is coming soon.
+          Earn Joint Points by logging strains, getting them on your logs, posts and live sesh comments, and catching ducks in Live Sesh. Buying points with a card is coming soon.
         </p>
         <span className="button-ghost pp-merch-soon" aria-disabled="true">💳 Coming soon</span>
       </section>

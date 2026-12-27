@@ -103,7 +103,7 @@ export default function Comments({ roomId, me, isHost, canPost, initial, initial
               type="button"
               className={`comment-like${liked.has(c.id) ? " on" : ""}`}
               aria-pressed={liked.has(c.id)}
-              aria-label={`Like ${c.username}'s comment (${c.likes})`}
+              aria-label={`Give ${c.username}'s comment a Joint Point (${c.likes})`}
               disabled={c.user_id === me || !canPost}
               onClick={() => like(c)}
             >
