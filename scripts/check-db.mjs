@@ -1001,6 +1001,25 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`discover wrong: ${JSON.stringify({ row3, feel, found, stats, feelings })}`);
 }
 
+// Suggested dispos: someone else's recent log at a licensed shop; not mine, not typed-in shops, not old logs.
+{
+  await db.exec("reset role");
+  const id = (await db.query(`insert into public.strains (name) values ('Dispo Test Haze') returning id`)).rows[0].id;
+  const shop = (await db.query(`select id, name, city, state from public.dispensaries where source_id is not null and lat is not null order by id limit 1`)).rows[0];
+  const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
+  const at = `${q(shop.name)}, ${q(shop.city)}, ${q(shop.state)}`;
+  const add = (who, when, where) => `insert into public.strain_logs (user_id, strain_id, logged_on, dispensary_name, dispensary_city, dispensary_state) values ('${who}', ${id}, ${when}, ${where});`;
+  await db.exec(add(b, "current_date - 90", at) + add(b, "current_date - 5", at) + add(b, "current_date - 9", at) + add(b, "current_date", "'My Buddy Mike', 'Albany', 'NY'") + add(a, "current_date", at));
+  await db.exec(`set role authenticated; set request.jwt.claim.sub = '${a}'`);
+  const rows = (await db.query(`select *, current_date - logged_on as days from public.strain_shops(array[${id}])`)).rows;
+  await db.exec("reset role; set role anon");
+  let visitor = false;
+  try { await db.query(`select * from public.strain_shops(array[${id}])`); } catch { visitor = true; }
+  await db.exec("reset role");
+  if (rows.length === 1 && rows[0].shop === shop.name && rows[0].days === 5 && visitor) console.log("ok  suggested dispos: latest recent log by someone else at a licensed shop, signed-in only");
+  else fail(`suggested dispos wrong: ${JSON.stringify({ rows, visitor })}`);
+}
+
 // 420Bot posts: demo accounts only, run twice without doubling, pass the site's own text rules, and come out with demo-remove.sql.
 {
   await db.exec("reset role");

@@ -1,16 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import StrainPicker, { type Strain } from "@/components/StrainPicker";
-import StrainCloud, { type CloudTerpene } from "@/components/StrainCloud";
+import StrainCloud, { cloudDate, type CloudTerpene } from "@/components/StrainCloud";
 import CloudButton from "@/components/CloudButton";
 import CloudGrid from "@/components/CloudGrid";
 import CloudSizePicker, { useCloudSize } from "@/components/CloudSizePicker";
 import ToTryIcon from "@/components/icons/ToTryIcon";
 import type { CloudSizeChoice } from "@/lib/cloud-size";
 import { addToTry, removeFromTry } from "./actions";
+import { NEARBY_MILES, awayText, nearestShops, useMyLocation, type StrainShop } from "./nearby";
 
 export type TryItem = {
   id: number;
@@ -25,8 +26,9 @@ export type TryItem = {
 /**
  * My List to Try (JT's sketch, 2026-12-18): "+≡" adds a strain, the pencil turns on
  * removing, and the clouds shrink from one to four per row as the list grows.
+ * Each cloud suggests the nearest dispo where someone else logged that strain lately.
  */
-export default function TryList({ items, sizeChoice }: { items: TryItem[]; sizeChoice: CloudSizeChoice }) {
+export default function TryList({ items, shops, sizeChoice }: { items: TryItem[]; shops: StrainShop[]; sizeChoice: CloudSizeChoice }) {
   const router = useRouter();
   const [adding, setAdding] = useState(items.length === 0);
   const [editing, setEditing] = useState(false);
@@ -35,6 +37,8 @@ export default function TryList({ items, sizeChoice }: { items: TryItem[]; sizeC
   const [error, setError] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
   const { size, choice, choose } = useCloudSize("try", sizeChoice, items.length);
+  const { here, state: located, find } = useMyLocation(shops.length > 0);
+  const nearby = useMemo(() => (here ? nearestShops(shops, here) : null), [shops, here]);
   const canEdit = editing && items.length > 0;
 
   function add(strain: Strain | null) {
@@ -81,11 +85,33 @@ export default function TryList({ items, sizeChoice }: { items: TryItem[]; sizeC
       ) : (
         <>
           <CloudSizePicker choice={choice} onChoose={choose} />
+          {shops.length > 0 && (
+            <div className="dispo-ask">
+              {!nearby && located !== "off" && (
+                <button type="button" className="button-ghost" onClick={find} disabled={located === "finding"}>
+                  📍 {located === "finding" ? "Finding dispos near you…" : "Suggest dispos near me"}
+                </button>
+              )}
+              <p role="status" className="muted small">
+                {located === "off"
+                  ? "We couldn't get your location. Allow it in your browser's site settings to see dispos near you."
+                  : nearby
+                    ? nearby.size > 0
+                      ? `📍 Found a dispo near you for ${nearby.size} of ${items.length} ${items.length === 1 ? "strain" : "strains"}. Tap a cloud to see who logged it there.`
+                      : `Nobody has logged these within ${NEARBY_MILES} miles of you lately.`
+                    : "Uses your location on this device only. We don't store it."}
+              </p>
+            </div>
+          )}
           <CloudGrid size={size} label="Strains to try">
-            {items.map((item) => (
+            {items.map((item) => {
+              const near = nearby?.get(item.strainId);
+              return (
               <li key={item.id}>
                 <StrainCloud
                   size={size}
+                  hint={near && `${awayText(near.away)} · ${near.shop.shop}`}
+                  extra={near && <SuggestedDispo {...near} />}
                   data={{
                     strainName: item.name,
                     brand: null,
@@ -110,10 +136,23 @@ export default function TryList({ items, sizeChoice }: { items: TryItem[]; sizeC
                   <button type="button" className="try-remove" onClick={() => remove(item)} disabled={busy} aria-label={`Remove ${item.name}`}>✕</button>
                 )}
               </li>
-            ))}
+              );
+            })}
           </CloudGrid>
         </>
       )}
+    </div>
+  );
+}
+
+/** The nearest licensed shop where someone logged the strain, linked to their post. */
+function SuggestedDispo({ shop, away }: { shop: StrainShop; away: number }) {
+  return (
+    <div className="sc-dispo">
+      <strong>Suggested dispo</strong>
+      <span>📍 {shop.shop}{shop.city && `, ${shop.city}`} · {awayText(away)}</span>
+      <Link href={`/log/${shop.log_id}`}>See @{shop.username}&apos;s post from {cloudDate(shop.logged_on)}</Link>
+      <small>Call first to check they still have it.</small>
     </div>
   );
 }

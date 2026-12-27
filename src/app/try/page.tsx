@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import { cloudSizeCookie, readCloudSize } from "@/lib/cloud-size";
+import type { StrainShop } from "./nearby";
 import TryList, { type TryItem } from "./TryList";
 
 export const metadata: Metadata = { title: "My List to Try | Let's Sesh" };
@@ -46,9 +47,11 @@ async function Try() {
     .eq("user_id", auth.claims.sub)
     .order("added_at", { ascending: false });
   const rows = ((data ?? []) as unknown as Row[]).filter((r) => r.strains);
-  const { data: factRows } = rows.length
-    ? await supabase.rpc("strain_facts", { strain_ids: rows.map((r) => r.strains!.id) })
-    : { data: [] };
+  const strainIds = rows.map((r) => r.strains!.id);
+  // Suggested dispos need supabase-m10-suggested-dispos.sql; without it, none are shown.
+  const [{ data: factRows }, { data: shopRows }] = rows.length
+    ? await Promise.all([supabase.rpc("strain_facts", { strain_ids: strainIds }), supabase.rpc("strain_shops", { strain_ids: strainIds })])
+    : [{ data: [] }, { data: [] }];
   const facts = new Map(((factRows ?? []) as Facts[]).map((f) => [Number(f.strain_id), f]));
   const items: TryItem[] = rows
     .map((r) => ({
@@ -61,5 +64,5 @@ async function Try() {
       effects: facts.get(r.strains!.id)?.effects ?? [],
     }));
   const sizeChoice = readCloudSize((await cookies()).get(cloudSizeCookie("try"))?.value);
-  return <TryList items={items} sizeChoice={sizeChoice} />;
+  return <TryList items={items} shops={(shopRows ?? []) as StrainShop[]} sizeChoice={sizeChoice} />;
 }
