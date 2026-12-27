@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import { BODY_NOTE, type LibraryTerpene } from "@/lib/terpenes";
@@ -29,6 +30,15 @@ export default function TerpenesPage() {
             people anxious while giving others the creative lock-in they crave.
           </p>
           <p>Feel free to use this list as a basic guideline when logging your strains to better understand how cannabis affects you.</p>
+        </section>
+        {/* JT's pick (2026-12-26); the sources are listed on the disclaimer page. */}
+        <section className="terp-intro" aria-labelledby="terp-standout">
+          <h2 id="terp-standout">Why do some terpenes stand out?</h2>
+          <p>
+            Every strain has its own mix of terpenes, in different percentages. We highlight the ones a strain has the most
+            of. The mix can also change by grower and batch, so check the lab report when you can.
+          </p>
+          <p className="small"><Link href="/disclaimer">Sources and disclaimer</Link></p>
         </section>
         <Suspense fallback={<p className="muted">Loading terpenes…</p>}>
           <Library />

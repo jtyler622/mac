@@ -4,10 +4,10 @@ import { AGE_COOKIE } from "@/lib/age";
 import { updateSession } from "@/lib/supabase/session";
 
 // Pages that work without passing the age gate first.
-// Privacy and Terms stay readable for everyone, including Google's app review.
-const NO_AGE_GATE = ["/age-check", "/api/", "/auth/", "/privacy", "/termsofservice", "/terms"];
+// Privacy, Terms and the Disclaimer stay readable for everyone, including Google's app review.
+const NO_AGE_GATE = ["/age-check", "/api/", "/auth/", "/privacy", "/termsofservice", "/terms", "/disclaimer"];
 // Pages a Google sign-up can see before finishing on /welcome.
-const BEFORE_PROFILE = ["/welcome", "/age-check", "/api/", "/auth/", "/reset-password", "/privacy", "/termsofservice", "/terms"];
+const BEFORE_PROFILE = ["/welcome", "/age-check", "/api/", "/auth/", "/reset-password", "/privacy", "/termsofservice", "/terms", "/disclaimer"];
 // Pages that need a signed-in user.
 // The Feed, Posts and the Terpene Library are open to visitors (JT, 2026-12-17).
 const SIGNED_IN_ONLY = ["/reset-password", "/onboarding", "/profile", "/journal", "/log/", "/try", "/friends", "/u/", "/points", "/rooms", "/contact", "/posts/reports", "/posts/420bot"];

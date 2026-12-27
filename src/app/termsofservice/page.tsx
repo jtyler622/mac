@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Terms of Service | Let's Sesh" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Service">
+    <LegalPage title="Terms of Service" updated="December 26, 2026">
       <p>
         These terms are the agreement between you and Let&apos;s Sesh (&quot;we&quot;, &quot;us&quot;) for using
         connectandsesh.com. By using the site, you agree to them and to our <Link href="/privacy">Privacy Policy</Link>.
@@ -50,6 +50,7 @@ export default function TermsPage() {
         Terpene, strain and effect information, suggestions and anything members post are for general information and
         personal journaling only. They aren&apos;t medical advice, and cannabis isn&apos;t presented here as a treatment or
         cure for anything. Everyone&apos;s body reacts differently, so talk to a doctor about health questions.
+        Our <Link href="/disclaimer">Terpene &amp; Strain Disclaimer</Link> has more and is part of these terms.
         The Sesh Helper chatbot is automated, may use AI and can be wrong, so double-check anything important.
       </p>
 
