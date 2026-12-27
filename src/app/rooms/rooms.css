@@ -68,15 +68,29 @@
 .room-cloud-stats { display: flex; justify-content: center; gap: 10px; font-size: 0.78rem; color: var(--muted); }
 
 /* ---------- Start pop-up ---------- */
-.room-start { position: relative; min-height: 70vh; }
+/* The page is a flex item, so without a width it shrinks to its text and squeezes the pop-up. */
+.room-start-page { width: 100%; }
+.room-start { display: grid; grid-template-columns: minmax(0, 1fr); }
+.room-start > * { grid-area: 1 / 1; }
 .room-start-backdrop { filter: blur(2px); opacity: 0.45; display: grid; gap: 12px; justify-items: center; }
 .room-start-ghost-stage { width: 100%; height: 60vh; border-radius: 24px; background: linear-gradient(#e9e2cf, #f5efe2); }
 .room-heading { font-size: 1.4rem; font-weight: 600; color: var(--olive-dark); text-align: center; }
 .room-start-dialog {
-  position: absolute; top: 24px; left: 50%; transform: translateX(-50%);
-  width: min(560px, 100%); max-height: calc(100vh - 140px); overflow: auto;
+  position: relative; justify-self: center; align-self: start; width: min(760px, 100%); overflow: hidden;
 }
-.room-start-form { display: grid; gap: 18px; }
+/* Only the fields scroll. The title and the Start button stay in view. */
+.room-start-form { display: flex; flex-direction: column; gap: 14px; max-height: calc(100dvh - 190px); min-height: 340px; }
+.room-start-scroll {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -28px; padding: 4px 28px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; align-items: start;
+}
+.room-start-scroll > :not(label) { grid-column: 1 / -1; }
+.room-start-actions { flex: none; display: grid; gap: 8px; justify-items: center; }
+@media (max-width: 640px) {
+  .room-start-page { padding: 14px 10px 32px; }
+  .room-start-dialog { padding: 20px 18px; }
+  .room-start-scroll { grid-template-columns: minmax(0, 1fr); margin: 0 -18px; padding: 4px 18px; }
+}
 .room-field { display: grid; gap: 6px; border: 0; }
 .room-field-label { font-weight: 600; font-size: 1.05rem; color: var(--olive-dark); }
 .room-field-help { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
