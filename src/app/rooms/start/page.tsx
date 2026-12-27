@@ -8,20 +8,20 @@ import "../rooms.css";
 
 export const metadata: Metadata = { title: "Start a Sesh Room | Let's Sesh" };
 
-export default function StartRoomPage() {
+export default function StartRoomPage({ searchParams }: PageProps<"/rooms/start">) {
   return (
     <>
       <SiteHeader />
       <main className="page room-start-page">
         <Suspense fallback={<p className="muted">Getting your room ready…</p>}>
-          <Start />
+          <Start searchParams={searchParams} />
         </Suspense>
       </main>
     </>
   );
 }
 
-async function Start() {
+async function Start({ searchParams }: { searchParams: PageProps<"/rooms/start">["searchParams"] }) {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims) redirect("/sign-in?next=/rooms/start");
@@ -31,8 +31,13 @@ async function Start() {
     supabase.rpc("my_room_circle"),
     supabase.rpc("room_locked_out"),
   ]);
+  // Coming from a topic on the Sesh Rooms page: that topic is filled in.
+  const asked = (await searchParams).topic;
+  const topicList = (topics ?? []) as { id: number; name: string }[];
+  const initialTopic = topicList.find((t) => String(t.id) === (Array.isArray(asked) ? asked[0] : asked))?.id ?? null;
   return (
     <StartRoomForm
+      initialTopic={initialTopic}
       username={me?.username ?? "Your"}
       topics={(topics ?? []) as { id: number; name: string }[]}
       circle={(circle ?? []) as CirclePerson[]}
