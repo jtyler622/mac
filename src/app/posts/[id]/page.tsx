@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
-import { mediaUrl, postsHref, type Post, type PostComment } from "@/lib/posts";
+import { mediaUrl, postsHref, type Post, type PostComment, type TeamAccount } from "@/lib/posts";
 import { CloudMark, CloudTop, PostByline, PostTopicLine } from "../PostCard";
 import PostMenu from "../PostMenu";
 import VoteButtons from "../VoteButtons";
@@ -44,7 +44,9 @@ async function OnePost({ params }: { params: PageProps<"/posts/[id]">["params"] 
     supabase.rpc("post_comment_list", { post: post.id }),
   ]);
   const signedIn = Boolean(auth?.claims);
-  const { data: staff } = signedIn ? await supabase.rpc("is_staff") : { data: false };
+  const [{ data: staff }, { data: team }] = signedIn
+    ? await Promise.all([supabase.rpc("is_staff"), supabase.rpc("bot_accounts")])
+    : [{ data: false }, { data: [] }];
 
   return (
     <>
@@ -70,7 +72,7 @@ async function OnePost({ params }: { params: PageProps<"/posts/[id]">["params"] 
           <CloudMark />
         </div>
       </article>
-      <Comments postId={post.id} initial={(comments ?? []) as PostComment[]} signedIn={signedIn} staff={staff === true} />
+      <Comments postId={post.id} initial={(comments ?? []) as PostComment[]} signedIn={signedIn} staff={staff === true} team={(team ?? []) as TeamAccount[]} />
     </>
   );
 }
