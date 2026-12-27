@@ -27,6 +27,34 @@ const COLORS: Record<string, string> = {
   "pink": "#f2a7c3",
   "orange": "#f08a3c",
   "blue": "#4f7fd1",
+  "olive green": "#8c9440",
 };
 
-export const terpeneColor = (name: string | null) => (name && COLORS[name]) || "#c8b99a";
+// Beta-Pinene is the only terpene JT's color list leaves out; olive green is a stand-in
+// (the herbal twin of Alpha-Pinene's dark green) that also covers rows saved without a color.
+const NO_COLOR = COLORS["olive green"];
+
+export const terpeneColor = (name: string | null) => (name && COLORS[name]) || NO_COLOR;
+
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/**
+ * A terpene's color as CSS variables: the color, text that reads on it (WCAG AA), a dot and
+ * a pale card. Pairs with white in them ("black and white", "white and gold") show both.
+ */
+export function terpeneTheme(name: string | null): Record<"--terp" | "--terp-ink" | "--terp-dot" | "--terp-card", string> {
+  const color = terpeneColor(name);
+  const withWhite = name?.split(" and ").includes("white") ?? false;
+  return {
+    "--terp": color,
+    "--terp-ink": 1.05 / (luminance(color) + 0.05) >= 4.5 ? "#ffffff" : "#000000",
+    "--terp-dot": withWhite ? `linear-gradient(135deg, ${color} 50%, #ffffff 50%)` : color,
+    "--terp-card": withWhite ? "#ffffff" : `color-mix(in srgb, ${color} 20%, white)`,
+  };
+}

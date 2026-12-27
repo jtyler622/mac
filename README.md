@@ -75,7 +75,7 @@ marketing campaign starts.
   Uplifting to Euphoric, Soothing to Relief, Anti-stress to Anti-Anxiety, Pain relief to Anti-Pain,
   Energizing to Energetic, Sedative/Stoned to Sedative. Each terpene keeps its original wording for display.
 - Activities from the sign-up list and the effect map are merged into 30 activities, 18 of them on the sign-up screen.
-- Where the spec gives two colors for a terpene, the later one is used. Beta-Pinene has no color yet.
+- Where the spec gives two colors for a terpene, the later one is used. Beta-Pinene isn't in the list; olive green is a stand-in.
 - Terpenes vary by brand and batch, so `strain_terpenes` stores them per strain and brand.
 
 ## Sesh Rooms (live video)
