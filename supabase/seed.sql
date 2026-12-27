@@ -96,15 +96,15 @@ on conflict (kind, name) do update set blurb = excluded.blurb, price = excluded.
 -- Terpenes
 delete from public.terpenes where name in ('Pulegone');
 insert into public.terpenes (name, effect_words, smells, color, onboarding) values
-  ('Myrcene', 'Relaxing, Sleepy, Sedative', array['Earthy', 'Clove', 'Hops', 'Skunk']::text[], 'black and white', true),
+  ('Myrcene', 'Relaxing, Sleepy, Sedative', array['Earthy', 'Clove', 'Hops', 'Skunk']::text[], 'dark blue', true),
   ('Limonene', 'Euphoric, Energetic, Uplifted, Happy, Anti-anxiety', array['Citrus']::text[], 'white and gold', true),
   ('Linalool', 'Relaxing, Calming, Anti-pain', array['Lavender']::text[], 'violet', true),
   ('Alpha-Pinene', 'Creativity, Focused, Clarity', array['Pine needles', 'Rosemary']::text[], 'dark green', true),
   ('Beta-Pinene', 'Relaxation, Anti-anxiety', array['Parsley', 'Dill']::text[], 'olive green', true),
-  ('Terpinolene', 'Uplifting, Focused, Happy', array['Floral', 'Woody']::text[], 'light blue', true),
-  ('Beta-Caryophyllene', 'Anti-pain, Anti-anxiety, Relief', array['Cloves']::text[], 'light brown', true),
+  ('Terpinolene', 'Uplifting, Focused, Happy', array['Floral', 'Woody']::text[], 'orange', true),
+  ('Beta-Caryophyllene', 'Anti-pain, Anti-anxiety, Relief', array['Cloves']::text[], 'fuchsia', true),
   ('Humulene', 'Grounding, Focused, Relief, Anti-pain', array['Woody', 'Herbal']::text[], 'light green', false),
-  ('Ocimene', 'Clarity, Calming, Euphoric', array['Fruity']::text[], 'light blue', false),
+  ('Ocimene', 'Clarity, Calming, Euphoric', array['Fruity']::text[], 'bright red', false),
   ('Bisabolol', 'Relief, Soothing, Aroused', array['Chamomile']::text[], 'white and gold', true),
   ('Borneol', 'Calming, Pain relief', array['Minty']::text[], 'ocean green', false),
   ('Phytol', 'Relaxing, Anti-anxiety, Sleepy', array['Flowers', 'Matcha']::text[], 'light green', true),
@@ -118,7 +118,7 @@ insert into public.terpenes (name, effect_words, smells, color, onboarding) valu
   ('Geraniol', 'Uplifting, Calming, Anti-pain', array['Rose']::text[], 'rose', false),
   ('Guaiol', 'Soothing, Calming', array['Woody', 'Pine']::text[], 'grey', true),
   ('Nerolidol', 'Soothing, Calming', array['Sweet', 'Floral']::text[], 'pink', false),
-  ('Phellandrene', 'Stimulating, Uplifting, Anti-pain', array['Woody', 'Peppermint']::text[], 'orange', false),
+  ('Phellandrene', 'Stimulating, Uplifting, Anti-pain', array['Woody', 'Peppermint']::text[], 'light blue', false),
   ('Selinene', 'Calming, Sedative/Stoned', array['Sweet', 'Earthy', 'Spice']::text[], 'rust red', false),
   ('Terpineol', 'Uplifting, Calming', array['Lilac', 'Citrus']::text[], 'lavender', false)
 on conflict (name) do update set effect_words = excluded.effect_words, smells = excluded.smells, color = excluded.color, onboarding = excluded.onboarding;
