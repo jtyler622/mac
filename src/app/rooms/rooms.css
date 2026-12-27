@@ -437,7 +437,7 @@
 
 /* The Joint Points duck: flies left to right with a little banner trailing behind. */
 .sr-duck {
-  position: absolute; left: -280px; z-index: 7; display: flex; align-items: center; gap: 0;
+  position: absolute; left: -320px; z-index: 7; display: flex; align-items: center; gap: 0;
   background: none; border: 0; padding: 14px; margin: -10px; cursor: pointer; /* big, easy-to-hit target */
   /* 8-bit feel: moves in little steps, 7.8 s across the room (JT). The 35-minute duck is the fast one. */
   animation: sr-duck-fly 7.8s steps(52, end) forwards, sr-duck-bob 1.6s steps(4, end) infinite;
@@ -446,7 +446,7 @@
 .sr-duck.welcome { animation-duration: 6.7s, 1.6s; animation-timing-function: steps(45, end), steps(4, end); }
 /* Hovering (or keyboard focus) holds the duck still so it's easy to catch. */
 .sr-duck:hover, .sr-duck:focus-visible { animation-play-state: paused; }
-.sr-duck.rtl { left: auto; right: -280px; flex-direction: row-reverse; animation-name: sr-duck-fly-rtl, sr-duck-bob; }
+.sr-duck.rtl { left: auto; right: -320px; flex-direction: row-reverse; animation-name: sr-duck-fly-rtl, sr-duck-bob; }
 .sr-duck.rtl img { transform: scaleX(-1); }
 .sr-duck.rtl .sr-duck-rope { margin-right: 0; margin-left: -4px; }
 .sr-duck.rtl .sr-duck-banner { clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%); padding: 5px 9px 5px 12px; }
@@ -460,8 +460,8 @@
 }
 .sr-duck-rope { width: 18px; height: 2px; background: #e8e2c8; margin-right: -4px; }
 /* Across the room itself (not the whole window), so the speed is the same on any screen. */
-@keyframes sr-duck-fly { from { left: -280px; } to { left: calc(100% + 20px); } }
-@keyframes sr-duck-fly-rtl { from { right: -280px; } to { right: calc(100% + 20px); } }
+@keyframes sr-duck-fly { from { left: -320px; } to { left: calc(100% + 20px); } }
+@keyframes sr-duck-fly-rtl { from { right: -320px; } to { right: calc(100% + 20px); } }
 @keyframes sr-duck-bob { 0%, 100% { margin-top: 0; } 50% { margin-top: -8px; } }
 @keyframes sr-banner-wave { 0%, 100% { transform: skewY(0deg); } 50% { transform: skewY(-3deg); } }
 
@@ -505,3 +505,92 @@
 }
 .online-friend-invite:disabled { border-color: #8f8a7a; color: #5e5a4c; cursor: default; }
 .online-friend-invite:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* ---------- Room layout, JT 2026-12-27 ----------
+   Top of the page: "← Sesh Rooms", the title with its details under it, then clock, Options and End.
+   The video boxes take most of the screen, the controls sit centered at the bottom, Invite is on the
+   stream, comments come up into the bottom of the frame and 2+ 👍 comments float along the top. */
+.sr-top { grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: start; }
+.sr-back { justify-self: start; }
+.sr-head { text-align: center; min-width: 0; }
+.sr-head-title { margin: 0; font-size: 1.5rem; line-height: 1.2; }
+.sr-head-title .sr-edit { font-size: 0.95rem; }
+.sr-head-details { margin: 2px 0 0; color: #5e5a4c; font-size: 0.9rem; }
+.sr-head .sr-vibes { max-width: 640px; margin: 4px auto 0; }
+.sr-head .sr-vibe { color: var(--olive-dark); font-size: 0.85rem; }
+.sr-head .sr-vibe a { color: #7a3f12; }
+.sr-head .sr-edit-form input, .sr-head .sr-edit-form select { border: 1.5px solid #d9d2bd; }
+.sr-top-right { align-items: center; }
+.sr-top-right .sr-clock { color: var(--olive-dark); font-weight: 600; font-size: 0.9rem; }
+.sr-top-right .sr-clock.low { color: #a3362b; }
+.sr-head-btn {
+  font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--olive-dark); background: var(--white);
+  border: 1.5px solid #d9d2bd; border-radius: 999px; padding: 7px 14px; cursor: pointer; min-height: 40px;
+}
+.sr-head-btn:hover { border-color: var(--olive); }
+.sr-head-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.sr-head-btn.danger { background: #a3362b; border-color: #a3362b; color: #fff; }
+.sr-options { position: relative; }
+.sr-options-menu { top: calc(100% + 6px); left: auto; right: 0; transform: none; }
+.sr-options-menu button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.sr-stage { min-height: 68vh; grid-template-rows: auto 1fr; padding: 12px 14px 104px; }
+.sr-floaters { margin: 26px 0 0; }
+.sr-grid { align-content: center; padding: 4px 0 12px; }
+.sr-grid-one { grid-template-columns: minmax(0, 860px); }
+.sr-grid-two { grid-template-columns: repeat(2, minmax(0, 600px)); }
+.sr-grid-four { grid-template-columns: repeat(2, minmax(0, 420px)); }
+.sr-grid-eight { grid-template-columns: repeat(4, minmax(0, 290px)); }
+.sr-tile.speaking { transform: scale(1.03); }
+.sr-tile-name { font-size: 0.75rem; }
+.sr-stage-bottom { left: 50%; transform: translateX(-50%); justify-content: center; bottom: 54px; max-width: calc(100% - 120px); }
+.sr-invite-on { top: 10px; right: 12px; }
+
+/* Sesh Room borders (Points Place): a thin frame around that person's own video box. */
+.sr-tile.bordered { border-radius: 20px; }
+.sr-tile.bordered .sr-tile-media { inset: 3px; border-radius: 16px; }
+
+/* ✂️ Clip sits at the top of the chat, for everyone in the room. */
+.sr-chat-tools { display: flex; gap: 6px; justify-content: flex-start; }
+.sr-chat-tools:empty { display: none; }
+.sr-chat-tools .sr-btn { color: var(--olive-dark); background: #f4ecdc; border-color: #ded5bf; }
+.sr-chat-tools .sr-btn:hover { background: #eadfc6; }
+
+@media (max-width: 900px) {
+  .sr-top { grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+  .sr-head { grid-column: 1 / -1; grid-row: 2; }
+  .sr-top-right { justify-content: flex-end; grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
+  .sr-head-title { font-size: 1.2rem; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .sr-back { font-size: 0.78rem; padding: 5px 10px; min-height: 34px; }
+  .sr-head-btn { font-size: 0.75rem; padding: 5px 10px; min-height: 34px; }
+  .sr-top-right .sr-clock { font-size: 0.78rem; }
+  .sr-head-title { font-size: 1.05rem; }
+  .sr-head-details { font-size: 0.78rem; }
+  .sr-stage { min-height: 62vh; padding: 8px 6px 84px; }
+  .sr-floaters { margin-top: 34px; }
+  .sr-grid-one { grid-template-columns: minmax(0, 100%); }
+  .sr-grid-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sr-grid-two .sr-tile, .sr-grid-one .sr-tile { aspect-ratio: 3 / 4; }
+  .sr-grid-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sr-stage-bottom { position: absolute; left: 50%; transform: translateX(-50%); bottom: 32px; margin: 0; max-width: calc(100% - 16px); flex-wrap: nowrap; }
+  .sr-invite-on { padding: 5px 9px; font-size: 0.72rem; min-height: 30px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .sr-stage-bottom { left: auto; transform: none; }
+}
+/* A little pixel joint on the duck's banner (JT). */
+.sr-duck-banner { display: inline-flex; align-items: center; gap: 6px; }
+.sr-duck-joint { image-rendering: pixelated; display: block; }
+.sr-stage-bottom .sr-btn { white-space: nowrap; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .sr-top { padding-left: 34px; }
+  .sr-count { left: 10px; }
+}
+.sr-top-right > * { white-space: nowrap; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .sr-opt-word { display: none; }
+  .sr-top-right { gap: 4px; }
+  .sr-watching { bottom: auto; top: 46px; right: 12px; }
+}

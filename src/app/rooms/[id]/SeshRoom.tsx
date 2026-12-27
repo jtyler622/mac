@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { LiveKitRoom, RoomAudioRenderer, StartAudio } from "@livekit/components-react";
 import { DisconnectReason } from "livekit-client";
 import { createClient } from "@/lib/supabase/client";
-import RoomTools from "../RoomTools";
 import { endRoom, extendRoom, getJoinPass, lockRoom, updateRoom, type JoinPass } from "../actions";
 import Stage from "./Stage";
 import Comments from "./Comments";
@@ -76,6 +75,7 @@ export default function SeshRoom(props: {
   const elapsed = Math.min(totalSeconds, Math.max(0, Math.floor((now - startMs) / 1000)));
   const [cameraAtStart, setCameraAtStart] = useState(true);
   const stageRef = useRef<HTMLElement>(null);
+  const srRef = useRef<HTMLDivElement>(null);
   const [timePopClosed, setTimePopClosed] = useState(false);
   const [balance, setBalance] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
@@ -142,7 +142,7 @@ export default function SeshRoom(props: {
       setNotice("+25 minutes! You got 12 Joint Points back. 🎉");
       setBalance(null);
       setTimePopClosed(true);
-      const st = stageRef.current?.getBoundingClientRect();
+      const st = srRef.current?.getBoundingClientRect();
       if (btn && st) {
         setGreenAt({ x: btn.left - st.left + btn.width / 2, y: btn.top - st.top + btn.height / 2, key: Date.now() });
         setTimeout(() => setGreenAt(null), 1300);
@@ -178,63 +178,72 @@ export default function SeshRoom(props: {
     );
   }
 
-  const stageTop = (
-    <header className="sr-title">
-      {editing ? (
-        <EditTitle
-          room={room}
-          topics={topics}
-          onDone={() => setEditing(false)}
-          onSave={async (t, tp) => {
-            const res = await updateRoom(room.id, t, tp);
-            if ("error" in res) return res.error;
-            setRoom((r) => ({ ...r, title: t, topicId: tp }));
-            setEditing(false);
-            return "";
-          }}
-        />
-      ) : (
-        <>
-          <div>
-            <h2 className="sr-title-text">{room.title}</h2>
-            {isHost && !ended ? (
-              <button type="button" className="sr-edit" onClick={() => setEditing(true)} aria-label="Change the title or topic">✏️</button>
-            ) : null}
-          </div>
-          <p className="sr-topic">&ldquo;{topicName}&rdquo;</p>
-          {!ended ? <VibeTicker /> : null}
-        </>
-      )}
-    </header>
+  const headTitle = editing ? (
+    <EditTitle
+      room={room}
+      topics={topics}
+      onDone={() => setEditing(false)}
+      onSave={async (t, tp) => {
+        const res = await updateRoom(room.id, t, tp);
+        if ("error" in res) return res.error;
+        setRoom((r) => ({ ...r, title: t, topicId: tp }));
+        setEditing(false);
+        return "";
+      }}
+    />
+  ) : (
+    <>
+      <h1 className="sr-head-title">
+        {room.title}
+        {isHost && !ended ? (
+          <button type="button" className="sr-edit" onClick={() => setEditing(true)} aria-label="Change the title or topic">✏️</button>
+        ) : null}
+      </h1>
+      <p className="sr-head-details">
+        {room.hostUsername}&apos;s Sesh Room<UserHigh username={room.hostUsername} /> · {topicName} · 🔒 Private
+      </p>
+    </>
   );
 
   return (
-    <div className={`sr${pass && !pass.onCamera ? " sr-watcher" : ""}`}>
+    <div className={`sr${pass && !pass.onCamera ? " sr-watcher" : ""}`} ref={srRef}>
       <OnlineFriends roomId={room.id} isHost={isHost} />
+      {/* Top of the page: back to Sesh Rooms, the title with its details, then the clock and options. */}
       <div className="sr-top">
-        <RoomTools inRoom />
-        <h1 className="room-heading">{room.hostUsername}&apos;s Sesh Room<UserHigh username={room.hostUsername} /></h1>
-        <div className="sr-top-right">
-          <div className="sr-privacy" role="group" aria-label="Who can see this room">
-            <span className="sr-privacy-on" aria-current="true">🔒 Private</span>
-            <span className="sr-privacy-off" title="Public rooms are coming after launch">Or Public <small>(soon)</small></span>
-          </div>
-          {isHost && !ended ? (
-            <>
-              <button type="button" className="sr-invite" onClick={() => setInviting(true)}>+ Invite</button>
-              <button
-                type="button"
-                className="sr-invite"
-                aria-pressed={room.locked}
-                title={room.locked ? "Unlock so invited friends can join" : "Lock so nobody new can join"}
-                onClick={async () => {
-                  const r = await lockRoom(room.id, !room.locked);
-                  if ("error" in r) setNotice(r.error); else setRoom((x) => ({ ...x, locked: !x.locked }));
-                }}
-              >{room.locked ? "🔐 Locked" : "🔓 Lock"}</button>
-            </>
-          ) : null}
+        <Link href="/rooms" className="room-tool sr-back">← Sesh Rooms</Link>
+        <div className="sr-head">
+          {headTitle}
+          {!ended ? <VibeTicker /> : null}
         </div>
+        {!ended ? (
+          <div className="sr-top-right">
+            <span
+              className={`sr-clock${secondsLeft < 300 ? " low" : ""}`}
+              tabIndex={0}
+              aria-label={`${fmt(secondsLeft)} left. ${fmt(elapsed)} spent of ${fmt(totalSeconds)}.`}
+            >
+              ⏱ {fmt(secondsLeft)}
+              <span className="sr-clock-tip" aria-hidden="true">{fmt(elapsed)} spent / {Math.round(totalSeconds / 60)} minutes</span>
+            </span>
+            <RoomOptions
+              canAddTime={Boolean(pass)}
+              adding={adding}
+              onAddTime={addTime}
+              isHost={isHost}
+              locked={room.locked}
+              onLock={async () => {
+                const r = await lockRoom(room.id, !room.locked);
+                if ("error" in r) setNotice(r.error); else setRoom((x) => ({ ...x, locked: !x.locked }));
+              }}
+              onEdit={isHost ? () => setEditing(true) : null}
+            />
+            {isOrigHost ? (
+              <button type="button" className="sr-head-btn danger" onClick={end}>{askEnd ? "Tap again to end" : <>End<span className="sr-opt-word"> Sesh</span></>}</button>
+            ) : pass ? (
+              <button type="button" className="sr-head-btn" onClick={() => { setPass(null); router.push("/rooms"); }}>Leave</button>
+            ) : null}
+          </div>
+        ) : <span />}
       </div>
 
       {notice ? (
@@ -244,7 +253,7 @@ export default function SeshRoom(props: {
       ) : null}
 
       <section className="sr-stage" aria-label="Live video" ref={stageRef}>
-        {stageTop}
+        {/* Comments with 2+ 👍 float up and stay along the top of the screen. */}
         <Floaters roomId={room.id} hostId={room.hostId} isHost={isHost} initialPins={props.initialPins} />
 
         {ended ? (
@@ -318,28 +327,13 @@ export default function SeshRoom(props: {
           </LiveKitRoom>
         )}
 
-        {/* Corners: on camera (top left), clock and end (top right), watching (bottom right). */}
+        {/* Corners: on camera (top left), Invite (top right, hosts), watching (bottom right). */}
         {!ended ? (
           <>
             <p className="sr-corner sr-count" aria-label={`${counts.cams} of 8 on camera`}>🎥 {counts.cams}/8</p>
-            <div className="sr-corner sr-actions">
-              <span
-                className={`sr-clock${secondsLeft < 300 ? " low" : ""}`}
-                tabIndex={0}
-                aria-label={`${fmt(secondsLeft)} left. ${fmt(elapsed)} spent of ${fmt(totalSeconds)}.`}
-              >
-                ⏱ {fmt(secondsLeft)}
-                <span className="sr-clock-tip" aria-hidden="true">{fmt(elapsed)} spent / {Math.round(totalSeconds / 60)} minutes</span>
-              </span>
-              {pass ? (
-                <button type="button" className="sr-btn" onClick={addTime} disabled={adding} title="Add 25 minutes for 20 Joint Points (you get 12 back)">+25 min · 20 JP</button>
-              ) : null}
-              {isOrigHost ? (
-                <button type="button" className="sr-btn danger" onClick={end}>{askEnd ? "Tap again to end" : "End Sesh"}</button>
-              ) : pass ? (
-                <button type="button" className="sr-btn" onClick={() => { setPass(null); router.push("/rooms"); }}>Leave</button>
-              ) : null}
-            </div>
+            {isHost ? (
+              <button type="button" className="sr-corner sr-btn sr-invite-on" onClick={() => setInviting(true)}>+ Invite</button>
+            ) : null}
             <p className="sr-corner sr-watching" aria-label={`${counts.watching} watching`}>👀 {counts.watching}</p>
           </>
         ) : null}
@@ -360,8 +354,8 @@ export default function SeshRoom(props: {
             )}
           </div>
         ) : null}
-        {greenAt ? <Sparkles key={greenAt.key} x={greenAt.x} y={greenAt.y} color="green" /> : null}
       </section>
+      {greenAt ? <Sparkles key={greenAt.key} x={greenAt.x} y={greenAt.y} color="green" /> : null}
 
       <Comments
         roomId={room.id}
@@ -404,5 +398,46 @@ function EditTitle({ room, topics, onSave, onDone }: {
       <button type="button" className="sr-btn" onClick={onDone}>Cancel</button>
       {err ? <p className="age-error" role="alert">{err}</p> : null}
     </form>
+  );
+}
+
+/** "⋯ Options" at the top of the room: extra time, lock, edit title. */
+function RoomOptions({ canAddTime, adding, onAddTime, isHost, locked, onLock, onEdit }: {
+  canAddTime: boolean;
+  adding: boolean;
+  onAddTime: (e?: React.MouseEvent<HTMLElement>) => void;
+  isHost: boolean;
+  locked: boolean;
+  onLock: () => void;
+  onEdit: (() => void) | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  if (!canAddTime && !isHost) return null;
+  return (
+    <div className="sr-options" ref={wrap}>
+      <button type="button" className="sr-head-btn" aria-expanded={open} aria-haspopup="menu" aria-label="Options" onClick={() => setOpen(!open)}>⋯<span className="sr-opt-word"> Options</span></button>
+      {open ? (
+        <ul className="sr-menu sr-options-menu" role="menu">
+          {canAddTime ? (
+            <li><button role="menuitem" type="button" disabled={adding} onClick={(e) => { onAddTime(e); setOpen(false); }}>⏱ +25 min · 20 Joint Points</button></li>
+          ) : null}
+          {isHost ? (
+            <li><button role="menuitem" type="button" onClick={() => { onLock(); setOpen(false); }}>{locked ? "🔐 Unlock room" : "🔓 Lock room"}</button></li>
+          ) : null}
+          {onEdit ? (
+            <li><button role="menuitem" type="button" onClick={() => { onEdit(); setOpen(false); }}>✏️ Edit title or topic</button></li>
+          ) : null}
+        </ul>
+      ) : null}
+    </div>
   );
 }

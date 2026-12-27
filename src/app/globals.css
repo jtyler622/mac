@@ -1264,3 +1264,15 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .to-try-button:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .to-try-error { display: block; font-size: 0.75rem; color: var(--error); }
 @media (prefers-reduced-motion: reduce) { .discover-list { scroll-behavior: auto; } }
+/* Sesh Room border swatches in Points Place: a frame preview (colors come from rooms.css data-border rules). */
+.pp-swatch.pp-sesh_border { position: relative; border: 0; border-radius: 14px; background: #ccc; }
+.pp-swatch.pp-sesh_border::after { content: ""; position: absolute; inset: 4px; border-radius: 10px; background: #2f2b18; }
+/* Sesh Room borders (shared by Sesh Rooms and Points Place). */
+.sr-tile[data-border="gold"], .pp-swatch[data-border="gold"] { background: #d4a72c; }
+.sr-tile[data-border="purple"], .pp-swatch[data-border="purple"] { background: #8e4bd0; }
+.sr-tile[data-border="green"], .pp-swatch[data-border="green"] { background: #3fa34d; }
+.sr-tile[data-border="sunset"], .pp-swatch[data-border="sunset"] { background: linear-gradient(135deg, #ff9a3c, #ff5e8a); }
+.sr-tile[data-border="rainbow"], .pp-swatch[data-border="rainbow"] { background: linear-gradient(90deg, #e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #8e24aa); }
+.sr-tile[data-border="candy"], .pp-swatch[data-border="candy"] { background: repeating-linear-gradient(45deg, #d62839 0 8px, #fff 8px 16px); }
+.sr-tile[data-border="checkers"], .pp-swatch[data-border="checkers"] { background: repeating-conic-gradient(#2e7d32 0 25%, #111 0 50%) 0 0 / 12px 12px; }
+.sr-tile[data-border="tiedye"], .pp-swatch[data-border="tiedye"] { background: conic-gradient(#ff4fa3, #ffb347, #fff35c, #5cff8d, #4fc3ff, #b86bff, #ff4fa3); }

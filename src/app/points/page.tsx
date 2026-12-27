@@ -32,12 +32,14 @@ async function Shop() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims) redirect("/sign-in?next=/points");
-  const [{ data: pts }, { data: items }, { data: bought }] = await Promise.all([
+  const [{ data: pts }, { data: items }, { data: bought }, { data: myBorder }] = await Promise.all([
     supabase.rpc("my_points"),
-    supabase.from("shop_items").select("id, kind, name, blurb, image_path, price, available, phase").order("sort").order("id"),
+    supabase.from("shop_items").select("*").order("sort").order("id"),
     supabase.from("point_purchases").select("item_id").eq("user_id", auth.claims.sub),
+    supabase.rpc("my_sesh_border"),
   ]);
+  const usingBorder = ((myBorder ?? []) as { item_id: number }[])[0]?.item_id ?? null;
   const balance = ((pts ?? []) as { earned: number; spent: number; balance: number }[])[0] ?? { earned: 0, spent: 0, balance: 0 };
   const owned = new Set(((bought ?? []) as { item_id: number }[]).map((b) => b.item_id));
-  return <PointsShop balance={balance} items={(items ?? []) as ShopItem[]} owned={[...owned]} merchUrl={MERCH_URL} />;
+  return <PointsShop balance={balance} items={(items ?? []) as ShopItem[]} owned={[...owned]} merchUrl={MERCH_URL} usingBorder={usingBorder} />;
 }

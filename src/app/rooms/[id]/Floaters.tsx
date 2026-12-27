@@ -7,12 +7,12 @@ import { pinComment, unpinPin } from "../actions";
 import type { PinRow } from "./SeshRoom";
 
 /**
- * JT's floating comments: a comment with 4+ 👍 squeezes out of the comments bar on the left or right,
- * floats up to the top of the room (under the title) and sits there for 8 minutes, unless the host pins it.
+ * JT's floating comments: a comment with 2+ 👍 squeezes out of the comments bar on the left or right,
+ * floats up to the top of the screen and lives there for the rest of the sesh (newest 4 show), or longer if pinned.
  * At most 4 at a time, 2 per side. They have a little physics: they rise like bubbles, bump each other
  * (longer comments are heavier and push shorter ones) and settle stacked against the top.
  */
-const FLOAT_MINUTES = 8;
+const FLOAT_MINUTES = 180; // "Lives at the top" for the whole sesh (JT 2026-12-27); only the newest 4 show.
 const MAX_FLOATERS = 4;
 
 type Floater = { key: string; commentId: number | null; pinId: number | null; username: string; body: string; likes: number; pinned: "sesh" | "forever" | null; since: number };

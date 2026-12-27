@@ -79,6 +79,8 @@ export default function Comments({ roomId, me, isHost, canPost, initial, initial
 
   return (
     <section className="sr-comments" aria-label="Comments">
+      {/* ✂️ Clip (drawn here by the stage once you've joined), for everyone in the room. */}
+      <div className="sr-chat-tools" id="sr-chat-tools" />
       {/* Phones held sideways show only the newest comment over the video. */}
       {last ? <p className="sr-latest" aria-hidden="true"><strong>{last.username}:</strong> {last.body}</p> : null}
       <ol
