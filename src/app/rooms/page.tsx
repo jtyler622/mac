@@ -1,3 +1,4 @@
+import { RequestTopic, TopicAsks, type TopicAsk } from "./TopicRequest";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -60,14 +61,19 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
   const q = pick(params.q).trim().toLowerCase();
   const sort = pick(params.sort) === "new" ? "new" : "popular";
 
-  const [{ data: roomData }, { data: topicData }, { count: pending }, { data: budgetData }, { data: friendData }] = await Promise.all([
+  const [{ data: roomData }, { data: topicData }, { count: pending }, { data: budgetData }, { data: friendData }, { data: askData }, { data: meData }] = await Promise.all([
     supabase.rpc("live_sesh_rooms"),
     supabase.from("room_topics").select("id, name").order("sort"),
     supabase.from("room_clips").select("id", { count: "exact", head: true }).eq("host_id", auth.claims.sub).eq("status", "pending"),
     supabase.rpc("video_budget"),
     // Friends' live rooms show first (empty until the SQL for this is run).
     supabase.rpc("friends_live_rooms"),
+    // Requested topics, only filled in for moderators and admins.
+    supabase.rpc("room_topic_request_list"),
+    supabase.from("profiles").select("role").eq("id", auth.claims.sub).maybeSingle(),
   ]);
+  const topicAsks = (askData ?? []) as TopicAsk[];
+  const isAdmin = (meData as { role?: string } | null)?.role === "admin";
   const friendRooms = (friendData ?? []) as FriendRoom[];
   const friendIds = new Set(friendRooms.map((r) => r.id));
   const budget = ((budgetData ?? []) as { state: "ok" | "warn" | "paused"; used: number | null; cap: number | null }[])[0];
@@ -89,7 +95,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
   return (
     <div className="rooms-layout">
       {/* Topics open from a side bar on the left, over the page, so the room clouds never move (JT). */}
-      <SideDrawer title="Topics Users are Chatting About" tabLabel="Topics" storageKey="rooms-topics">
+      <SideDrawer title="Live Sesh Topics" tabLabel="Topics" storageKey="rooms-topics">
         <ul className="rooms-topics">
           <li><Link href="/rooms" aria-current={!topicFilter ? "page" : undefined}>All topics</Link></li>
           {topics.map((t) => (
@@ -101,6 +107,8 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
             </li>
           ))}
         </ul>
+        <RequestTopic />
+        <TopicAsks asks={topicAsks} isAdmin={isAdmin} />
       </SideDrawer>
 
       <section className="rooms-main" aria-labelledby="rooms-heading">

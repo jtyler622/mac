@@ -642,3 +642,27 @@
   .sr-question-text { font-size: 0.8rem; padding: 4px 10px; flex: 1 1 0; text-align: left; border-radius: 14px; }
   .sr-question-next { font-size: 0.74rem; min-height: 30px; padding: 3px 8px; }
 }
+
+/* Request a topic, at the bottom of the Live Sesh Topics list (JT 2026-12-27). */
+.rooms-topic-request {
+  display: block; width: 100%; margin: 10px 0 0; padding: 9px 12px; font: inherit; font-weight: 600; font-size: 0.9rem;
+  color: var(--olive-dark); background: var(--white); border: 1.5px dashed #b9ad8a; border-radius: 999px; cursor: pointer; min-height: 40px;
+}
+.rooms-topic-request:hover { border-color: var(--olive); }
+.rooms-topic-request:focus-visible, .rooms-topic-form button:focus-visible, .rooms-topic-asks button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.rooms-topic-form { margin: 10px 0 0; display: grid; gap: 6px; }
+.rooms-topic-form label { font-weight: 600; font-size: 0.85rem; }
+.rooms-topic-form input { width: 100%; box-sizing: border-box; min-width: 0; font: inherit; padding: 8px 10px; border: 1.5px solid #8f8670; border-radius: 10px; }
+.rooms-topic-form-row { display: flex; gap: 8px; align-items: center; }
+.rooms-topic-cancel { font: inherit; background: none; border: 0; color: var(--olive-dark); text-decoration: underline; cursor: pointer; min-height: 40px; }
+.rooms-topic-msg { margin: 0; font-size: 0.85rem; color: var(--olive-dark); }
+.rooms-topic-msg.bad { color: #a3362b; }
+.rooms-topic-asks { margin: 14px 0 0; padding-top: 10px; border-top: 1.5px solid #e4dcc6; }
+.rooms-topic-asks h3 { margin: 0 0 6px; font-size: 0.9rem; }
+.rooms-topic-asks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rooms-topic-asks li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.85rem; }
+.rooms-topic-ask-name { font-weight: 600; }
+.rooms-topic-ask-count { color: #5e5a4c; }
+.rooms-topic-ask-btns { margin-left: auto; display: flex; gap: 6px; }
+.rooms-topic-asks button { font: inherit; font-size: 0.8rem; font-weight: 600; padding: 4px 10px; min-height: 32px; border-radius: 999px; border: 1.5px solid #d9d2bd; background: var(--white); color: var(--olive-dark); cursor: pointer; }
+.rooms-topic-asks button:disabled { opacity: 0.55; cursor: not-allowed; }
