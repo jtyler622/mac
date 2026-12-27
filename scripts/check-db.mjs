@@ -1001,6 +1001,52 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`discover wrong: ${JSON.stringify({ row3, feel, found, stats, feelings })}`);
 }
 
+// 420Bot posts: demo accounts only, run twice without doubling, pass the site's own text rules, and come out with demo-remove.sql.
+{
+  await db.exec("reset role");
+  const file = readFileSync(path.join(root, "supabase/420bot-posts.sql"), "utf8");
+  const totals = async () => (await db.query(`select (select count(*) from public.posts)::int as posts, (select count(*) from public.strain_logs)::int as logs, (select count(*) from public.profiles)::int as people,
+    (select count(*) from public.friendships)::int as friends, (select count(*) from public.terpene_observations)::int as learned`)).rows[0];
+  const before = await totals();
+  await db.exec(file);
+  const once = await totals();
+  await db.exec(file);
+  const twice = await totals();
+  await as(a);
+  const cards = (await db.query(`select title, likes, dislikes, comments, media_path, username from public.posts_page(null, null, 'new', null, 'all', null, 0, 50)`)).rows.filter((r) => r.username.startsWith("420Bot"));
+  const blocked = (await db.query(`select public.post_text_problem(concat_ws(' . ', title, body)) as p from public.posts_page(null, null, 'new', null, 'all', null, 0, 50)`)).rows.filter((r) => r.p);
+  await db.exec("reset role");
+  // Posting as a 420Bot account: admins only, never naming a real brand or shop.
+  const refused = (sql) => db.query(sql).then(() => false, (e) => e.message);
+  const botId = await one(`select id from public.profiles where username = '420Bot_Mossy'`);
+  const topicId = async (slug) => one(`select id from public.post_topics where slug = '${slug}'`);
+  const [anime, brandTopic] = [await topicId("anime"), await topicId("brands")];
+  const role = await one(`select role from public.profiles where id = '${a}'`);
+  await db.exec(`update public.profiles set role = 'member' where id = '${a}'`);
+  await as(a);
+  const memberList = (await db.query(`select * from public.bot_accounts()`)).rows.length;
+  const memberPost = await refused(`select public.create_bot_post('${botId}', ${anime}::smallint, 'Not allowed', 'hello')`);
+  await db.exec(`reset role; update public.profiles set role = 'admin' where id = '${a}'`);
+  await as(a);
+  const adminList = (await db.query(`select * from public.bot_accounts()`)).rows.length;
+  const asReal = await refused(`select public.create_bot_post('${b}', ${anime}::smallint, 'As a real person', 'hello')`);
+  const review = await refused(`select public.create_bot_post('${botId}', ${brandTopic}::smallint, 'Great stuff', 'hello', 'Fernway')`);
+  const made = await one(`select public.create_bot_post('${botId}', ${anime}::smallint, 'What are we watching?', 'hello')`);
+  await db.exec(`reset role; update public.profiles set role = '${role}' where id = '${a}'`);
+  const madeBy = await one(`select user_id from public.posts where id = ${made}`);
+  if (memberList === 0 && memberPost && adminList === 6 && asReal && review && madeBy === botId) console.log("ok  admins can post as a 420Bot account; members can't, and never as a real person or about a named brand");
+  else fail(`post as 420Bot wrong: ${JSON.stringify({ memberList, memberPost, adminList, asReal, review, madeBy })}`);
+  const missing = cards.filter((c) => c.media_path && !readFileSync(path.join(root, "public", c.media_path)).length);
+  await db.exec(readFileSync(path.join(root, "supabase/demo-remove.sql"), "utf8"));
+  const after = await totals();
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const ok = same(once, twice) && same(before, after) && once.posts - before.posts === 15 && once.logs === before.logs && once.people - before.people === 6
+    && once.friends === before.friends && once.learned === before.learned && cards.length === 15 && blocked.length === 0 && missing.length === 0
+    && cards.find((c) => c.title.startsWith("Spirited")).comments === 1;
+  if (ok) console.log("ok  420bot-posts.sql: 15 posts by 6 demo accounts, safe to run twice, all removed by demo-remove.sql");
+  else fail(`420Bot posts wrong: ${JSON.stringify({ before, once, twice, after, cards, blocked })}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");
