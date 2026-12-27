@@ -996,6 +996,41 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`Comment points wrong: ${JSON.stringify(res)}`);
 }
 
+// Sesh Room questions: 10 per topic, same question for everyone, 5 Joint Points skips it once for the room.
+{
+  const q1 = "00000000-0000-0000-0000-0000000009c1", q2 = "00000000-0000-0000-0000-0000000009c2";
+  await db.exec("reset role");
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261227000092_room_questions.sql"), "utf8")); // can run twice, after the comment points files
+  await db.exec(signUp(q1, "qhost", "1990-01-01"));
+  await db.exec(signUp(q2, "qpal", "1990-01-01"));
+  await db.exec(`insert into public.friendships (requester_id, addressee_id, status) values ('${q1}', '${q2}', 'accepted')`);
+  const res = {};
+  res.perTopic = (await db.query(`select count(*)::int as n from public.room_topics t left join public.room_questions q on q.topic_id = t.id group by t.id having count(*) <> 10`)).rows.length;
+  const topic = await one(`select id from public.room_topics where name = 'Music'`);
+  await as(q1);
+  const room = await one(`select public.start_sesh_room('Question test', ${topic}::smallint, '{}')`);
+  await db.exec(`select public.invite_to_room('${room}', '${q2}')`);
+  const hostQ = (await db.query(`select * from public.room_question('${room}')`)).rows[0];
+  await as(q2);
+  const palQ = (await db.query(`select * from public.room_question('${room}')`)).rows[0];
+  res.same = hostQ?.question === palQ?.question && hostQ?.total === 10 && hostQ?.step === 0;
+  res.short = await one(`select public.skip_room_question('${room}', 0)`);
+  await db.exec(`reset role; insert into public.room_duck_catches (room_id, user_id, points) values ('${room}', '${q2}', 7)`);
+  await as(q2);
+  res.skip = await one(`select public.skip_room_question('${room}', 0)`);
+  res.again = await one(`select public.skip_room_question('${room}', 0)`); // a double tap
+  const after = (await db.query(`select * from public.room_question('${room}')`)).rows[0];
+  res.moved = after?.step === 1 && after?.question !== palQ?.question;
+  res.left = (await db.query(`select balance from public.my_points()`)).rows[0].balance;
+  await db.exec(`reset role; update public.sesh_rooms set question_at = now() - interval '11 minutes' where id = '${room}'`);
+  await as(q1);
+  res.timed = (await db.query(`select step from public.room_question('${room}')`)).rows[0]?.step;
+  res.direct = await db.query(`update public.sesh_rooms set question_offset = 9 where id = '${room}'`).then((r) => r.affectedRows ?? 0, () => 0);
+  await db.exec("reset role");
+  if (res.perTopic === 0 && res.same && res.short === "short:5" && res.skip === "ok" && res.again === "moved" && res.moved && res.left === 2 && res.timed === 3 && res.direct === 0) console.log("ok  Sesh Room questions: 10 per topic, everyone sees the same one, every 5 minutes, 5 Joint Points skips it once");
+  else fail(`Sesh Room questions wrong: ${JSON.stringify(res)}`);
+}
+
 // Sesh Room borders: only ones you bought can be used; none is the default.
 {
   const u = "00000000-0000-0000-0000-0000000009b1";

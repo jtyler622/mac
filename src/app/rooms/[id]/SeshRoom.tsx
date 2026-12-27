@@ -17,6 +17,7 @@ import Duck from "./Duck";
 import Sparkles from "./Sparkles";
 import OnlineFriends from "./OnlineFriends";
 import VibeTicker from "./VibeTicker";
+import RoomQuestion from "./RoomQuestion";
 
 export type RoomInfo = {
   id: string;
@@ -214,6 +215,7 @@ export default function SeshRoom(props: {
         <Link href="/rooms" className="room-tool sr-back">← Sesh Rooms</Link>
         <div className="sr-head">
           {headTitle}
+          {!ended ? <RoomQuestion supabase={supabase} roomId={room.id} topicId={room.topicId} /> : null}
           {!ended ? <VibeTicker /> : null}
         </div>
         {!ended ? (
