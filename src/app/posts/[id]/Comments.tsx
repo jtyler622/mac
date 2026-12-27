@@ -3,11 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { isBot, postError, type PostComment } from "@/lib/posts";
+import { postError, type PostComment } from "@/lib/posts";
 import { PostByline } from "../PostCard";
 import ReportDialog from "../ReportDialog";
 
-export default function Comments({ postId, byBot, initial, signedIn, staff }: { postId: number; byBot: boolean; initial: PostComment[]; signedIn: boolean; staff: boolean }) {
+export default function Comments({ postId, initial, signedIn, staff }: { postId: number; initial: PostComment[]; signedIn: boolean; staff: boolean }) {
   const [comments, setComments] = useState(initial);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,13 +29,6 @@ export default function Comments({ postId, byBot, initial, signedIn, staff }: { 
     else {
       setText("");
       await reload();
-      // 420Bot may answer comments on its own posts. Its answer appears here a few seconds later.
-      if (byBot) {
-        fetch("/api/420bot", { method: "POST" })
-          .then((r) => r.json())
-          .then((r: { did: string | null }) => (r.did === "reply" ? reload() : undefined))
-          .catch(() => {});
-      }
     }
     setBusy(false);
   }
@@ -59,7 +52,6 @@ export default function Comments({ postId, byBot, initial, signedIn, staff }: { 
       ) : (
         <p><Link href={`/sign-up?next=${encodeURIComponent(`/posts/${postId}`)}`}>Make a free account</Link> to comment.</p>
       )}
-      {byBot ? <p className="muted small">420Bot is an automated account. It uses AI and may answer comments here.</p> : null}
       {error ? <p className="form-error" role="alert">{error}</p> : null}
       {comments.length === 0 ? <p className="muted">No comments yet.</p> : (
         <ul className="comment-list">

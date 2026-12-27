@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
-import { isBot, mediaUrl, postsHref, type Post, type PostComment } from "@/lib/posts";
+import { mediaUrl, postsHref, type Post, type PostComment } from "@/lib/posts";
 import { CloudMark, CloudTop, PostByline, PostTopicLine } from "../PostCard";
 import PostMenu from "../PostMenu";
 import VoteButtons from "../VoteButtons";
@@ -70,7 +70,7 @@ async function OnePost({ params }: { params: PageProps<"/posts/[id]">["params"] 
           <CloudMark />
         </div>
       </article>
-      <Comments postId={post.id} byBot={isBot(post.username)} initial={(comments ?? []) as PostComment[]} signedIn={signedIn} staff={staff === true} />
+      <Comments postId={post.id} initial={(comments ?? []) as PostComment[]} signedIn={signedIn} staff={staff === true} />
     </>
   );
 }

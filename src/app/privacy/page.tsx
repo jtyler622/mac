@@ -29,8 +29,7 @@ export default function PrivacyPage() {
           don&apos;t send your name, username or email. We don&apos;t save the chat on our servers, only how many questions
           AI answered for you each day. It stays in your browser tab until you clear it, sign out or close the tab. Anthropic may keep
           messages for a limited time under its own policies.</li>
-        <li><strong>420Bot:</strong> accounts whose names start with 420Bot are run by us and use AI. When you comment on one of
-          their posts, the post and its comments are sent to Anthropic, without usernames, so 420Bot can answer.</li>
+        <li><strong>Team accounts:</strong> accounts with a &ldquo;Let&apos;s Sesh team&rdquo; tag are run by us to start conversations.</li>
         <li><strong>Online status:</strong> when you&apos;re signed in, we note when you were last active so your friends can
           see who&apos;s online.</li>
         <li><strong>Location:</strong> if you allow it, your browser&apos;s location is used on your device to sort and suggest
@@ -63,7 +62,7 @@ export default function PrivacyPage() {
         <li>Google (optional sign-in)</li>
         <li>Cloudflare Turnstile (robot check)</li>
         <li>Resend (account emails)</li>
-        <li>Anthropic (reading package labels and lab reports when you scan, and answering your questions in the Sesh Helper chat, and writing for 420Bot)</li>
+        <li>Anthropic (reading package labels and lab reports when you scan and answering your questions in the Sesh Helper chat)</li>
       </ul>
       <p>We may also share information if the law requires it, or to protect the safety of our members.</p>
 

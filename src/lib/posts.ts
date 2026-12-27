@@ -41,8 +41,7 @@ export const REPORT_REASONS = [
   { value: "other", label: "Other" },
 ];
 
-/** Uploads live in storage. 420Bot's posts (supabase/420bot-posts.sql) use drawings from public/420bot. */
-export const mediaUrl = (path: string) => path.startsWith("420bot/") ? `/${path}` : `${SUPABASE_URL}/storage/v1/object/public/${POST_BUCKET}/${path}`;
+export const mediaUrl = (path: string) => `${SUPABASE_URL}/storage/v1/object/public/${POST_BUCKET}/${path}`;
 
 /** The address of the Posts page with these filters on. */
 export function postsHref({ topic, about, sort, show, search }: Partial<PostFilter>) {
@@ -73,5 +72,6 @@ export function postError(message: string | undefined, fallback: string) {
   return /violates|syntax|function|permission denied|column|relation|fetch/i.test(m) ? `${fallback} (${m})` : m;
 }
 
-/** The site's own automated accounts. Their names always start with 420Bot. */
-export const isBot = (username: string) => username.toLowerCase().startsWith("420bot");
+/** Accounts run by the Let's Sesh team (supabase/team-posts.sql). They're tagged so nobody takes them for customers. */
+const TEAM = new Set(["tratra", "bucky", "jake_the_snake", "smokinsid", "eaglegolfer", "coolguy"]);
+export const isTeam = (username: string) => TEAM.has(username.toLowerCase());
