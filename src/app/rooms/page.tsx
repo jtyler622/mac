@@ -5,10 +5,22 @@ import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import CloudShape from "@/components/CloudShape";
 import { createClient } from "@/lib/supabase/server";
+import SideDrawer from "@/components/SideDrawer";
 import RoomTools from "./RoomTools";
 import "./rooms.css";
 
 export const metadata: Metadata = { title: "Sesh Rooms | Let's Sesh" };
+
+type FriendRoom = {
+  id: string;
+  title: string;
+  topic: string;
+  host_username: string;
+  host_avatar: string | null;
+  on_camera: number;
+  watching: number;
+  invited: boolean;
+};
 
 type LiveRoom = {
   id: string;
@@ -48,36 +60,36 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
   const q = pick(params.q).trim().toLowerCase();
   const sort = pick(params.sort) === "new" ? "new" : "popular";
 
-  const [{ data: roomData }, { data: topicData }, { count: pending }, { data: budgetData }] = await Promise.all([
+  const [{ data: roomData }, { data: topicData }, { count: pending }, { data: budgetData }, { data: friendData }] = await Promise.all([
     supabase.rpc("live_sesh_rooms"),
     supabase.from("room_topics").select("id, name").order("sort"),
     supabase.from("room_clips").select("id", { count: "exact", head: true }).eq("host_id", auth.claims.sub).eq("status", "pending"),
     supabase.rpc("video_budget"),
+    // Friends' live rooms show first (empty until the SQL for this is run).
+    supabase.rpc("friends_live_rooms"),
   ]);
+  const friendRooms = (friendData ?? []) as FriendRoom[];
+  const friendIds = new Set(friendRooms.map((r) => r.id));
   const budget = ((budgetData ?? []) as { state: "ok" | "warn" | "paused"; used: number | null; cap: number | null }[])[0];
   const all = (roomData ?? []) as LiveRoom[];
   const topics = (topicData ?? []) as { id: number; name: string }[];
   const liveByTopic = new Map<number, number>();
   for (const r of all) liveByTopic.set(r.topic_id, (liveByTopic.get(r.topic_id) ?? 0) + 1);
 
-  let rooms = all.filter((r) => (!topicFilter || r.topic_id === topicFilter)
+  let rooms = all.filter((r) => !friendIds.has(r.id) && (!topicFilter || r.topic_id === topicFilter)
     && (!q || `${r.title} ${r.topic} ${r.host_username}`.toLowerCase().includes(q)));
   if (sort === "new") rooms = [...rooms].sort((a, b) => b.started_at.localeCompare(a.started_at));
   const mine = all.find((r) => r.is_mine);
   const topicName = topics.find((t) => t.id === topicFilter)?.name;
+  // "Start one" fills in the topic you picked (JT).
+  const startHref = topicFilter ? `/rooms/start?topic=${topicFilter}` : "/rooms/start";
+  const friendShown = friendRooms.filter((r) => (!topicName || r.topic === topicName)
+    && (!q || `${r.title} ${r.topic} ${r.host_username}`.toLowerCase().includes(q)));
 
   return (
     <div className="rooms-layout">
-      <aside className="rooms-side" aria-label="Start a room and topics">
-        {mine ? (
-          <Link href={`/rooms/${mine.id}`} className="button-primary rooms-start">Back to your Sesh Room</Link>
-        ) : (
-          <Link href="/rooms/start" className="button-primary rooms-start">+ Start a Sesh Room</Link>
-        )}
-        {pending ? (
-          <Link href="/rooms/clips" className="rooms-pending">✂️ {pending} clip{pending === 1 ? "" : "s"} waiting for your OK</Link>
-        ) : null}
-        <h2 className="rooms-side-title">Topics Users are Chatting About</h2>
+      {/* Topics open from a side bar on the left, over the page, so the room clouds never move (JT). */}
+      <SideDrawer title="Topics Users are Chatting About" tabLabel="Topics" storageKey="rooms-topics">
         <ul className="rooms-topics">
           <li><Link href="/rooms" aria-current={!topicFilter ? "page" : undefined}>All topics</Link></li>
           {topics.map((t) => (
@@ -89,11 +101,21 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
             </li>
           ))}
         </ul>
-      </aside>
+      </SideDrawer>
 
       <section className="rooms-main" aria-labelledby="rooms-heading">
         <RoomTools q={q} sort={sort} />
-        <h1 id="rooms-heading">Sesh Rooms{topicName ? <span className="rooms-heading-topic"> · {topicName}</span> : null}</h1>
+        <div className="rooms-head">
+          <h1 id="rooms-heading">Sesh Rooms{topicName ? <span className="rooms-heading-topic"> · {topicName}</span> : null}</h1>
+          {mine ? (
+            <Link href={`/rooms/${mine.id}`} className="button-primary rooms-start">Back to your Sesh Room</Link>
+          ) : (
+            <Link href={startHref} className="button-primary rooms-start">+ Start a Sesh Room</Link>
+          )}
+        </div>
+        {pending ? (
+          <Link href="/rooms/clips" className="rooms-pending">✂️ {pending} clip{pending === 1 ? "" : "s"} waiting for your OK</Link>
+        ) : null}
         <p className="muted rooms-intro">
           Live video hangouts with your circle, up to 8 on camera. For now every room is private: you see rooms you started
           or were invited to.
@@ -106,10 +128,38 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
         ) : budget?.state === "paused" ? (
           <p className="rooms-budget warn">Sesh Rooms are taking a break until next month. We hit this month&apos;s free video limit.</p>
         ) : null}
-        {rooms.length === 0 ? (
+        {friendShown.length > 0 ? (
+          <section className="rooms-friends" aria-labelledby="rooms-friends-h">
+            <h2 id="rooms-friends-h">Friends live now</h2>
+            <ul className="rooms-clouds">
+              {friendShown.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/rooms/${r.id}`} className="room-cloud">
+                    <CloudShape />
+                    <span className="room-cloud-body">
+                      <span className="room-cloud-title">{r.title}</span>
+                      <span className="room-cloud-topic">&ldquo;{r.topic}&rdquo;</span>
+                      <span className="room-cloud-host">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- small local SVGs */}
+                        {r.host_avatar ? <img src={r.host_avatar} alt="" width={28} height={28} /> : null}
+                        {r.host_username}&apos;s Sesh Room
+                      </span>
+                      <span className="room-cloud-stats">
+                        <span>🎥 {r.on_camera}/8 on camera</span>
+                        <span>👀 {r.watching} watching</span>
+                      </span>
+                      {!r.invited ? <span className="room-cloud-ask">Ask {r.host_username} for an invite</span> : null}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {rooms.length === 0 && friendShown.length > 0 ? null : rooms.length === 0 ? (
           <div className="rooms-empty card">
             <p>{q || topicFilter ? "No live rooms match that right now." : "No Sesh Rooms are live in your circle right now."}</p>
-            <Link href="/rooms/start" className="button-primary">Start one and invite your friends</Link>
+            <Link href={startHref} className="button-primary">Start one and invite your friends</Link>
           </div>
         ) : (
           <ul className="rooms-clouds">

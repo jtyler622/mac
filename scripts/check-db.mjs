@@ -682,6 +682,8 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   await db.exec(`select public.lock_sesh_room('${room}', false)`);
   await as(pam);
   res.pamHome = (await db.query(`select title from public.live_sesh_rooms()`)).rows.map((r) => r.title).join(",");
+  res.pamNotice = (await db.query(`select title, link_href from public.user_notices where kind = 'room_invite'`)).rows.map((r) => `${r.title}|${r.link_href}`).join(",");
+  res.pamFriendsLive = (await db.query(`select title, invited from public.friends_live_rooms()`)).rows.map((r) => `${r.title}|${r.invited}`).join(",");
   const c1 = await one(`select public.post_room_comment('${room}', 'Is a hot dog a sandwich?')`);
   res.saleRefused = await db.query(`select public.post_room_comment('${room}', 'my plug has zips, venmo me')`).then(() => false, () => true);
   await as(finn);
@@ -694,7 +696,7 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   res.strike = await one(`select public.ban_from_rooms('${room}', '${finn}', 'jerk')`);
   await as(finn);
   res.finnCheck = await one(`select public.room_join_check('${room}')`);
-  res.finnNotice = (await db.query(`select body from public.user_notices`)).rows[0]?.body ?? "";
+  res.finnNotice = (await db.query(`select body from public.user_notices where kind <> 'room_invite'`)).rows[0]?.body ?? "";
   // Points: not enough to extend.
   await as(pam);
   res.extend = await one(`select public.extend_sesh_room('${room}')`);
@@ -729,7 +731,7 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   await as(sam);
   res.samCantStart = await db.query(`select public.start_sesh_room('My room', ${topic}::smallint, '{}')`).then(() => false, () => true);
   await db.exec(`reset role;`);
-  const ok = res.invitePam === "invited" && res.inviteFinn === "invited" && res.inviteSam === "not_in_circle"
+  const ok = res.pamNotice === `host_hal invite: Let's Sesh|/rooms/${room}` && res.pamFriendsLive === "Late night thoughts|true" && res.invitePam === "invited" && res.inviteFinn === "invited" && res.inviteSam === "not_in_circle"
      && res.options === "pal_pam,fof_finn" && res.circle === "pal_pam,fof_finn" && res.samCheck === "not_invited" && res.samSees === 0
     && res.pamCheck === "guest" && res.pamLocked === "guest_locked" && res.pamHome === "Late night thoughts" && res.saleRefused
     && res.floatAt2 === true && res.strike === 1 && res.finnCheck === "banned" && res.finnNotice.includes("strike 1 of 3")
@@ -959,6 +961,7 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const [hal, pam] = [u(0), u(1)];
   await db.exec("reset role");
   await db.exec(readFileSync(path.join(root, "supabase/migrations/20261227000080_comment_points.sql"), "utf8")); // can run twice
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261227000081_comment_points_from_launch.sql"), "utf8"));
   const pts = async (who) => { await as(who); return (await db.query(`select * from public.my_points()`)).rows[0]; };
   const tally = async (who) => (await db.query(`select sent, received from public.joint_point_tally('${who}')`)).rows[0];
   const topic = await one(`select id from public.room_topics where name = 'Stoned Philosophy'`);
@@ -975,13 +978,21 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const sent = (await tally(hal)).sent - sentBefore;
   const liked = await pts(pam);
   const same = (await tally(pam)).received === liked.earned;
+  // Joints from before the feature went live earn nothing.
+  await db.exec(`reset role; update public.room_comment_likes set created_at = '2026-12-27 05:52:38+00' where comment_id = ${cm}`);
+  const old = (await pts(pam)).balance - before.balance;
+  // Duck points are in the profile's count.
+  await db.exec(`reset role; update public.room_duck_catches set points = points + 7 where ctid = (select ctid from public.room_duck_catches where user_id = '${pam}' limit 1)`);
+  await as(pam);
+  const ducks = (await tally(pam)).received - before.earned;
+  await db.exec(`reset role; update public.room_duck_catches set points = points - 7 where ctid = (select ctid from public.room_duck_catches where user_id = '${pam}' and points > 7 order by caught_at limit 1)`);
   await as(hal);
   await db.exec(`select public.toggle_comment_like(${cm})`);
   const back = await pts(pam);
   const direct = await db.query(`select public.points_earned('${hal}')`).then(() => false, () => true);
   await db.exec("reset role");
-  const res = { own, twice, sent, plus: liked.balance - before.balance, same, back: back.balance - before.balance, direct };
-  if (own && twice && sent === 1 && res.plus === 1 && same && res.back === 0 && direct) console.log("ok  live sesh comments: a joint earns the writer 1 Joint Point, once per person, never your own; profile and Points Place agree");
+  const res = { own, twice, sent, plus: liked.balance - before.balance, same, old, ducks, back: back.balance - before.balance, direct };
+  if (own && twice && sent === 1 && res.plus === 1 && same && old === 0 && ducks === 7 && res.back === 0 && direct) console.log("ok  live sesh comments: a joint earns the writer 1 Joint Point, once per person, never your own, none from before launch; ducks count; profile and Points Place agree");
   else fail(`Comment points wrong: ${JSON.stringify(res)}`);
 }
 

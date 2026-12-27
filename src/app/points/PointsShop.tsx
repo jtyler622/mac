@@ -70,15 +70,18 @@ export default function PointsShop({
 
   return (
     <>
-      <section className="pp-balance" aria-label="Your Joint Points">
-        <JointIcon big />
-        <div>
-          <p className="pp-balance-count">{balance.earned.toLocaleString()}</p>
-          <p className="pp-balance-label">{balance.earned === 1 ? "joint point" : "joint points"} earned</p>
-        </div>
-      </section>
+      <div className="pp-top">
+        <section className="pp-balance" aria-label="Your Joint Points">
+          <JointIcon big />
+          <div>
+            <p className="pp-balance-count">{balance.earned.toLocaleString()}</p>
+            <p className="pp-balance-label">{balance.earned === 1 ? "joint point" : "joint points"} earned</p>
+          </div>
+        </section>
+        <a href="#buy-points" className="pp-buy-link">Buy more joint points</a>
+      </div>
 
-      <section className="pp-section pp-buy" aria-label="Buy Joint Points">
+      <section id="buy-points" className="pp-section pp-buy" aria-label="Buy Joint Points">
         <h2>Buy Joint Points</h2>
         <p className="muted small">
           Earn Joint Points by logging strains, getting them on your logs, posts and live sesh comments, and catching ducks in Live Sesh. Buying points with a card is coming soon.
