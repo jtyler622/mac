@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import PhotoCloud, { type PhotoCloudShape } from "@/components/PhotoCloud";
 import { createClient } from "@/lib/supabase/server";
-import { terpeneColor } from "@/lib/colors";
+import { terpeneColor, terpeneTheme } from "@/lib/colors";
 import { BODY_NOTE, type LibraryTerpene } from "@/lib/terpenes";
 import { EVIDENCE_LABEL, RESEARCH_NOTE, TERPENE_RESEARCH } from "@/lib/terpene-research";
 import AddToTryButton from "./AddToTryButton";
@@ -47,16 +47,16 @@ async function Terpene({ params }: { params: PageProps<"/terpenes/[name]">["para
   const research = TERPENE_RESEARCH[t.name] ?? [];
 
   return (
-    <article className="terp-detail" style={{ "--terp": c } as React.CSSProperties}>
+    <article className="terp-detail" style={terpeneTheme(t.color) as React.CSSProperties}>
       <header className={`terp-hero ${CLOUD}`}>
-        <PhotoCloud shape={CLOUD} id="terp-cloud" />
+        <PhotoCloud shape={CLOUD} id="terp-cloud" color={c} />
         <div className="terp-hero-body">
           <span className="dot big" style={{ background: c }} aria-hidden="true" />
           <h1>{t.name}</h1>
           {t.in_my_profile && <p className="terp-mine">In your Terpene Profile</p>}
           <p className="terp-about">{t.about}</p>
           <div className="sc-puffs">
-            {t.smells.map((s) => <span key={s} className="sc-puff">👃 {s}</span>)}
+            {t.smells.map((s) => <span key={s} className="sc-puff terp-solid">👃 {s}</span>)}
           </div>
         </div>
       </header>
@@ -64,7 +64,7 @@ async function Terpene({ params }: { params: PageProps<"/terpenes/[name]">["para
       <section className="terp-section">
         <h2>Known for</h2>
         <div className="sc-puffs left">
-          {t.known_for.map((k) => <span key={k} className="sc-terp" style={{ background: `color-mix(in srgb, ${c} 22%, white)`, borderColor: c }}>{k}</span>)}
+          {t.known_for.map((k) => <span key={k} className="sc-terp terp-solid">{k}</span>)}
         </div>
         {t.found_in.length > 0 && <p className="small">Also found in nature: <strong>{t.found_in.join(", ")}</strong></p>}
       </section>
