@@ -11,3 +11,13 @@ export function onOtherPopup(me: Popup, close: () => void) {
   window.addEventListener(EVENT, listen);
   return () => window.removeEventListener(EVENT, listen);
 }
+
+/** Opens the chatbot with a question already asked. */
+const ASK = "sesh-chat-ask";
+export const askChat = (question: string) => window.dispatchEvent(new CustomEvent<string>(ASK, { detail: question }));
+
+export function onAskChat(answer: (question: string) => void) {
+  const listen = (e: Event) => answer((e as CustomEvent<string>).detail);
+  window.addEventListener(ASK, listen);
+  return () => window.removeEventListener(ASK, listen);
+}

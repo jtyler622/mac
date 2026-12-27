@@ -5,6 +5,8 @@
  * Answers can use **bold**, "- " lists and links to our own pages, like [Terpene Library](/terpenes).
  * Answers about single terpenes, strains and feelings are made from the database instead (see free-answers.ts).
  */
+import { STANDOUT } from "./faq";
+
 export type Answer = { ask: string; say: string };
 
 export const ANSWERS: Answer[] = [
@@ -19,6 +21,7 @@ export const ANSWERS: Answer[] = [
 
   // ---- Terpenes: the basics
   { ask: "What are terpenes? | what is a terpene | explain terpenes | terpenes explained | tell me about terpenes | define terpene | whats a terp | what are terps", say: "Terpenes are the natural oils that give plants their smell. They're why lemons smell like lemons, pine trees smell like pine, and one strain smells fruity while another smells like diesel.\n\nCannabis makes a lot of them. Many people find that terpenes are a better clue to how a strain might feel than its name or type. Meet them all in the [Terpene Library](/terpenes)." },
+  { ask: `${STANDOUT.ask} | why are some terpenes highlighted | why do strains have different terpenes | why do strains have different terpene percentages | why does this strain show these terpenes`, say: STANDOUT.say },
   { ask: "What do terpenes do? | how do terpenes work | do terpenes affect the high | effect of terpenes | do terpenes matter | why do terpenes matter | why are terpenes important", say: "In the plant, terpenes keep bugs away and attract pollinators. For you, they shape smell and flavor, and they may shape how a strain feels, alongside THC, CBD and your own body.\n\nThat last part is still being studied. Most research is in animals or labs, using more than a strain contains, so treat terpenes as clues, not promises." },
   { ask: "Can terpenes get you high? | do terpenes get you high | are terpenes psychoactive | do terps make you stoned", say: "Not on their own. THC is what gets you high. Terpenes add the smell and flavor, and they may nudge how the high feels." },
   { ask: "What is the entourage effect? | entourage effect | how do terpenes and thc work together | terpenes and cannabinoids together", say: "It's the idea that THC, CBD, terpenes and the plant's other compounds feel different together than any one of them alone. It would help explain why two strains with the same THC can feel so different.\n\nIt's a popular theory with some early support, but it isn't settled science. One small human study found that vaped limonene eased the anxious side of THC." },
