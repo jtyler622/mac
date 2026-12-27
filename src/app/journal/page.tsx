@@ -22,10 +22,7 @@ export default function JournalPage({ searchParams }: PageProps<"/journal">) {
     <>
       <SiteHeader />
       <main className="page cloud-page">
-        <div className="page-title journal-title">
-          <h1>My Strain Journal</h1>
-        </div>
-        <Suspense fallback={<p className="muted">Loading your journal…</p>}>
+        <Suspense fallback={<><div className="journal-head"><h1>My Strain Journal</h1></div><p className="muted center">Loading your journal…</p></>}>
           <Journal searchParams={searchParams} />
         </Suspense>
       </main>
@@ -124,17 +121,15 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
 
   if (entries.length === 0) {
     return (
-      <>
+      <JournalView entries={[]} sort="new" sizeChoice={sizeChoice}>
         {terpeneProfile}
-        <JournalView entries={[]} sort="new" sizeChoice={sizeChoice}>
-          {top3}
-          <div className="card empty">
-            <p>Your journal is empty.</p>
-            <p className="muted">Log the strains you try to track what you love and grow your Terpene Profile.</p>
-            <Link href="/journal/new" className="button-primary float-cta">Log your first strain</Link>
-          </div>
-        </JournalView>
-      </>
+        {top3}
+        <div className="card empty">
+          <p>Your journal is empty.</p>
+          <p className="muted">Log the strains you try to track what you love and grow your Terpene Profile.</p>
+          <Link href="/journal/new" className="button-primary float-cta">Log your first strain</Link>
+        </div>
+      </JournalView>
     );
   }
 
@@ -171,13 +166,13 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   return (
     <>
       {Number.isInteger(rankId) && rankId > 0 && <RankLoader logId={rankId} userId={auth.claims.sub} />}
-      {posted && (
-        <p className="posted-note" role="status">
-          👍 <strong>+1 Joint Point</strong> for posting! Spend them in <Link href="/points">Points Place</Link>.
-        </p>
-      )}
-      {terpeneProfile}
       <JournalView entries={items} sort={top ? "top" : "new"} sizeChoice={sizeChoice}>
+        {posted && (
+          <p className="posted-note" role="status">
+            👍 <strong>+1 Joint Point</strong> for posting! Spend them in <Link href="/points">Points Place</Link>.
+          </p>
+        )}
+        {terpeneProfile}
         {top3}
         <RecentStrains items={recent} />
         {top && !entries.some((e) => e.hearts) && (

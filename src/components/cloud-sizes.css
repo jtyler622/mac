@@ -75,7 +75,20 @@
   .sc-size-c .sc-terps > :nth-child(n + 2) { display: none; }
 }
 
-/* "+≡ Want to try", "+ New" and "Filter" */
+/* The Journal's title with its buttons at the top right */
+.journal-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-bottom: 18px; }
+.journal-head h1 { grid-column: 2; text-align: center; }
+.journal-head .cloud-tools { grid-column: 3; justify-self: end; margin: 0; gap: 10px; }
+.journal-head .cloud-button { min-height: 54px; }
+.cloud-button.icon { min-width: 50px; min-height: 44px; padding: 0 8px; }
+.cloud-button.icon .cloud-button-count { position: absolute; left: 100%; bottom: 60%; margin-left: -6px; }
+@media (max-width: 960px) {
+  .journal-head { grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; }
+  .journal-head h1, .journal-head .cloud-tools { grid-column: 1; }
+  .journal-head .cloud-tools { order: -1; }
+}
+
+/* "+≡ Want to try", "+ New" and the filter icon */
 .cloud-tools { display: flex; justify-content: center; align-items: center; gap: 18px; margin: 0 auto 18px; }
 .cloud-button {
   position: relative; display: inline-grid; place-items: center; min-width: 118px; min-height: 64px; padding: 0 18px;
