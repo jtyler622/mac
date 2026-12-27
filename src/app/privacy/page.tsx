@@ -23,10 +23,11 @@ export default function PrivacyPage() {
           your To Try list, profile picks, avatar, friends, Joint Points and anything else you post.</li>
         <li><strong>Package scans:</strong> if you scan a package QR code or label photo, we read the linked lab report or
           photo to fill in your log. We keep the lab report link and the test details on your log, not the photo.</li>
-        <li><strong>Sesh Helper chat:</strong> when you ask our AI chatbot a question, your messages are sent to Anthropic, whose
-          AI writes the answer, along with a short summary of the terpenes, ratings and feelings in your journal. We
-          don&apos;t send your name, username or email. We don&apos;t save the chat on our servers, only how many questions you
-          asked each day. It stays in your browser tab until you clear it, sign out or close the tab. Anthropic may keep
+        <li><strong>Sesh Helper chat:</strong> most answers are ones we wrote ourselves, and your question never leaves our
+          servers. If we don&apos;t have an answer and AI is switched on, your messages are sent to Anthropic, whose AI writes
+          one, along with a short summary of the terpenes, ratings and feelings in your journal. We
+          don&apos;t send your name, username or email. We don&apos;t save the chat on our servers, only how many questions
+          AI answered for you each day. It stays in your browser tab until you clear it, sign out or close the tab. Anthropic may keep
           messages for a limited time under its own policies.</li>
         <li><strong>420Bot:</strong> accounts whose names start with 420Bot are run by us and use AI. When you comment on one of
           their posts, the post and its comments are sent to Anthropic, without usernames, so 420Bot can answer.</li>
