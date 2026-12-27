@@ -10,7 +10,10 @@ import FavoritesEditor, { type EditableFavorite } from "@/components/FavoritesEd
 import RecentStrains from "@/components/RecentStrains";
 import { fetchRecentStrains } from "@/lib/recent";
 import { cloudSizeCookie, readCloudSize } from "@/lib/cloud-size";
+import { feelingsFromLogs, matchTerpenes, type ProfileLog } from "@/lib/terpene-profile";
+import type { LibraryTerpene } from "@/lib/terpenes";
 import JournalView, { type JournalEntry } from "./JournalView";
+import TerpeneProfile from "./TerpeneProfile";
 
 export const metadata: Metadata = { title: "Strain Journal | Let's Sesh" };
 
@@ -80,10 +83,13 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   // The lab report link needs supabase-m7-package-scan.sql; without it, load the journal anyway.
   const { data } = await load(COLUMNS);
   const entries = (data ?? []) as unknown as Entry[];
-  const [{ data: favIds }, { data: favRows }, recent] = await Promise.all([
+  const [{ data: favIds }, { data: favRows }, recent, { data: library }, { data: effects }, { data: picks }] = await Promise.all([
     supabase.rpc("my_favorite_strain_ids"),
     supabase.rpc("profile_favorite_strains", { profile_id: auth.claims.sub }),
     fetchRecentStrains(supabase, auth.claims.sub),
+    supabase.rpc("terpene_library"),
+    supabase.from("effects").select("id, name").order("id"),
+    supabase.from("profile_picks").select("rank, effects (name)").eq("user_id", auth.claims.sub).eq("kind", "effect").order("rank"),
   ]);
   const favorites = new Set(((favIds ?? []) as number[]).map(Number));
   const favList: EditableFavorite[] = ((favRows ?? []) as { strain_id: number; name: string; source: string }[]).map((f) => ({
@@ -93,18 +99,42 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   }));
   const top3 = <FavoritesEditor favorites={favList} />;
 
+  const logs: ProfileLog[] = entries.map((e) => ({
+    hearts: e.hearts,
+    terpenes: e.log_tags.flatMap((t) => (t.kind === "terpene" && t.terpenes ? [t.terpenes.name] : [])),
+    effects: e.log_tags.flatMap((t) => (t.kind === "effect" && t.effects ? [t.effects.name] : [])),
+  }));
+  const terpenes = (library ?? []) as LibraryTerpene[];
+  const pickedFeelings = ((picks ?? []) as unknown as { effects: { name: string } | null }[]).flatMap((p) => (p.effects ? [p.effects.name] : []));
+  const goals = pickedFeelings.length > 0 ? pickedFeelings : feelingsFromLogs(logs);
+  const matches = matchTerpenes(terpenes, goals, logs);
+  const terpeneProfile = terpenes.length > 0 && (
+    <TerpeneProfile
+      goals={goals}
+      fromLogs={pickedFeelings.length === 0}
+      matches={matches}
+      others={terpenes
+        .filter((t) => t.in_my_profile && !matches.some((m) => m.id === t.terpene_id))
+        .map((t) => ({ id: t.terpene_id, name: t.name, color: t.color, effects: t.known_for }))}
+      effects={(effects ?? []) as { id: number; name: string }[]}
+    />
+  );
+
   const sizeChoice = readCloudSize((await cookies()).get(cloudSizeCookie("journal"))?.value);
 
   if (entries.length === 0) {
     return (
-      <JournalView entries={[]} sort="new" sizeChoice={sizeChoice}>
-        {top3}
-        <div className="card empty">
-          <p>Your journal is empty.</p>
-          <p className="muted">Log the strains you try to track what you love and grow your Terpene Profile.</p>
-          <Link href="/journal/new" className="button-primary float-cta">Log your first strain</Link>
-        </div>
-      </JournalView>
+      <>
+        {terpeneProfile}
+        <JournalView entries={[]} sort="new" sizeChoice={sizeChoice}>
+          {top3}
+          <div className="card empty">
+            <p>Your journal is empty.</p>
+            <p className="muted">Log the strains you try to track what you love and grow your Terpene Profile.</p>
+            <Link href="/journal/new" className="button-primary float-cta">Log your first strain</Link>
+          </div>
+        </JournalView>
+      </>
     );
   }
 
@@ -146,6 +176,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
           👍 <strong>+1 Joint Point</strong> for posting! Spend them in <Link href="/points">Points Place</Link>.
         </p>
       )}
+      {terpeneProfile}
       <JournalView entries={items} sort={top ? "top" : "new"} sizeChoice={sizeChoice}>
         {top3}
         <RecentStrains items={recent} />
