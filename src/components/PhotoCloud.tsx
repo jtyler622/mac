@@ -1,0 +1,195 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+
+/**
+ * Two realistic clouds drawn from JT's sky photos (2026-12-27), as a background for text:
+ * - "drift": a wide, uneven oval with ragged, wispy edges and a soft grey middle
+ * - "mound": a tall heap of round puffs with a flat, shaded underside
+ * It fills its parent (the parent needs position: relative) and redraws for the box's real
+ * size, so a longer description or larger text makes a taller cloud, not a cropped one.
+ */
+export type PhotoCloudShape = "drift" | "mound";
+
+type Point = [number, number];
+type Puff = { x: number; y: number; r: number };
+
+/** Outlines as fractions of the box, clockwise from the left. */
+const OUTLINES: Record<PhotoCloudShape, Point[]> = {
+  drift: [
+    [0.03, 0.47], [0.08, 0.33], [0.17, 0.22], [0.29, 0.13], [0.41, 0.05], [0.54, 0.04], [0.62, 0.1], [0.72, 0.07],
+    [0.82, 0.14], [0.89, 0.28], [0.95, 0.42], [0.97, 0.57], [0.93, 0.71], [0.84, 0.8], [0.76, 0.91], [0.62, 0.93],
+    [0.46, 0.95], [0.3, 0.94], [0.17, 0.87], [0.08, 0.76], [0.05, 0.62],
+  ],
+  mound: [
+    [0.03, 0.72], [0.06, 0.56], [0.12, 0.43], [0.17, 0.27], [0.27, 0.17], [0.38, 0.07], [0.52, 0.04], [0.64, 0.08],
+    [0.74, 0.17], [0.83, 0.28], [0.88, 0.43], [0.95, 0.56], [0.97, 0.72], [0.91, 0.85], [0.78, 0.91], [0.6, 0.95],
+    [0.42, 0.94], [0.24, 0.92], [0.1, 0.86],
+  ],
+};
+
+export default function PhotoCloud({ shape, id }: { shape: PhotoCloudShape; id: string }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [{ w, h }, setSize] = useState({ w: 640, h: 380 });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width < 20 || height < 20) return;
+      setSize((old) =>
+        Math.abs(old.w - width) < 4 && Math.abs(old.h - height) < 4 ? old : { w: Math.round(width), h: Math.round(height) },
+      );
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const { path, edge, inner } = useMemo(() => drawCloud(shape, w, h), [shape, w, h]);
+  const base = Math.min(w, h);
+  const mound = shape === "mound";
+
+  return (
+    <svg
+      ref={ref}
+      className="fluffy-cloud"
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <radialGradient id={`${id}-puff`} cx="0.38" cy="0.28" r="0.8">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.55" stopColor="#fafcfe" />
+          <stop offset="1" stopColor={mound ? "#c6d1dd" : "#eef2f6"} />
+        </radialGradient>
+        <linearGradient id={`${id}-under`} gradientUnits="userSpaceOnUse" x1="0" y1={h * 0.66} x2="0" y2={h * 0.97}>
+          <stop offset="0" stopColor="#8494a6" stopOpacity="0" />
+          <stop offset="1" stopColor="#8494a6" stopOpacity="0.75" />
+        </linearGradient>
+        <clipPath id={`${id}-clip`}>
+          <path d={path} />
+          {edge.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.r} />)}
+        </clipPath>
+        {/* Rough edges: big slow noise tears the outline, small noise frays it. */}
+        <filter id={`${id}-edge`} x="-8%" y="-8%" width="116%" height="116%">
+          <feTurbulence type="fractalNoise" baseFrequency={mound ? 0.05 : 0.035} numOctaves="5" seed="8" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale={mound ? 11 : 30} xChannelSelector="R" yChannelSelector="G" result="torn" />
+          <feGaussianBlur in="torn" stdDeviation={mound ? 0.5 : 0.9} />
+        </filter>
+        <filter id={`${id}-soft`} x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation={base * 0.06} />
+        </filter>
+        <filter id={`${id}-rim`} x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="4" />
+        </filter>
+      </defs>
+
+      <g filter={`url(#${id}-edge)`}>
+        {/* a blue-grey rim, so a white cloud stands out from the cream page */}
+        <g fill="#93a8be" opacity="0.75" filter={`url(#${id}-rim)`}>
+          <path d={path} />
+          {edge.map((p, i) => <circle key={i} cx={p.x} cy={p.y + 3} r={p.r + 1.5} />)}
+        </g>
+        {/* loose wisps drifting off the sides */}
+        {!mound && (
+          <g fill="#f6f9fc">
+            <ellipse cx={w * 0.95} cy={h * 0.32} rx={w * 0.045} ry={h * 0.018} transform={`rotate(-18 ${w * 0.95} ${h * 0.32})`} />
+            <ellipse cx={w * 0.05} cy={h * 0.74} rx={w * 0.04} ry={h * 0.02} transform={`rotate(12 ${w * 0.05} ${h * 0.74})`} />
+          </g>
+        )}
+        <path d={path} fill="#fbfcfe" />
+        <g fill={`url(#${id}-puff)`}>
+          {[...edge, ...inner].map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.r} />)}
+        </g>
+        <g clipPath={`url(#${id}-clip)`}>
+          {mound ? (
+            <>
+              {/* keeps the puffs faint behind the words */}
+              <ellipse cx={w * 0.5} cy={h * 0.52} rx={w * 0.36} ry={h * 0.3} fill="#ffffff" opacity="0.8" filter={`url(#${id}-soft)`} />
+              <rect width={w} height={h} fill={`url(#${id}-under)`} />
+            </>
+          ) : (
+            <g filter={`url(#${id}-soft)`}>
+              <ellipse cx={w * 0.5} cy={h * 0.54} rx={w * 0.44} ry={h * 0.38} fill="#fbfcfe" />
+              <ellipse cx={w * 0.56} cy={h * 0.6} rx={w * 0.36} ry={h * 0.26} fill="#b3bec9" opacity="0.5" />
+              <ellipse cx={w * 0.68} cy={h * 0.5} rx={w * 0.17} ry={h * 0.14} fill="#a3afbb" opacity="0.35" />
+              <ellipse cx={w * 0.36} cy={h * 0.76} rx={w * 0.24} ry={h * 0.12} fill="#a3afbb" opacity="0.4" />
+            </g>
+          )}
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+/** Same numbers on the server and in the browser, so the first paint matches. */
+const round = (n: number) => Math.round(n * 10) / 10;
+
+function drawCloud(shape: PhotoCloudShape, w: number, h: number) {
+  let s = shape === "mound" ? 4211 : 977;
+  const rand = () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+  const mound = shape === "mound";
+  const unit = Math.min(w, h, 420);
+  // A box much taller than it is wide keeps the cloud's own top and bottom, with longer sides between.
+  const tall = Math.min(h, w);
+  const pts = smooth(OUTLINES[shape].map(([x, y]): Point => [x * w, y < 0.5 ? y * tall : h - (1 - y) * tall]));
+
+  // Puffs along the outline, pulled in by most of their radius so they stay in the box.
+  const edge: Puff[] = [];
+  let next = 0;
+  let walked = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x, y] = pts[i];
+    const [px, py] = pts[(i + pts.length - 1) % pts.length];
+    walked += Math.hypot(x - px, y - py);
+    if (walked < next) continue;
+    const low = y > h * 0.8;
+    const r = unit * (mound ? (low ? 0.05 + rand() * 0.03 : 0.07 + rand() * 0.065) : low ? 0.03 + rand() * 0.04 : 0.04 + rand() * 0.09);
+    const dx = w / 2 - x;
+    const dy = h / 2 - y;
+    const d = Math.hypot(dx, dy) || 1;
+    edge.push({ x: round(x + (dx / d) * r * 0.75), y: round(y + (dy / d) * r * 0.75), r: round(r) });
+    next = walked + r * (mound ? 0.95 : 0.8);
+  }
+
+  // The mound is heaped: rings of puffs step inward, each one in front of the last.
+  const inner: Puff[] = [];
+  if (mound) {
+    for (const ring of [0.8, 0.62]) {
+      const step = Math.round(pts.length / (ring * 26));
+      for (let i = 0; i < pts.length; i += step) {
+        const [x, y] = pts[i];
+        inner.push({
+          x: round(w / 2 + (x - w / 2) * ring),
+          y: round(h * 0.56 + (y - h * 0.56) * ring),
+          r: round(unit * (0.09 + rand() * 0.06)),
+        });
+      }
+    }
+    inner.sort((a, b) => a.y - b.y);
+  }
+
+  return { path: `M${pts.map(([x, y]) => `${round(x)} ${round(y)}`).join("L")}Z`, edge, inner };
+}
+
+/** A closed curve through the points (Catmull-Rom). */
+function smooth(p: Point[]): Point[] {
+  const out: Point[] = [];
+  const n = p.length;
+  for (let i = 0; i < n; i++) {
+    const [a, b, c, d] = [p[(i + n - 1) % n], p[i], p[(i + 1) % n], p[(i + 2) % n]];
+    for (let k = 0; k < 12; k++) {
+      const t = k / 12;
+      const at = (j: 0 | 1) =>
+        0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3);
+      out.push([at(0), at(1)]);
+    }
+  }
+  return out;
+}

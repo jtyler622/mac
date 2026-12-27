@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
+import PhotoCloud, { type PhotoCloudShape } from "@/components/PhotoCloud";
 import { createClient } from "@/lib/supabase/server";
 import { terpeneColor } from "@/lib/colors";
 import { BODY_NOTE, type LibraryTerpene } from "@/lib/terpenes";
@@ -10,6 +11,9 @@ import { EVIDENCE_LABEL, RESEARCH_NOTE, TERPENE_RESEARCH } from "@/lib/terpene-r
 import AddToTryButton from "./AddToTryButton";
 
 export const metadata: Metadata = { title: "Terpene | Let's Sesh" };
+
+/** The cloud behind the description, from JT's sky photos: "mound" or "drift". */
+const CLOUD: PhotoCloudShape = "mound";
 
 export default function TerpenePage({ params }: PageProps<"/terpenes/[name]">) {
   return (
@@ -44,13 +48,16 @@ async function Terpene({ params }: { params: PageProps<"/terpenes/[name]">["para
 
   return (
     <article className="terp-detail" style={{ "--terp": c } as React.CSSProperties}>
-      <header className="strain-cloud terp-hero">
-        <span className="dot big" style={{ background: c }} aria-hidden="true" />
-        <h1>{t.name}</h1>
-        {t.in_my_profile && <p className="terp-mine">In your Terpene Profile</p>}
-        <p className="terp-about">{t.about}</p>
-        <div className="sc-puffs">
-          {t.smells.map((s) => <span key={s} className="sc-puff">👃 {s}</span>)}
+      <header className={`terp-hero ${CLOUD}`}>
+        <PhotoCloud shape={CLOUD} id="terp-cloud" />
+        <div className="terp-hero-body">
+          <span className="dot big" style={{ background: c }} aria-hidden="true" />
+          <h1>{t.name}</h1>
+          {t.in_my_profile && <p className="terp-mine">In your Terpene Profile</p>}
+          <p className="terp-about">{t.about}</p>
+          <div className="sc-puffs">
+            {t.smells.map((s) => <span key={s} className="sc-puff">👃 {s}</span>)}
+          </div>
         </div>
       </header>
 
