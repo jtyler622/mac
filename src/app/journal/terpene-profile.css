@@ -1,45 +1,36 @@
-/* "My Terpene Profile" at the top of the Strain Journal. */
-.my-terps { max-width: 960px; margin: 0 auto 26px; padding: 22px 24px; border-radius: 36px; background: var(--white); border: 1.5px solid #e3d8bf; box-shadow: 0 8px 26px rgba(81, 75, 43, 0.08); text-align: center; }
-.my-terps h2 { font-size: 1.35rem; }
+/* "My Terpene Profile" at the top of the Strain Journal: small, with the effects behind a tap.
+   Terpene colors come from terpeneTheme() in src/lib/colors.ts. */
+.my-terps { max-width: 620px; margin: -6px auto 16px; padding: 10px 16px 8px; border-radius: 24px; background: var(--white); border: 1.5px solid #e3d8bf; text-align: center; font-size: 0.92rem; }
+.my-terps h2 { font-size: 1rem; }
 .my-terps h2:focus { outline: none; }
-.my-terps-answer { max-width: 640px; margin: 10px auto 0; font-size: 1.12rem; line-height: 1.75; text-wrap: balance; }
-.my-terps-source { margin-top: 6px; }
-
-/* One color per feeling, always next to its name and a check mark. Dark text passes AA on all three. */
-.feel { color: var(--text); font-weight: 600; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
-.feel-1 { background: #dccbf5; box-shadow: inset 0 0 0 1.5px #8d6fc0; }
-.feel-2 { background: #b9e6d3; box-shadow: inset 0 0 0 1.5px #3f8f70; }
-.feel-3 { background: #ffd0a1; box-shadow: inset 0 0 0 1.5px #b87430; }
-
-.my-terps-cards { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 280px)); justify-content: center; gap: 14px; margin-top: 16px; }
-.my-terps-cards > li { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 14px 14px; border-radius: 30px; background: color-mix(in srgb, var(--terp) 14%, white); border: 2px solid color-mix(in srgb, var(--terp) 55%, white); }
-.my-terps-cards h3 { display: flex; align-items: center; gap: 8px; }
 .my-terps a { color: inherit; text-underline-offset: 3px; }
-.my-terps-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--terp); border: 2px solid var(--white); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--terp) 70%, black); }
-.my-terps-may { font-size: 0.82rem; }
-.my-terps-effects { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 0.85rem; }
-.my-terps-effects > li { border-radius: 999px; padding: 3px 11px; border: 1.5px solid transparent; }
-.my-terps-effects > li:not(.feel) { background: var(--white); border-color: #e3d8bf; }
-.my-terps-you { width: 100%; margin-top: auto; padding-top: 8px; border-top: 1px dashed color-mix(in srgb, var(--terp) 55%, white); font-size: 0.85rem; }
+.my-terps-answer { margin-top: 2px; line-height: 1.8; text-wrap: balance; }
+.my-terps-name, .my-terps-effects > .hit { background: var(--terp); color: var(--terp-ink); font-weight: 600; }
+.my-terps-name { border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.my-terps-links { display: flex; justify-content: center; gap: 4px 20px; font-size: 0.85rem; }
+.my-terps-links .link-button { min-height: 28px; }
 
-.my-terps-others { margin-top: 16px; font-size: 0.88rem; }
-.my-terps-others ul { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 6px; }
-.my-terps-others li { display: inline-flex; align-items: center; gap: 7px; text-align: left; }
+.my-terps-cards { list-style: none; display: grid; gap: 6px; margin-top: 6px; }
+.my-terps-cards > li { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; padding: 7px 12px; border-radius: 18px; background: var(--terp-card); border: 2px solid var(--terp); }
+.my-terps-cards h3 { display: flex; align-items: center; gap: 6px; font-size: 0.95rem; }
+.my-terps-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--terp-dot); border: 1.5px solid var(--white); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--terp) 70%, black); }
+.my-terps-may { font-size: 0.8rem; text-transform: lowercase; }
+.my-terps-effects { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; font-size: 0.8rem; }
+.my-terps-effects > li { border-radius: 999px; padding: 1px 9px; border: 1.5px solid transparent; }
+.my-terps-effects > li:not(.hit) { background: var(--white); border-color: #e3d8bf; }
+.my-terps-you { width: 100%; font-size: 0.8rem; }
+
+.my-terps-others { margin-top: 8px; font-size: 0.82rem; }
+.my-terps-others ul { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; }
+.my-terps-others li { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
 .my-terps-others .my-terps-dot { width: 13px; height: 13px; }
-.my-terps-note { margin-top: 14px; }
+.my-terps-note { margin: 6px 0 4px; }
 
-.my-terps-pick .chips { justify-content: center; }
-.my-terps-pick > p { margin-top: 8px; }
-.my-terps-buttons { display: flex; justify-content: center; align-items: center; gap: 18px; margin-top: 16px; }
+.my-terps-pick .chips { justify-content: center; gap: 6px; margin-top: 8px; }
+.my-terps-pick .chip { font-size: 0.85rem; padding: 5px 11px; }
+.my-terps-buttons { display: flex; justify-content: center; align-items: center; gap: 18px; margin: 10px 0 6px; }
+.my-terps-buttons .button-primary { font-size: 0.9rem; padding: 9px 18px; }
 
 @media (max-width: 600px) {
-  .my-terps { padding: 18px 14px; border-radius: 28px; }
-  .my-terps-answer { font-size: 1.02rem; }
-  .my-terps-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .my-terps-cards > li { padding: 12px; gap: 6px; border-radius: 24px; }
-  /* "Myrcene may help you feel" on one line, to keep the journal close. */
-  .my-terps-cards > li { flex-flow: row wrap; justify-content: center; }
-  .my-terps-cards h3 { font-size: 1.05rem; }
-  .my-terps-may { text-transform: lowercase; }
-  .my-terps-effects { width: 100%; }
+  .my-terps { padding: 8px 10px 6px; border-radius: 20px; }
 }

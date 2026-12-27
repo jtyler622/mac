@@ -100,7 +100,7 @@ insert into public.terpenes (name, effect_words, smells, color, onboarding) valu
   ('Limonene', 'Euphoric, Energetic, Uplifted, Happy, Anti-anxiety', array['Citrus']::text[], 'white and gold', true),
   ('Linalool', 'Relaxing, Calming, Anti-pain', array['Lavender']::text[], 'violet', true),
   ('Alpha-Pinene', 'Creativity, Focused, Clarity', array['Pine needles', 'Rosemary']::text[], 'dark green', true),
-  ('Beta-Pinene', 'Relaxation, Anti-anxiety', array['Parsley', 'Dill']::text[], null, true),
+  ('Beta-Pinene', 'Relaxation, Anti-anxiety', array['Parsley', 'Dill']::text[], 'olive green', true),
   ('Terpinolene', 'Uplifting, Focused, Happy', array['Floral', 'Woody']::text[], 'light blue', true),
   ('Beta-Caryophyllene', 'Anti-pain, Anti-anxiety, Relief', array['Cloves']::text[], 'light brown', true),
   ('Humulene', 'Grounding, Focused, Relief, Anti-pain', array['Woody', 'Herbal']::text[], 'light green', false),
