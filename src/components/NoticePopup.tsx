@@ -12,12 +12,25 @@ export default function NoticePopup() {
 
   useEffect(() => {
     const supabase = createClient();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let stopped = false;
     supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) return;
+      if (!data.session || stopped) return;
+      const uid = data.session.user.id;
       supabase.from("user_notices").select("id, title, body, link_label, link_href")
         .is("read_at", null).order("created_at").limit(1)
         .then(({ data: rows }) => { if (rows?.[0]) setNotice(rows[0] as Notice); });
+      // New ones (like a Sesh Room invite, "jt invite: Let's Sesh") pop up right away.
+      channel = supabase
+        // A fresh name each time, so a second mount never reuses an already-subscribed channel.
+        .channel(`notices-${uid}-${Math.random().toString(36).slice(2)}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "user_notices", filter: `user_id=eq.${uid}` }, (p) => {
+          const n = p.new as Notice;
+          setNotice((cur) => cur ?? n);
+        })
+        .subscribe();
     });
+    return () => { stopped = true; if (channel) supabase.removeChannel(channel); };
   }, []);
 
   useEffect(() => { if (notice) ref.current?.showModal(); }, [notice]);

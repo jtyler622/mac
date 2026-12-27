@@ -594,3 +594,20 @@
   .sr-top-right { gap: 4px; }
   .sr-watching { bottom: auto; top: 46px; right: 12px; }
 }
+
+/* ---------- Sesh Rooms page, JT 2026-12-27 ----------
+   Topics live in a click-to-open side bar on the left (over the page, so the clouds never move),
+   friends' live rooms come first, and the start button sits by the heading. */
+.rooms-layout { grid-template-columns: minmax(0, 1fr); }
+.rooms-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rooms-head h1 { margin: 0; }
+.rooms-head .rooms-start { width: auto; }
+.rooms-pending { justify-self: start; }
+.side-drawer .rooms-topics { display: grid; max-height: none; overflow: visible; padding-right: 0; }
+.side-drawer .rooms-topics a { border: 0; border-radius: 10px; padding: 7px 10px; }
+.rooms-friends { display: grid; gap: 10px; }
+.rooms-friends h2 { font-size: 1.1rem; margin: 0; }
+.room-cloud-ask { font-size: 0.78rem; color: #6b4a00; font-weight: 600; }
+@media (max-width: 900px) {
+  .rooms-home .rooms-main { padding-left: 30px; }
+}

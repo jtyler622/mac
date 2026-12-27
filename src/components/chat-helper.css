@@ -12,8 +12,8 @@
   .chat-corner .chat-fab { margin-left: 16px; }
   .chat-corner .chat-ask { margin-left: 74px; }
   /* Room for the side bar's tab on the left edge. */
-  body:has(.room-page .side-drawer) .chat-corner .chat-fab { margin-left: 46px; }
-  body:has(.room-page .side-drawer) .chat-corner .chat-ask { margin-left: 104px; }
+  body:has(.room-page .side-drawer, .rooms-home .side-drawer) .chat-corner .chat-fab { margin-left: 46px; }
+  body:has(.room-page .side-drawer, .rooms-home .side-drawer) .chat-corner .chat-ask { margin-left: 104px; }
 }
 @media (min-width: 1300px) {
   body:not(:has(.posts-page, .rooms-home, .room-page)) .chat-corner {
