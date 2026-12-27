@@ -1031,6 +1031,52 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`Sesh Room questions wrong: ${JSON.stringify(res)}`);
 }
 
+// Request a topic: 3 different people ask, then a moderator adds it; admins can add sooner.
+{
+  const ids = [1, 2, 3, 4, 5].map((n) => `00000000-0000-0000-0000-0000000009d${n}`);
+  await db.exec("reset role");
+  for (let i = 0; i < ids.length; i++) await db.exec(signUp(ids[i], `topicfan${i}`, "1990-01-01"));
+  const [a, b, c, mod, adm] = ids;
+  await db.exec(`update public.profiles set role = 'moderator' where id = '${mod}'; update public.profiles set role = 'admin' where id = '${adm}';`);
+  const res = {};
+  await as(a);
+  res.first = await one(`select public.request_room_topic('Late Night Talks')`);
+  res.again = await one(`select public.request_room_topic('late-night   talks!')`);
+  res.exists = await one(`select public.request_room_topic('music')`);
+  res.slur = await db.query(`select public.request_room_topic('selling zips venmo me')`).then(() => false, () => true);
+  res.memberList = (await db.query(`select * from public.room_topic_request_list()`)).rows.length;
+  await as(b);
+  res.second = await one(`select public.request_room_topic('Late night talks')`);
+  await as(mod);
+  res.early = await one(`select public.decide_room_topic('late night talks', true)`);
+  res.modList = (await db.query(`select name, asks from public.room_topic_request_list()`)).rows.map((r) => `${r.name}|${r.asks}`).join(",");
+  await as(c);
+  res.third = await one(`select public.request_room_topic('LATE NIGHT TALKS')`);
+  res.memberDecide = await db.query(`select public.decide_room_topic('late night talks', true)`).then(() => false, () => true);
+  await as(mod);
+  res.added = await one(`select public.decide_room_topic('late night talks', true)`);
+  res.topic = Number(await one(`select count(*) from public.room_topics where name = 'Late Night Talks'`));
+  await as(a);
+  res.notice = (await db.query(`select title from public.user_notices where kind = 'topic_request'`)).rows.map((r) => r.title).join(",");
+  res.nowExists = await one(`select public.request_room_topic('Late Night Talks')`);
+  res.other = await one(`select public.request_room_topic('Plant Swaps')`);
+  await as(adm);
+  res.adminEarly = await one(`select public.decide_room_topic('plant swaps', true)`);
+  await as(b);
+  res.declineAsk = await one(`select public.request_room_topic('Bad Idea Topic')`);
+  await as(mod);
+  res.declined = await one(`select public.decide_room_topic('bad idea topic', false)`);
+  await as(c);
+  res.afterDecline = await one(`select public.request_room_topic('bad idea topic')`);
+  await db.exec("reset role");
+  const ok = res.first === "requested:1:3" && res.again === "already" && res.exists === "exists" && res.slur && res.memberList === 0
+    && res.second === "requested:2:3" && res.early === "needs_more" && res.modList === "Late Night Talks|2" && res.third === "requested:3:3"
+    && res.memberDecide && res.added === "added" && res.topic === 1 && res.notice === "Your topic was added!" && res.nowExists === "exists"
+    && res.other === "requested:1:3" && res.adminEarly === "added" && res.declineAsk === "requested:1:3" && res.declined === "declined" && res.afterDecline === "declined";
+  if (ok) console.log("ok  request a topic: 3 asks + a moderator adds it, admins can add sooner, duplicates and bad words caught, askers told");
+  else fail(`Topic requests wrong: ${JSON.stringify(res)}`);
+}
+
 // Sesh Room borders: only ones you bought can be used; none is the default.
 {
   const u = "00000000-0000-0000-0000-0000000009b1";
