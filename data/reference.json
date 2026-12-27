@@ -46,7 +46,7 @@
         "Hops",
         "Skunk"
       ],
-      "color": "black and white",
+      "color": "dark blue",
       "onboarding": true
     },
     {
@@ -94,7 +94,7 @@
         "Floral",
         "Woody"
       ],
-      "color": "light blue",
+      "color": "orange",
       "onboarding": true
     },
     {
@@ -103,7 +103,7 @@
       "smells": [
         "Cloves"
       ],
-      "color": "light brown",
+      "color": "fuchsia",
       "onboarding": true
     },
     {
@@ -122,7 +122,7 @@
       "smells": [
         "Fruity"
       ],
-      "color": "light blue",
+      "color": "bright red",
       "onboarding": false
     },
     {
@@ -261,7 +261,7 @@
         "Woody",
         "Peppermint"
       ],
-      "color": "orange",
+      "color": "light blue",
       "onboarding": false
     },
     {

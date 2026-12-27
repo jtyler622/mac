@@ -28,6 +28,9 @@ const COLORS: Record<string, string> = {
   "orange": "#f08a3c",
   "blue": "#4f7fd1",
   "olive green": "#8c9440",
+  "dark blue": "#1f3a8a",
+  "fuchsia": "#d6249f",
+  "bright red": "#e0262b",
 };
 
 // Beta-Pinene is the only terpene JT's color list leaves out; olive green is a stand-in
