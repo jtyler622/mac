@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { terpeneTheme } from "@/lib/colors";
 import { terpeneHref } from "@/lib/terpenes";
@@ -11,21 +11,11 @@ import "./terpene-profile.css";
 type Effect = { id: number; name: string };
 export type OtherTerpene = { id: number; name: string; color: string | null; effects: string[] };
 
-/** "a", "a and b", "a, b and c", with each part drawn by `render`. */
-function Sentence<T>({ items, render }: { items: T[]; render: (item: T) => React.ReactNode }) {
-  return items.map((item, i) => (
-    <Fragment key={i}>
-      {i > 0 && (i === items.length - 1 ? " and " : ", ")}
-      {render(item)}
-    </Fragment>
-  ));
-}
-
 /**
- * "My Terpene Profile" at the top of the Strain Journal (JT, 2026-12-26): the feelings
- * someone is after, and the terpenes that may get them there. Each terpene keeps its color
- * from JT's list everywhere here; matching feelings also have a ✓, so color never stands alone.
- * It stays small (JT, 2026-12-26): one line to read, and the reasons open on a tap.
+ * "My Terpene Profile" at the top of the Strain Journal, version 2 (JT, 2026-12-26): the
+ * terpenes that fit someone's feelings side by side, each with its effects below in the same
+ * color from JT's list. Their own picks are filled in and have a ✓, so color never stands
+ * alone. It stays small; what their logs say opens on a tap.
  */
 export default function TerpeneProfile({
   goals,
@@ -48,6 +38,11 @@ export default function TerpeneProfile({
   const [saving, startSaving] = useTransition();
   const title = useRef<HTMLHeadingElement>(null);
   const [details, setDetails] = useState(false);
+  // With no feelings picked yet, show the terpenes already on their profile.
+  const row = matches.length > 0
+    ? matches
+    : goals.length === 0 ? others.slice(0, 3).map((t) => ({ id: t.id, name: t.name, color: t.color, hits: [], others: t.effects })) : [];
+  const rest = others.filter((t) => !row.some((r) => r.id === t.id));
 
   /** Swaps between the picker and the answer; the button just used disappears, so focus goes to the title. */
   function show(picker: boolean) {
@@ -110,75 +105,70 @@ export default function TerpeneProfile({
         </div>
       ) : (
         <>
-          <p className="my-terps-answer">
-            {goals.length === 0 ? (
-              "Find the terpenes that fit how you like to feel."
-            ) : (
-              <>
-                To feel <Sentence items={goals} render={(g) => <strong>{feelWord(g)}</strong>} />
-                {matches.length > 0 ? (
-                  <>, look for <Sentence items={matches} render={(m) => <strong className="my-terps-name" style={terpeneTheme(m.color) as React.CSSProperties}>{m.name}</strong>} /></>
-                ) : (
-                  <>, keep logging. No terpene is known for that yet, so your journal will find it.</>
-                )}
-              </>
-            )}
-          </p>
-          <p className="my-terps-links">
-            {(matches.length > 0 || others.length > 0) && (
-              <button type="button" className="link-button" aria-expanded={details} aria-controls="my-terps-details" onClick={() => setDetails(!details)}>
-                {details ? "Hide effects" : "See effects"} <span aria-hidden="true">{details ? "▴" : "▾"}</span>
-              </button>
-            )}
-            <button type="button" className="link-button" onClick={open}>{goals.length === 0 ? "Pick my feelings" : "Change feelings"}</button>
-          </p>
-
-          <div id="my-terps-details" hidden={!details}>
-            {fromLogs && goals.length > 0 && <p className="small">Based on your top-rated strains.</p>}
-            {matches.length > 0 && (
-              <ul className="my-terps-cards">
-                {matches.map((m) => (
-                  <li key={m.id} style={terpeneTheme(m.color) as React.CSSProperties}>
-                    <h3>
-                      <span className="my-terps-dot" aria-hidden="true" />
-                      <Link href={terpeneHref(m.name)}>{m.name}</Link>
-                    </h3>
-                    <p className="my-terps-may">May help you feel</p>
-                    <ul className="my-terps-effects">
-                      {m.hits.map((h) => (
-                        <li key={h.feeling} className="hit"><span aria-hidden="true">✓ </span>{h.feeling}{!h.known && " (your logs)"}<span className="sr-only"> (one of your picks)</span></li>
+          {row.length > 0 ? (
+            <>
+              <p className="my-terps-answer">What each terpene may help you feel</p>
+              <ul className="my-terps-row">
+                {row.map((t) => (
+                  <li key={t.id} style={terpeneTheme(t.color) as React.CSSProperties}>
+                    <h3><Link href={terpeneHref(t.name)}>{t.name}</Link></h3>
+                    <ul>
+                      {t.hits.map((h) => (
+                        <li key={h.feeling} className="hit">
+                          <span aria-hidden="true">✓ </span>{h.feeling}{!h.known && " (your logs)"}
+                          <span className="sr-only"> (one of your picks)</span>
+                        </li>
                       ))}
-                      {m.others.map((o) => <li key={o}>{o}</li>)}
+                      {t.others.map((o) => <li key={o}>{o}</li>)}
                     </ul>
-                    <p className="my-terps-you">
-                      {m.logs > 0 ? (
-                        <>
-                          <strong>In your {m.logs} {m.logs === 1 ? "log" : "logs"}:</strong>{" "}
-                          {m.felt.length > 0 ? m.felt.map((f) => `${feelWord(f.feeling)} ${f.count}×`).join(", ") : "not these feelings yet"}
-                        </>
-                      ) : (
-                        "Not in your journal yet"
-                      )}
-                    </p>
                   </li>
                 ))}
               </ul>
+            </>
+          ) : (
+            <p className="my-terps-answer">
+              {goals.length === 0
+                ? "Find the terpenes that fit how you like to feel."
+                : `No terpene is known for feeling ${goals.map(feelWord).join(" or ")} yet. Keep logging and your journal will find it.`}
+            </p>
+          )}
+          <p className="my-terps-links">
+            <button type="button" className="link-button" onClick={open}>{goals.length === 0 ? "Pick my feelings" : "Change feelings"}</button>
+            {(row.length > 0 || rest.length > 0) && (
+              <button type="button" className="link-button" aria-expanded={details} aria-controls="my-terps-details" onClick={() => setDetails(!details)}>
+                {details ? "Less" : "More"} <span aria-hidden="true">{details ? "▴" : "▾"}</span>
+              </button>
             )}
+          </p>
 
-            {others.length > 0 && (
-              <div className="my-terps-others">
-                <p>Also on your profile:</p>
+          <div id="my-terps-details" className="my-terps-details" hidden={!details}>
+            {fromLogs && goals.length > 0 && <p>Based on your top-rated strains.</p>}
+            {matches.length > 0 && (
+              <>
+                <h3>In your journal</h3>
                 <ul>
-                  {others.map((t) => (
-                    <li key={t.id} style={terpeneTheme(t.color) as React.CSSProperties}>
-                      <span className="my-terps-dot" aria-hidden="true" />
-                      <span><Link href={terpeneHref(t.name)}>{t.name}</Link>: {t.effects.join(", ")}</span>
+                  {matches.map((m) => (
+                    <li key={m.id}>
+                      <strong>{m.name}:</strong>{" "}
+                      {m.logs === 0
+                        ? "not logged yet"
+                        : `${m.felt.length > 0 ? m.felt.map((f) => `${feelWord(f.feeling)} ${f.count}×`).join(", ") : "not these feelings yet"} in ${m.logs} ${m.logs === 1 ? "log" : "logs"}`}
                     </li>
                   ))}
                 </ul>
-              </div>
+              </>
             )}
-            <p className="small muted my-terps-note">
+            {rest.length > 0 && (
+              <>
+                <h3>Also on your profile</h3>
+                <ul>
+                  {rest.map((t) => (
+                    <li key={t.id}><Link href={terpeneHref(t.name)}>{t.name}</Link>: {t.effects.join(", ")}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <p className="muted">
               Everyone&apos;s body is different, and this isn&apos;t medical advice. <Link href="/terpenes">See all terpenes</Link>
             </p>
           </div>
