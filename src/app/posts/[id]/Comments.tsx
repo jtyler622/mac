@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { postError, type PostComment } from "@/lib/posts";
+import { postError, type PostComment, type TeamAccount } from "@/lib/posts";
 import { PostByline } from "../PostCard";
 import ReportDialog from "../ReportDialog";
 
-export default function Comments({ postId, initial, signedIn, staff }: { postId: number; initial: PostComment[]; signedIn: boolean; staff: boolean }) {
+export default function Comments({ postId, initial, signedIn, staff, team }: { postId: number; initial: PostComment[]; signedIn: boolean; staff: boolean; team: TeamAccount[] }) {
   const [comments, setComments] = useState(initial);
   const [text, setText] = useState("");
+  const [commentAs, setCommentAs] = useState(""); // empty means yourself
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [reporting, setReporting] = useState<PostComment | null>(null);
@@ -24,7 +25,9 @@ export default function Comments({ postId, initial, signedIn, staff }: { postId:
     if (!text.trim() || busy) return;
     setBusy(true);
     setError("");
-    const { error: e2 } = await createClient().rpc("add_post_comment", { post: postId, comment: text });
+    const { error: e2 } = commentAs
+      ? await createClient().rpc("create_team_comment", { as_account: commentAs, post: postId, comment: text })
+      : await createClient().rpc("add_post_comment", { post: postId, comment: text });
     if (e2) setError(postError(e2.message, "Your comment didn't post. Try again."));
     else {
       setText("");
@@ -45,6 +48,15 @@ export default function Comments({ postId, initial, signedIn, staff }: { postId:
       <h2 id="comments-heading">Comments: {comments.length}</h2>
       {signedIn ? (
         <form onSubmit={send} className="comment-form">
+          {team.length ? (
+            <label className="comment-as">
+              <span>Comment as <small>(only admins see this)</small></span>
+              <select value={commentAs} onChange={(e) => setCommentAs(e.target.value)}>
+                <option value="">Yourself</option>
+                {team.map((t) => <option key={t.id} value={t.id}>@{t.username}</option>)}
+              </select>
+            </label>
+          ) : null}
           <label htmlFor="comment" className="sr-only">Add a comment</label>
           <textarea id="comment" rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a comment" />
           <button type="submit" className="button-primary" disabled={busy || !text.trim()}>{busy ? "Posting…" : "Comment"}</button>

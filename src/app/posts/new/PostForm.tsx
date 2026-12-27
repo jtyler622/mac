@@ -7,7 +7,7 @@ import DispensaryPicker from "@/components/DispensaryPicker";
 import { BRANDS } from "@/lib/brands";
 import { createClient } from "@/lib/supabase/client";
 import { MediaProblem, prepareMedia, type ReadyMedia } from "@/lib/post-media";
-import { POST_BUCKET, postError, type PostTopic } from "@/lib/posts";
+import { POST_BUCKET, postError, type PostTopic, type TeamAccount } from "@/lib/posts";
 import TopicWaitDialog from "./TopicWaitDialog";
 
 /** Minutes until this person can post in the topic again. The database has the final say, so a failed check reads as 0. */
@@ -16,11 +16,9 @@ async function minutesToWait(topicId: string) {
   return typeof data === "number" ? data : 0;
 }
 
-/** A team account an admin can post as. The list is empty for everyone else. */
-export type BotAccount = { id: string; username: string };
 
 /** Write a post. The topic is required; Brands and Dispo's can also name the exact one. */
-export default function PostForm({ userId, bots, topics, startTopic, startAbout }: { userId: string; bots: BotAccount[]; topics: PostTopic[]; startTopic: number | null; startAbout: string }) {
+export default function PostForm({ userId, team, topics, startTopic, startAbout }: { userId: string; team: TeamAccount[]; topics: PostTopic[]; startTopic: number | null; startAbout: string }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const pickCount = useRef(0);
@@ -140,12 +138,12 @@ export default function PostForm({ userId, bots, topics, startTopic, startAbout 
   return (
     <>
     <form onSubmit={submit} className="post-form">
-      {bots.length ? (
+      {team.length ? (
         <label className="post-field">
           <span>Post as <small>(only admins see this)</small></span>
           <select value={postAs} onChange={(e) => setPostAs(e.target.value)}>
             <option value="">Yourself</option>
-            {bots.map((s) => <option key={s.id} value={s.id}>@{s.username}</option>)}
+            {team.map((s) => <option key={s.id} value={s.id}>@{s.username}</option>)}
           </select>
         </label>
       ) : null}

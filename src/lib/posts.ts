@@ -74,4 +74,6 @@ export function postError(message: string | undefined, fallback: string) {
 
 /** Accounts run by the Let's Sesh team (supabase/team-posts.sql). They're tagged so nobody takes them for customers. */
 const TEAM = new Set(["tratra", "bucky", "jake_the_snake", "smokinsid", "eaglegolfer", "coolguy"]);
+/** A team account an admin can post or comment as. The list (bot_accounts) is empty for everyone else. */
+export type TeamAccount = { id: string; username: string };
 export const isTeam = (username: string) => TEAM.has(username.toLowerCase());

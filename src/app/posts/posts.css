@@ -107,6 +107,8 @@
 .post-comments { display: grid; gap: 14px; padding: 0 clamp(4px, 3vw, 40px); scroll-margin-top: 90px; }
 .comment-form { display: grid; gap: 10px; justify-items: end; }
 .comment-form textarea { font: inherit; width: 100%; padding: 12px 16px; border: 1.5px solid #8f8768; border-radius: 18px; background: var(--white); resize: vertical; }
+.comment-as { justify-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-weight: 500; }
+.comment-as select { font: inherit; padding: 8px 12px; border: 1.5px solid #8f8768; border-radius: 12px; background: var(--white); }
 .comment-form textarea:focus { outline: 3px solid var(--orange); outline-offset: 1px; }
 .comment-list { list-style: none; display: grid; gap: 12px; }
 .comment-list li { background: var(--white); border-radius: 26px; padding: 14px 18px; display: grid; gap: 6px; }
