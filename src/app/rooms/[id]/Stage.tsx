@@ -2,6 +2,7 @@
 
 import UserHigh from "@/components/UserHigh";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   VideoTrack,
   useDataChannel,
@@ -17,7 +18,9 @@ import type { RoomInfo } from "./SeshRoom";
 import ClipButton from "./Clips";
 import NudityGuard from "./NudityGuard";
 
-type Meta = { username?: string; displayName?: string; avatar?: string | null };
+type Meta = { username?: string; displayName?: string; avatar?: string | null; border?: string | null };
+/** Sesh Room borders sold in Points Place (styles live in rooms.css). */
+const BORDERS = new Set(["gold", "purple", "green", "sunset", "rainbow", "candy", "checkers", "tiedye"]);
 const meta = (p: Participant): Meta => {
   try { return JSON.parse(p.metadata || "{}") as Meta; } catch { return {}; }
 };
@@ -48,6 +51,13 @@ export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice
   const [ask, setAsk] = useState<"" | "ask_unmute" | "ask_camera_on">("");
   const iAmOnCam = onCam(localParticipant);
   const [busy, setBusy] = useState(false);
+  // ✂️ Clip lives at the top of the chat (for viewers too), so it's drawn there through a portal.
+  const [clipSlot, setClipSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const find = () => setClipSlot(document.getElementById("sr-chat-tools"));
+    const t = setTimeout(find, 0);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => { onCounts({ cams: cams.length, watching }); }, [cams.length, watching, onCounts]);
 
@@ -105,8 +115,8 @@ export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice
         ))}
       </div>
 
+      {clipSlot ? createPortal(<ClipButton room={room} me={me} onNotice={onNotice} />, clipSlot) : null}
       <div className="sr-stage-bottom">
-        <ClipButton room={room} me={me} onNotice={onNotice} />
         {iAmOnCam ? (
           <>
           <button
@@ -223,7 +233,11 @@ function Tile({ track, room, me, isHost, isOrigHost, onNotice }: {
   const local = p.isLocal ? (p as unknown as { setCameraEnabled: (b: boolean) => Promise<unknown>; setMicrophoneEnabled: (b: boolean) => Promise<unknown> }) : null;
 
   return (
-    <div className={`sr-tile${speaking ? " speaking" : ""}`} data-identity={p.identity}>
+    <div
+      className={`sr-tile${speaking ? " speaking" : ""}${m.border && BORDERS.has(m.border) ? " bordered" : ""}`}
+      data-identity={p.identity}
+      data-border={m.border && BORDERS.has(m.border) ? m.border : undefined}
+    >
       <div className="sr-tile-media">
         {videoOn ? (
           <VideoTrack trackRef={track as Parameters<typeof VideoTrack>[0]["trackRef"]} className="sr-video" />

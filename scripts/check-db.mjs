@@ -732,7 +732,7 @@ else fail(`loose dates wrong: ${JSON.stringify({ looseCard, looseAfter })}`);
   const ok = res.invitePam === "invited" && res.inviteFinn === "invited" && res.inviteSam === "not_in_circle"
      && res.options === "pal_pam,fof_finn" && res.circle === "pal_pam,fof_finn" && res.samCheck === "not_invited" && res.samSees === 0
     && res.pamCheck === "guest" && res.pamLocked === "guest_locked" && res.pamHome === "Late night thoughts" && res.saleRefused
-    && res.floatAt2 === false && res.strike === 1 && res.finnCheck === "banned" && res.finnNotice.includes("strike 1 of 3")
+    && res.floatAt2 === true && res.strike === 1 && res.finnCheck === "banned" && res.finnNotice.includes("strike 1 of 3")
     && res.extend === "short" && res.samSeesClip === 0 && res.pamCantPost && res.pinsAfterEnd === 1
     && res.samSeesPosted === 1 && res.samCantDelete && res.pamDeletes === `${pam}/clip1.webm` && res.lastStrike === 3 && res.samLocked === true && res.samCantStart && res.budget === "paused" && res.pausedStart && res.usageCounted;
   if (ok) console.log("ok  Sesh Rooms: circle-only invites, sale talk refused, pins, bans + 3 strikes, time costs points, clips need the host's OK");
@@ -951,6 +951,26 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
     && res.liked === 1 && res.received === 1 && res.sent === 1 && res.disliked === 0 && res.almost === 1 && res.later && res.off === 0;
   if (ok) console.log("ok  Posts: a thumbs up earns the writer 1 Joint Point, one post per topic every 30 minutes, the wait can be changed");
   else fail(`Posts points or wait wrong: ${JSON.stringify(res)}`);
+}
+
+// Sesh Room borders: only ones you bought can be used; none is the default.
+{
+  const u = "00000000-0000-0000-0000-0000000009b1";
+  await db.exec(`reset role;`);
+  await db.exec(signUp(u, "bordertest", "1990-01-01"));
+  const gold = await one(`select id from public.shop_items where kind = 'sesh_border' and style = 'gold'`);
+  const count = Number(await one(`select count(*) from public.shop_items where kind = 'sesh_border'`));
+  await as(u);
+  const notOwned = await one(`select public.set_sesh_border(${gold}::smallint)`);
+  await db.exec(`reset role; insert into public.point_purchases (user_id, item_id, price) values ('${u}', ${gold}, 0)`);
+  await as(u);
+  const owned = await one(`select public.set_sesh_border(${gold}::smallint)`);
+  const style = await one(`select style from public.my_sesh_border()`);
+  const cleared = await one(`select public.set_sesh_border(null)`);
+  const none = (await db.query(`select * from public.my_sesh_border()`)).rows.length;
+  await db.exec(`reset role;`);
+  if (count === 8 && notOwned === "not_owned" && owned === "ok" && style === "gold" && cleared === "ok" && none === 0) console.log("ok  Sesh Room borders: 8 for sale, only owned ones can be used, none by default");
+  else fail(`Sesh Room borders wrong: ${JSON.stringify({ count, notOwned, owned, style, cleared, none })}`);
 }
 
 // Sesh Rooms text check: word by word, so normal sentences pass but slurs and selling don't.

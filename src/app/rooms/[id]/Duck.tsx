@@ -28,7 +28,7 @@ const FLIGHT_MS: Record<Speed, number> = { slow: SLOW_MS, fast: FAST_MS, welcome
 
 /**
  * When (as a share of the flight) the duck's body reaches the far edge of the room, so the last
- * flap happens right as it leaves. The flight runs from 280px outside one edge to 20px past the other.
+ * flap happens right as it leaves. The flight runs from 320px outside one edge to 20px past the other.
  */
 function exitShare(btn: HTMLButtonElement | null, rtl: boolean) {
   const stage = btn?.offsetParent as HTMLElement | null;
@@ -37,7 +37,7 @@ function exitShare(btn: HTMLButtonElement | null, rtl: boolean) {
   const w = stage.clientWidth;
   const fromLeft = bird.offsetLeft + bird.offsetWidth / 2;
   const lead = rtl ? fromLeft : btn.offsetWidth - fromLeft; // body's distance from the button's front
-  const share = (w - (btn.offsetWidth - lead) + 280) / (w + 300);
+  const share = (w - (btn.offsetWidth - lead) + 320) / (w + 340);
   return Math.min(0.95, Math.max(0.65, share));
 }
 
@@ -138,7 +138,11 @@ export default function Duck({ roomId, startedAt, onNotice }: {
           onAnimationEnd={(e) => { if (e.animationName === "sr-duck-fly" || e.animationName === "sr-duck-fly-rtl") setFlight(null); }}
           aria-label={`Catch the duck for ${flight.points} Joint Points`}
         >
-          <span className="sr-duck-banner" aria-hidden="true">{flight.points} Joint Points!!!</span>
+          <span className="sr-duck-banner" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/rooms/joint.svg" alt="" width={44} height={18} className="sr-duck-joint" />
+            {flight.points} Joint Points!!!
+          </span>
           <span className="sr-duck-rope" aria-hidden="true" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={flap ? "/rooms/duck-down.svg" : "/rooms/duck-up.svg"} alt="" width={66} height={57} />

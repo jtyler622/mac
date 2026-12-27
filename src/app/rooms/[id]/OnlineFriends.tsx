@@ -33,7 +33,7 @@ export default function OnlineFriends({ roomId, isHost }: { roomId: string; isHo
   };
 
   return (
-    <SideDrawer title="Friends online" storageKey="sesh-friends" badge={friends?.length ?? null} defaultOpen>
+    <SideDrawer title="Friends online" tabLabel="Friends" storageKey="sesh-friends" badge={friends?.length ?? null} defaultOpen>
       {friends === null ? (
         <p className="muted small">Checking who&apos;s around…</p>
       ) : friends.length === 0 ? (

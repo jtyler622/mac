@@ -7,18 +7,20 @@ import { createClient } from "@/lib/supabase/client";
 
 export type ShopItem = {
   id: number;
-  kind: "avatar" | "buddy" | "cloud" | "border" | "other";
+  kind: "avatar" | "buddy" | "cloud" | "border" | "sesh_border" | "other";
   name: string;
   blurb: string;
   image_path: string | null;
   price: number;
   available: boolean;
   phase: string | null;
+  style?: string | null;
 };
 
 const SECTIONS: { kind: ShopItem["kind"]; title: string; empty: string }[] = [
   { kind: "avatar", title: "Avatars", empty: "New avatars are on the way." },
   { kind: "buddy", title: "Buddies", empty: "Buddies are being drawn. They'll show up here soon." },
+  { kind: "sesh_border", title: "Sesh Room borders", empty: "" },
   { kind: "cloud", title: "Cloud types", empty: "" },
   { kind: "border", title: "Borders", empty: "" },
 ];
@@ -28,15 +30,27 @@ export default function PointsShop({
   items,
   owned,
   merchUrl,
+  usingBorder = null,
 }: {
   balance: { earned: number; spent: number; balance: number };
   items: ShopItem[];
   owned: number[];
   merchUrl: string;
+  usingBorder?: number | null;
 }) {
   const router = useRouter();
   const [note, setNote] = useState<{ id: number; text: string } | null>(null);
   const [pending, start] = useTransition();
+
+  // Sesh Room borders: pick which one frames your video box (or none).
+  function pickBorder(id: number | null) {
+    setNote(null);
+    start(async () => {
+      const { data, error } = await createClient().rpc("set_sesh_border", { item: id });
+      if (error || data !== "ok") setNote({ id: id ?? -1, text: "Couldn't change your border. Try again." });
+      router.refresh();
+    });
+  }
 
   function buy(item: ShopItem) {
     setNote(null);
@@ -44,7 +58,7 @@ export default function PointsShop({
       const { data, error } = await createClient().rpc("buy_shop_item", { item: item.id });
       const text =
         error ? "Couldn't buy that. Try again."
-        : data === "bought" ? `${item.name} is yours! Use it from ⚙️ Settings.`
+        : data === "bought" ? (item.kind === "sesh_border" ? `${item.name} is yours! Tap "Use it" to put it on your video box.` : `${item.name} is yours! Use it from ⚙️ Settings.`)
         : data === "short" ? `You need ${item.price - balance.balance} more Joint Points.`
         : data === "owned" ? "You already have this."
         : "This isn't available yet.";
@@ -81,6 +95,14 @@ export default function PointsShop({
             <h2>
               {sec.title} {phase && <span className="pp-phase">{phase} · coming soon</span>}
             </h2>
+            {sec.kind === "sesh_border" ? (
+              <p className="muted small pp-border-note">
+                A thin frame around your video box in Sesh Rooms. No border is the default.{" "}
+                {usingBorder !== null ? (
+                  <button type="button" className="link-button" disabled={pending} onClick={() => pickBorder(null)}>Go back to no border</button>
+                ) : null}
+              </p>
+            ) : null}
             {list.length === 0 ? (
               <p className="muted small">{sec.empty}</p>
             ) : (
@@ -94,12 +116,18 @@ export default function PointsShop({
                         // eslint-disable-next-line @next/next/no-img-element -- small local SVGs
                         <img src={i.image_path} alt="" width={84} height={84} />
                       ) : (
-                        <span className={`pp-swatch pp-${i.kind}`} aria-hidden="true" />
+                        <span className={`pp-swatch pp-${i.kind}`} data-border={i.kind === "sesh_border" ? i.style ?? undefined : undefined} aria-hidden="true" />
                       )}
                       <strong>{i.name}</strong>
                       {i.blurb && <small className="muted">{i.blurb}</small>}
                       <span className="pp-price">👍 {i.price}</span>
-                      {mine ? (
+                      {mine && i.kind === "sesh_border" ? (
+                        usingBorder === i.id ? (
+                          <span className="chip cloud-chip selected" aria-current="true">Using it ✓</span>
+                        ) : (
+                          <button type="button" className="chip cloud-chip" disabled={pending} onClick={() => pickBorder(i.id)}>Use it</button>
+                        )
+                      ) : mine ? (
                         <Link href={i.kind === "avatar" ? "/profile/edit" : "/onboarding"} className="chip cloud-chip selected">Owned · use it</Link>
                       ) : i.available ? (
                         <button type="button" className="chip cloud-chip" disabled={pending || !afford} onClick={() => buy(i)}>

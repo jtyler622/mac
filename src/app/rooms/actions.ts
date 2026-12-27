@@ -71,10 +71,13 @@ export async function getJoinPass(roomId: string, wantCamera: boolean): Promise<
   let role = String(check);
   if (!["host", "cohost", "guest", "guest_locked"].includes(role)) return { error: JOIN_REFUSALS[role] ?? "You can't join this room." };
 
-  const [{ data: room }, { data: me }] = await Promise.all([
+  const [{ data: room }, { data: me }, { data: borderRows }] = await Promise.all([
     supabase.from("sesh_rooms").select("ends_at").eq("id", roomId).single(),
     supabase.from("profiles").select("username, display_name, avatars(image_path)").eq("id", uid).single(),
+    // Your Sesh Room border from Points Place (none until you buy one; ignored if the SQL isn't run yet).
+    supabase.rpc("my_sesh_border"),
   ]);
+  const border = ((borderRows ?? []) as { style: string | null }[])[0]?.style ?? null;
   const people = await listPeople(roomId);
   if (role === "guest_locked") {
     // Locked: only people already inside (reconnecting) get back in.
@@ -94,7 +97,7 @@ export async function getJoinPass(roomId: string, wantCamera: boolean): Promise<
     room: roomId,
     identity: uid,
     name: me?.username ?? "someone",
-    metadata: JSON.stringify({ username: me?.username, displayName: me?.display_name, avatar }),
+    metadata: JSON.stringify({ username: me?.username, displayName: me?.display_name, avatar, border }),
     onCamera,
     secondsLeft,
   });
