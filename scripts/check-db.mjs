@@ -1057,6 +1057,58 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const madeBy = await one(`select user_id from public.posts where id = ${made}`);
   if (memberList === 0 && memberPost && adminList === 6 && asReal && review && madeBy === botId) console.log("ok  admins can post as a 420Bot account; members can't, and never as a real person or about a named brand");
   else fail(`post as 420Bot wrong: ${JSON.stringify({ memberList, memberPost, adminList, asReal, review, madeBy })}`);
+  // AI 420Bot: only the website's server can make it write, within its limits, and it answers people once.
+  {
+    const botSql = readFileSync(path.join(root, "supabase/migrations/20261227000061_ai_420bot.sql"), "utf8");
+    await db.exec(`reset role; ${botSql}`); // safe to run twice
+    const claim = async (token = "right") => (await db.query(`select public.bot_ai_claim($1) as j`, [token])).rows[0].j;
+    const finish = async (job, outcome, title, body, token = "right") => (await db.query(`select public.bot_ai_finish($1, $2, $3, $4, $5) as r`, [token, job, outcome, title, body])).rows[0].r;
+    const save = (on, posts, replies, uses) => db.query(`select public.bot_ai_save(${on}, ${posts}, ${replies}, ${uses}, encode(sha256('right'), 'hex'))`);
+    const comment = (post, words) => one(`select public.add_post_comment(${post}, '${words}')`);
+    const roleB = await one(`select role from public.profiles where id = '${b}'`);
+    await db.exec(`update public.profiles set role = 'member' where id = '${b}'; update public.profiles set role = 'admin' where id = '${a}'`);
+    await as(b);
+    const memberSave = await refused(`select public.bot_ai_save(true, 1, 1, 100, 'x')`);
+    const memberStatus = (await db.query(`select * from public.bot_ai_status(null)`)).rows.length;
+    await comment(made, "Before it was on");
+    const whileOff = await claim();
+    await as(a);
+    await save(true, 0, 2, 100);
+    await db.exec(`reset role; update public.bot_ai set on_since = now() - interval '1 second'; update public.post_comments set created_at = now() - interval '1 hour' where body = 'Before it was on'`);
+    await as(b);
+    const first = await comment(made, "Cowboy Bebop, every time");
+    const wrongKey = await claim("wrong");
+    const job = await claim();
+    const again = await claim();
+    const forged = await finish(job.job, "done", null, "I am not the bot", "wrong");
+    const answered = await finish(job.job, "done", null, "Solid pick. Which episode?");
+    const twice = await finish(job.job, "done", null, "Twice");
+    const second = await comment(made, "The one with the fridge");
+    const job2 = await claim();
+    const slur = await finish(job2.job, "done", null, "hit me up on cashapp");
+    await comment(made, "Hello?");
+    const overLimit = await claim();
+    await as(a);
+    await save(true, 2, 0, 100);
+    const starter = await claim();
+    const posted = await finish(starter.job, "done", "What did you notice today?", "Small things count.");
+    const tooSoon = await claim();
+    await save(true, 12, 50, 3);
+    const monthDone = await claim();
+    const status = (await db.query(`select * from public.bot_ai_status(encode(sha256('right'), 'hex'))`)).rows[0];
+    await db.exec("reset role");
+    const replyBy = await one(`select user_id from public.post_comments where body = 'Solid pick. Which episode?'`);
+    const checks = { memberSave: !!memberSave, memberStatus: memberStatus === 0, whileOff: whileOff === null, wrongKey: wrongKey === null,
+      job: job?.kind === "reply" && job.account === "420Bot_Mossy" && job.comments.at(-1).answer_this && job.comments.at(-1).text === "Cowboy Bebop, every time",
+      noNames: !JSON.stringify(job).includes(b), again: again === null, forged: forged === null, answered: answered === "done" && replyBy === botId, twice: twice === null,
+      job2: job2?.kind === "reply" && job2.comments.some((c) => c.who === "you"), slur: slur === "blocked", overLimit: overLimit === null,
+      starter: starter?.kind === "post" && posted === "done", tooSoon: tooSoon === null, monthDone: monthDone === null,
+      status: status.connected && status.posts_today === 1 && status.replies_today === 1 && status.uses_this_month === 3, ids: first < second };
+    const wrong = Object.keys(checks).filter((k) => !checks[k]);
+    if (wrong.length) fail(`AI 420Bot wrong: ${wrong.join(", ")} ${JSON.stringify({ job, job2, starter, status })}`);
+    else console.log("ok  AI 420Bot: only the server can make it write, answers each comment once, word filter, daily and monthly limits, admin switch");
+    await db.exec(`delete from public.bot_ai_jobs; delete from public.posts where title = 'What did you notice today?'; delete from public.bot_ai; insert into public.bot_ai (id) values (true); update public.profiles set role = '${role}' where id = '${a}'; update public.profiles set role = '${roleB}' where id = '${b}'`);
+  }
   const missing = cards.filter((c) => c.media_path && !readFileSync(path.join(root, "public", c.media_path)).length);
   await db.exec(readFileSync(path.join(root, "supabase/demo-remove.sql"), "utf8"));
   const after = await totals();

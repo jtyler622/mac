@@ -6,6 +6,7 @@ import SideDrawer from "@/components/SideDrawer";
 import { createClient } from "@/lib/supabase/server";
 import { POSTS_PER_PAGE, postsHref, type Post, type PostFilter, type PostTopic } from "@/lib/posts";
 import FollowButton from "./FollowButton";
+import BotNudge from "./BotNudge";
 import PostGrid from "./PostGrid";
 import "./posts.css";
 
@@ -19,6 +20,7 @@ export default function PostsPage({ searchParams }: PageProps<"/posts">) {
         <Suspense fallback={<p className="muted">Loading posts…</p>}>
           <Board searchParams={searchParams} />
         </Suspense>
+        <BotNudge />
       </main>
     </>
   );
@@ -57,9 +59,10 @@ async function Board({ searchParams }: { searchParams: PageProps<"/posts">["sear
   const posts = (postData ?? []) as Post[];
   const here = topics.find((t) => t.slug === filter.topic) ?? null;
   // The open topic shows its sub-topics (for Brands and Dispo's, the names people have posted about).
-  const [{ data: aboutData }, { data: staff }] = await Promise.all([
+  const [{ data: aboutData }, { data: staff }, { data: admin }] = await Promise.all([
     here ? supabase.rpc("post_abouts", { topic_slug: here.slug }) : Promise.resolve({ data: [] }),
     signedIn ? supabase.rpc("is_staff") : Promise.resolve({ data: false }),
+    signedIn ? supabase.rpc("is_admin") : Promise.resolve({ data: false }),
   ]);
   const abouts = (aboutData ?? []) as { name: string; posts: number }[];
   for (const name of here?.subtopics ?? []) {
@@ -144,6 +147,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/posts">["sear
           <Link href={postsHref({ ...filter, sort: "new" })} className={`chip${sort === "new" ? " selected" : ""}`} aria-current={sort === "new" ? "true" : undefined}>Newest</Link>
           <Link href={postsHref({ ...filter, sort: "popular" })} className={`chip${sort === "popular" ? " selected" : ""}`} aria-current={sort === "popular" ? "true" : undefined}>Popular</Link>
           {staff === true ? <Link href="/posts/reports" className="posts-mod-link">Reported posts</Link> : null}
+          {admin === true ? <Link href="/posts/420bot" className="posts-mod-link">420Bot</Link> : null}
         </nav>
         {error ? (
           <p className="card posts-empty" role="alert">Posts couldn&apos;t load right now. Please try again in a little while.</p>

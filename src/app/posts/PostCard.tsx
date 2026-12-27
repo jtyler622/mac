@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { mediaUrl, postsHref, timeAgo, type Post } from "@/lib/posts";
+import { isBot, mediaUrl, postsHref, timeAgo, type Post } from "@/lib/posts";
 import { SITE_DOMAIN } from "@/lib/site";
 import PostMenu from "./PostMenu";
 import VoteButtons from "./VoteButtons";
@@ -42,6 +42,7 @@ export function PostByline({ username, avatar, at }: { username: string; avatar:
     <p className="post-byline">
       {avatar ? <img src={avatar} alt="" width={26} height={26} /> : null}
       <Link href={`/u/${username}`}>@{username}</Link>
+      {isBot(username) ? <span className="bot-tag">Bot</span> : null}
       <UserHigh username={username} />
       <time dateTime={at} suppressHydrationWarning>{timeAgo(at)}</time>
     </p>

@@ -1,4 +1,4 @@
-/** The chat and friends popups open in the same corner, so opening one closes the other. */
+/** The chat and friends popups overlap on phones, so opening one closes the other. */
 const EVENT = "sesh-popup-open";
 type Popup = "chat" | "friends";
 

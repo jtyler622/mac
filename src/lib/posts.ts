@@ -72,3 +72,6 @@ export function postError(message: string | undefined, fallback: string) {
   if (!m) return fallback;
   return /violates|syntax|function|permission denied|column|relation|fetch/i.test(m) ? `${fallback} (${m})` : m;
 }
+
+/** The site's own automated accounts. Their names always start with 420Bot. */
+export const isBot = (username: string) => username.toLowerCase().startsWith("420bot");

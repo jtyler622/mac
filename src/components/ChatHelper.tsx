@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { MAX_QUESTION, type ChatLine, type ChatTurn } from "@/lib/ai/chat";
 import ChatText from "./ChatText";
 import { announcePopup, onOtherPopup } from "./popups";
@@ -45,7 +47,8 @@ async function* readLines(body: ReadableStream<Uint8Array>): AsyncGenerator<Chat
   }
 }
 
-function HelperIcon({ size = 44 }: { size?: number }) {
+/** The chatbot's face. JT: once the buddies are animated, they take this spot and become the chatbot. */
+function HelperIcon({ size = 38 }: { size?: number }) {
   return (
     <svg viewBox="0 0 64 56" width={size} height={(size * 56) / 64} aria-hidden="true">
       <path d="M17 42a11 11 0 0 1 0-22 16 16 0 0 1 30-3 12.5 12.5 0 0 1 1 25H31l-9 9v-9z" fill="#fff8ef" />
@@ -56,8 +59,10 @@ function HelperIcon({ size = 44 }: { size?: number }) {
   );
 }
 
-/** The site chatbot: a talking cloud beside the friends button on every page. Visitors are invited to sign up. */
-export default function ChatHelper({ userId }: { userId: string | null }) {
+/** The site chatbot: a talking cloud in the top left corner of every page. Visitors are invited to sign up. */
+export default function ChatHelper() {
+  // undefined until the browser has checked the sign-in, null for visitors.
+  const [userId, setUserId] = useState<string | null | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [draft, setDraft] = useState("");
@@ -74,9 +79,14 @@ export default function ChatHelper({ userId }: { userId: string | null }) {
   const busy = answer !== null;
 
   useEffect(() => onOtherPopup("chat", () => setOpen(false)), []);
+  useEffect(() => {
+    createClient().auth.getSession().then(({ data }) => setUserId(data.session?.user.id ?? null), () => setUserId(null));
+  }, []);
+
   // The chat follows the member from page to page in this tab, and is gone once they sign out.
   // Next keeps pages you've left in memory, so coming back to one picks up the latest chat again.
   useEffect(() => {
+    if (userId === undefined) return;
     /* eslint-disable react-hooks/set-state-in-effect -- the browser's storage is the source of truth here */
     if (userId) setTurns(readSaved(userId));
     else forgetAll();
@@ -94,7 +104,7 @@ export default function ChatHelper({ userId }: { userId: string | null }) {
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
-  }, [open]);
+  }, [open, userId]);
 
   useEffect(() => {
     const log = logRef.current;
@@ -175,7 +185,7 @@ export default function ChatHelper({ userId }: { userId: string | null }) {
       <button
         ref={buttonRef}
         type="button"
-        className={`chat-fab${userId ? "" : " alone"}`}
+        className="chat-fab"
         aria-label={open ? "Close the Sesh Helper chat" : "Ask the Sesh Helper, an AI chatbot"}
         aria-expanded={open}
         onClick={() => {
@@ -186,7 +196,8 @@ export default function ChatHelper({ userId }: { userId: string | null }) {
         <HelperIcon />
       </button>
 
-      {open && (
+      {/* Drawn over the whole page, so the header and side bars never cover it. */}
+      {open && userId !== undefined && createPortal(
         <section
           className="chat-popup"
           role="dialog"
@@ -269,7 +280,8 @@ export default function ChatHelper({ userId }: { userId: string | null }) {
               <Link href={`/sign-in${signUp}`} onClick={leaving}>I already have an account</Link>
             </div>
           )}
-        </section>
+        </section>,
+        document.body,
       )}
     </>
   );
