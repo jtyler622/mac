@@ -1,15 +1,15 @@
-/* Site chatbot (ChatHelper): a talking cloud button beside the friends button, and its chat window. */
+/* Site chatbot (ChatHelper): a talking cloud button in the top left corner, and its chat window. */
+.header-start { display: flex; align-items: center; gap: 10px; flex: none; }
 .chat-fab {
-  position: fixed; right: 88px; bottom: 20px; z-index: 50; width: 56px; height: 56px; border: 0; border-radius: 50%; padding: 0;
-  background: #4c1469; cursor: pointer; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(81, 75, 43, 0.28);
+  width: 48px; height: 48px; border: 0; border-radius: 50%; padding: 0; flex: none;
+  background: #4c1469; cursor: pointer; display: grid; place-items: center; box-shadow: 0 3px 10px rgba(81, 75, 43, 0.25);
 }
-.chat-fab.alone { right: 20px; } /* visitors have no friends button */
 .chat-fab:hover { background: #38104d; }
 .chat-fab:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 
 .chat-popup {
-  position: fixed; right: 20px; bottom: 88px; z-index: 55; width: min(400px, calc(100vw - 40px));
-  max-height: min(620px, calc(100dvh - 108px)); display: flex; flex-direction: column; gap: 10px;
+  position: fixed; left: 16px; top: 78px; z-index: 65; width: min(400px, calc(100vw - 32px));
+  max-height: min(620px, calc(100dvh - 94px)); display: flex; flex-direction: column; gap: 10px;
   background: var(--white); border-radius: 26px; padding: 16px; box-shadow: 0 12px 36px rgba(81, 75, 43, 0.25); text-align: left;
 }
 .chat-head { display: flex; align-items: center; gap: 10px; }

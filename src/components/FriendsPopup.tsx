@@ -101,7 +101,7 @@ export default function FriendsPopup() {
     };
   }, [load]);
 
-  // Only one bottom-corner popup is open at a time.
+  // Only one of the chat and friends popups is open at a time.
   useEffect(() => onOtherPopup("friends", () => setOpen(false)), []);
 
   // Keep the list fresh while the popup is open (it also reloads each time it opens).

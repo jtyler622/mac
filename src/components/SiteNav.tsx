@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import ChatHelper from "./ChatHelper";
 import FriendsPopup from "./FriendsPopup";
 
 const MEMBER_LINKS = [
@@ -32,17 +31,13 @@ const VISITOR_LINKS = [
 export default function SiteNav() {
   // null until we know; the menu appears once the browser has checked the sign-in.
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  const [userId, setUserId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    createClient().auth.getSession().then(({ data }) => {
-      setUserId(data.session?.user.id ?? null);
-      setSignedIn(Boolean(data.session));
-    }, () => setSignedIn(false));
+    createClient().auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)), () => setSignedIn(false));
   }, []);
 
   // Escape closes the phone menu and puts focus back on its button.
@@ -96,7 +91,6 @@ export default function SiteNav() {
           )}
         </ul>
       </nav>
-      <ChatHelper userId={userId} />
       {signedIn && <FriendsPopup />}
     </>
   );

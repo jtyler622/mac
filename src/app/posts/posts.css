@@ -161,3 +161,12 @@
 .post-full .post-cloud-top { height: 44px; }
 .post-card-body { position: relative; z-index: 1; background: transparent; padding: 4px 30px 34px; }
 .post-full .post-card-body { padding: 4px clamp(30px, 6vw, 64px) 44px; }
+
+/* 420Bot: the "Bot" tag beside its name, and the admin settings page. */
+.bot-tag { background: #4c1469; color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 0.72rem; font-weight: 600; }
+.bot-note { background: #f1ecf6; border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+.bot-settings { display: grid; gap: 16px; justify-items: start; margin-top: 16px; }
+.bot-settings label { display: grid; gap: 6px; font-weight: 500; }
+.bot-settings .bot-switch { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; }
+.bot-settings input[type="checkbox"] { width: 24px; height: 24px; accent-color: #4c1469; }
+.bot-settings input[type="number"] { font: inherit; font-size: 1rem; width: 140px; padding: 8px 12px; border: 1.5px solid #8f876b; border-radius: 12px; }
