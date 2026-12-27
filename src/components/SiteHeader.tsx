@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import ChatHelper from "./ChatHelper";
+import ChatTip from "./ChatTip";
 import SiteNav from "./SiteNav";
 import AdSlot from "./AdSlot";
 import NoticePopup from "./NoticePopup";
@@ -12,7 +13,7 @@ export default function SiteHeader() {
     <header className="site-header">
       <div className="header-start">
         {/* The chatbot lives in the top left corner (JT, 2026-12-26). The animated buddies move in here later. */}
-        <Suspense fallback={<span className="chat-fab" aria-hidden="true" />}>
+        <Suspense fallback={<><span className="chat-fab" aria-hidden="true" /><span className="chat-ask" aria-hidden="true" /></>}>
           <ChatHelper />
         </Suspense>
         <Link href="/feed" className="brand">Let&apos;s Sesh</Link>
@@ -22,6 +23,9 @@ export default function SiteHeader() {
         <SiteNav />
       </Suspense>
     </header>
+    <Suspense fallback={null}>
+      <ChatTip />
+    </Suspense>
     {/* Desktop ad slot: bottom left of the page, above the footer (hidden on phones and tablets). */}
     <AdSlot />
     <NoticePopup />

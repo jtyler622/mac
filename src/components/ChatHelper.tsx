@@ -6,12 +6,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { MAX_QUESTION, type ChatLine, type ChatTurn } from "@/lib/ai/chat";
+import { STANDOUT } from "@/lib/ai/faq";
 import ChatText from "./ChatText";
-import { announcePopup, onOtherPopup } from "./popups";
+import { announcePopup, onAskChat, onOtherPopup } from "./popups";
 import "./chat-helper.css";
 
 const STARTERS = [
   "What are terpenes?",
+  STANDOUT.ask,
   "Why does the same strain feel different for my friend?",
   "What do my terpenes say about me?",
   "How do I log a strain?",
@@ -70,6 +72,7 @@ export default function ChatHelper() {
   const [problem, setProblem] = useState<string | null>(null);
   const [left, setLeft] = useState<number | null>(null);
   const [spoken, setSpoken] = useState(""); // read out by screen readers once a reply is complete
+  const [visitorAsked, setVisitorAsked] = useState(false); // a visitor tapped the question we answer without an account
   const titleId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -179,6 +182,21 @@ export default function ChatHelper() {
     inputRef.current?.focus();
   }
 
+  // No dependency list on purpose: it always needs the latest chat.
+  useEffect(() =>
+    onAskChat((question) => {
+      announcePopup("chat");
+      setOpen(true);
+      if (userId) void ask(question);
+      else setVisitorAsked(question === STANDOUT.ask);
+    }),
+  );
+
+  function toggle() {
+    if (!open) announcePopup("chat");
+    setOpen(!open);
+  }
+
   const leaving = () => setOpen(false);
   const signUp = `?next=${encodeURIComponent(pathname)}`;
 
@@ -190,13 +208,11 @@ export default function ChatHelper() {
         className="chat-fab"
         aria-label={open ? "Close the Sesh Helper chat" : "Ask the Sesh Helper, a chatbot"}
         aria-expanded={open}
-        onClick={() => {
-          if (!open) announcePopup("chat");
-          setOpen(!open);
-        }}
+        onClick={toggle}
       >
         <HelperIcon />
       </button>
+      <button type="button" className="chat-ask" aria-expanded={open} onClick={toggle}>Any questions?</button>
 
       {/* Drawn over the whole page, so the header and side bars never cover it. */}
       {open && userId !== undefined && createPortal(
@@ -284,6 +300,12 @@ export default function ChatHelper() {
             </>
           ) : (
             <div className="chat-visitor">
+              {visitorAsked && (
+                <div className="chat-log" role="status">
+                  <div className="chat-bubble me"><p>{STANDOUT.ask}</p></div>
+                  <div className="chat-bubble bot"><ChatText text={STANDOUT.say} onNavigate={leaving} /></div>
+                </div>
+              )}
               <p>Make a free account to ask me about terpenes, your body chemistry and how the site works.</p>
               <Link href={`/sign-up${signUp}`} className="button-primary" onClick={leaving}>Sign up</Link>
               <Link href={`/sign-in${signUp}`} onClick={leaving}>I already have an account</Link>
