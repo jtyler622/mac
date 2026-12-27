@@ -130,6 +130,7 @@ export default function ChatHelper() {
     let said = "";
     let failed: string | null = null;
     let finished = false;
+    let related: string[] | undefined;
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -143,9 +144,10 @@ export default function ChatHelper() {
         for await (const line of readLines(res.body)) {
           if (line.type === "text") setAnswer((said += line.text));
           else if (line.type === "error") failed = line.message;
+          else if (line.type === "related") related = line.questions;
           else {
             finished = true;
-            setLeft(line.left);
+            setLeft(line.left ?? null);
           }
         }
         if (!finished && !failed) failed = OOPS;
@@ -161,8 +163,8 @@ export default function ChatHelper() {
       setDraft(text);
       setProblem(failed);
     } else {
-      keep([...next, { role: "assistant", text: said }]);
-      setSpoken(said.replace(/\*\*|\]\([^)]*\)|\[/g, ""));
+      keep([...next, { role: "assistant", text: said, related }]);
+      setSpoken([said.replace(/\*\*|\]\([^)]*\)|\[/g, ""), ...(related ?? [])].join(" "));
     }
     setAnswer(null);
     inputRef.current?.focus();
@@ -186,7 +188,7 @@ export default function ChatHelper() {
         ref={buttonRef}
         type="button"
         className="chat-fab"
-        aria-label={open ? "Close the Sesh Helper chat" : "Ask the Sesh Helper, an AI chatbot"}
+        aria-label={open ? "Close the Sesh Helper chat" : "Ask the Sesh Helper, a chatbot"}
         aria-expanded={open}
         onClick={() => {
           if (!open) announcePopup("chat");
@@ -210,7 +212,7 @@ export default function ChatHelper() {
             <HelperIcon size={36} />
             <div>
               <h2 id={titleId}>Sesh Helper</h2>
-              <p>AI chatbot. It can be wrong, and it isn&apos;t medical advice.</p>
+              <p>Chatbot. It can be wrong, and it isn&apos;t medical advice.</p>
             </div>
             <button type="button" className="chat-close" aria-label="Close chat" onClick={close}>×</button>
           </div>
@@ -232,6 +234,13 @@ export default function ChatHelper() {
                   <div key={i} className={`chat-bubble ${t.role === "user" ? "me" : "bot"}`}>
                     <span className="sr-only">{t.role === "user" ? "You: " : "Sesh Helper: "}</span>
                     {t.role === "user" ? <p>{t.text}</p> : <ChatText text={t.text} onNavigate={leaving} />}
+                    {t.related && (
+                      <ul className="chat-starters" aria-label="Related questions">
+                        {t.related.map((r) => (
+                          <li key={r}><button type="button" disabled={busy} onClick={() => void ask(r)}>{r}</button></li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 ))}
                 {busy && (
@@ -269,7 +278,7 @@ export default function ChatHelper() {
                 <button type="submit" className="button-primary" disabled={busy || !draft.trim()}>Send</button>
               </form>
               <div className="chat-foot">
-                <span>{left === null ? "" : `${left} ${left === 1 ? "question" : "questions"} left today`}</span>
+                <span>{left === null ? "" : `Last answer written by AI. ${left} ${left === 1 ? "question" : "questions"} left today`}</span>
                 {(turns.length > 0 || busy) && <button type="button" className="link-button" onClick={clear}>Clear chat</button>}
               </div>
             </>
