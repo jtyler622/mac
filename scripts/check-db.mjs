@@ -959,6 +959,7 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const [hal, pam] = [u(0), u(1)];
   await db.exec("reset role");
   await db.exec(readFileSync(path.join(root, "supabase/migrations/20261227000080_comment_points.sql"), "utf8")); // can run twice
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261227000081_comment_points_from_launch.sql"), "utf8"));
   const pts = async (who) => { await as(who); return (await db.query(`select * from public.my_points()`)).rows[0]; };
   const tally = async (who) => (await db.query(`select sent, received from public.joint_point_tally('${who}')`)).rows[0];
   const topic = await one(`select id from public.room_topics where name = 'Stoned Philosophy'`);
@@ -975,13 +976,21 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const sent = (await tally(hal)).sent - sentBefore;
   const liked = await pts(pam);
   const same = (await tally(pam)).received === liked.earned;
+  // Joints from before the feature went live earn nothing.
+  await db.exec(`reset role; update public.room_comment_likes set created_at = '2026-12-27 05:52:38+00' where comment_id = ${cm}`);
+  const old = (await pts(pam)).balance - before.balance;
+  // Duck points are in the profile's count.
+  await db.exec(`reset role; update public.room_duck_catches set points = points + 7 where ctid = (select ctid from public.room_duck_catches where user_id = '${pam}' limit 1)`);
+  await as(pam);
+  const ducks = (await tally(pam)).received - before.earned;
+  await db.exec(`reset role; update public.room_duck_catches set points = points - 7 where ctid = (select ctid from public.room_duck_catches where user_id = '${pam}' and points > 7 order by caught_at limit 1)`);
   await as(hal);
   await db.exec(`select public.toggle_comment_like(${cm})`);
   const back = await pts(pam);
   const direct = await db.query(`select public.points_earned('${hal}')`).then(() => false, () => true);
   await db.exec("reset role");
-  const res = { own, twice, sent, plus: liked.balance - before.balance, same, back: back.balance - before.balance, direct };
-  if (own && twice && sent === 1 && res.plus === 1 && same && res.back === 0 && direct) console.log("ok  live sesh comments: a joint earns the writer 1 Joint Point, once per person, never your own; profile and Points Place agree");
+  const res = { own, twice, sent, plus: liked.balance - before.balance, same, old, ducks, back: back.balance - before.balance, direct };
+  if (own && twice && sent === 1 && res.plus === 1 && same && old === 0 && ducks === 7 && res.back === 0 && direct) console.log("ok  live sesh comments: a joint earns the writer 1 Joint Point, once per person, never your own, none from before launch; ducks count; profile and Points Place agree");
   else fail(`Comment points wrong: ${JSON.stringify(res)}`);
 }
 
