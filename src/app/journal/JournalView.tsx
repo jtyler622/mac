@@ -9,6 +9,7 @@ import JointPointButton from "@/components/JointPointButton";
 import CloudButton from "@/components/CloudButton";
 import CloudGrid from "@/components/CloudGrid";
 import CloudSizePicker, { useCloudSize } from "@/components/CloudSizePicker";
+import FilterIcon from "@/components/icons/FilterIcon";
 import ToTryIcon from "@/components/icons/ToTryIcon";
 import type { CloudSizeChoice } from "@/lib/cloud-size";
 
@@ -40,9 +41,10 @@ function matches({ cloud }: JournalEntry, f: Filter) {
 const unique = (names: string[]) => [...new Set(names)].sort((a, b) => a.localeCompare(b));
 
 /**
- * The Strain Journal (JT's sketch, 2026-12-18): "+≡ Want to try", "+ New" and "Filter"
- * clouds on top, then the entries, which shrink from one to four per row as the
- * journal grows. Favorites and recent strains step aside while a filter is on.
+ * The Strain Journal (JT's sketch, 2026-12-18): "+≡ Want to try" and "+ New" clouds at the
+ * top right with a small filter icon to their left (JT, 2026-12-26), then the entries, which
+ * shrink from one to four per row as the journal grows. Everything in between (Terpene
+ * Profile, favorites, recent strains) steps aside while a filter is on.
  */
 export default function JournalView({ entries, sort, sizeChoice, children }: { entries: JournalEntry[]; sort: "new" | "top"; sizeChoice: CloudSizeChoice; children: ReactNode }) {
   const router = useRouter();
@@ -63,16 +65,24 @@ export default function JournalView({ entries, sort, sizeChoice, children }: { e
 
   return (
     <>
-      <div className="cloud-tools">
-        <CloudButton href="/try"><ToTryIcon /> Want to try</CloudButton>
-        <CloudButton href="/journal/new"><span aria-hidden="true">⊕</span> New</CloudButton>
-        {entries.length > 0 && (
-          <CloudButton onClick={() => setOpen(!open)} expanded={open} controls="journal-filter">
-            Filter
-            {active > 0 && <span className="cloud-button-count">{active}<span className="sr-only"> on</span></span>}
-            <span aria-hidden="true">{open ? "▴" : "▾"}</span>
-          </CloudButton>
-        )}
+      <div className="journal-head">
+        <h1>My Strain Journal</h1>
+        <div className="cloud-tools">
+          {entries.length > 0 && (
+            <CloudButton
+              className="icon"
+              label={active > 0 ? `Filter and sort, ${active} on` : "Filter and sort"}
+              onClick={() => setOpen(!open)}
+              expanded={open}
+              controls="journal-filter"
+            >
+              <FilterIcon />
+              {active > 0 && <span className="cloud-button-count">{active}</span>}
+            </CloudButton>
+          )}
+          <CloudButton href="/try"><ToTryIcon /> Want to try</CloudButton>
+          <CloudButton href="/journal/new"><span aria-hidden="true">⊕</span> New</CloudButton>
+        </div>
       </div>
 
       {open && (
