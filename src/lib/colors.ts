@@ -30,7 +30,7 @@ const COLORS: Record<string, string> = {
   "olive green": "#8c9440",
   "dark blue": "#1f3a8a",
   "fuchsia": "#d6249f",
-  "bright red": "#e0262b",
+  "bright red": "#f2635c", // softened (JT, 2026-12-27): black text reads at 6.7:1
 };
 
 // Beta-Pinene is the only terpene JT's color list leaves out; olive green is a stand-in
