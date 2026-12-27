@@ -7,6 +7,7 @@ import { terpeneColor } from "@/lib/colors";
 import { saveOnboarding } from "./actions";
 import { activityLabel } from "@/lib/activities";
 import { HOME_PATH } from "@/lib/home";
+import BrandCloud from "@/components/BrandCloud";
 
 type Terpene = { id: number; name: string; effect_words: string; smells: string[]; color: string | null; onboarding: boolean };
 type Named = { id: number; name: string };
@@ -100,7 +101,7 @@ export default function OnboardingWizard({ data }: { data: OnboardingData }) {
   if (phase === "entering") {
     return (
       <div className="gate-card wide entering-cloud" role="status">
-        <p className="brand big">Let&apos;s Sesh!</p>
+        <p className="brand big"><BrandCloud text="Let's Sesh!" /></p>
         <p className="entering-line">Creating your Terpene Profile…</p>
         <p className="muted small">Entering site</p>
       </div>

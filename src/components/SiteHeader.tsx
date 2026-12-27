@@ -5,13 +5,14 @@ import ChatTip from "./ChatTip";
 import SiteNav from "./SiteNav";
 import AdSlot from "./AdSlot";
 import NoticePopup from "./NoticePopup";
+import BrandCloud from "./BrandCloud";
 
 /** Top bar on every inside page. Visitors see a shorter menu that invites them to sign up. */
 export default function SiteHeader() {
   return (
     <>
     <header className="site-header">
-      <Link href="/feed" className="brand">Let&apos;s Sesh</Link>
+      <Link href="/feed" className="brand"><BrandCloud /></Link>
       {/* SiteNav reads the current page to mark it in the menu, so it waits for the URL. */}
       <Suspense fallback={<nav aria-busy="true" aria-label="Main" className="site-nav" />}>
         <SiteNav />
