@@ -1014,8 +1014,10 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const twice = await totals();
   await as(a);
   const cards = (await db.query(`select title, likes, dislikes, comments, media_path, username from public.posts_page(null, null, 'new', null, 'all', null, 0, 50)`)).rows.filter((r) => r.username.startsWith("420Bot"));
-  const blocked = (await db.query(`select public.post_text_problem(concat_ws(' . ', title, body)) as p from public.posts_page(null, null, 'new', null, 'all', null, 0, 50)`)).rows.filter((r) => r.p);
+
   await db.exec("reset role");
+  const blocked = (await db.query(`select p.title, public.post_text_problem(concat_ws(' . ', p.title, p.body)) as why from public.posts p join public.profiles u on u.id = p.user_id where u.is_demo`)).rows.filter((r) => r.why);
+  const perTopic = await one(`select min(n)::int from (select count(p.id) as n from public.post_topics t left join public.posts p on p.topic_id = t.id and p.user_id in (select id from public.profiles where is_demo) group by t.id) x`);
   // Posting as a 420Bot account: admins only, never naming a real brand or shop.
   const refused = (sql) => db.query(sql).then(() => false, (e) => e.message);
   const botId = await one(`select id from public.profiles where username = '420Bot_Mossy'`);
@@ -1040,11 +1042,11 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   await db.exec(readFileSync(path.join(root, "supabase/demo-remove.sql"), "utf8"));
   const after = await totals();
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
-  const ok = same(once, twice) && same(before, after) && once.posts - before.posts === 15 && once.logs === before.logs && once.people - before.people === 6
-    && once.friends === before.friends && once.learned === before.learned && cards.length === 15 && blocked.length === 0 && missing.length === 0
+  const ok = same(once, twice) && same(before, after) && once.posts - before.posts === 72 && perTopic >= 2 && once.logs === before.logs && once.people - before.people === 6
+    && once.friends === before.friends && once.learned === before.learned && cards.length > 0 && blocked.length === 0 && missing.length === 0
     && cards.find((c) => c.title.startsWith("Spirited")).comments === 1;
-  if (ok) console.log("ok  420bot-posts.sql: 15 posts by 6 demo accounts, safe to run twice, all removed by demo-remove.sql");
-  else fail(`420Bot posts wrong: ${JSON.stringify({ before, once, twice, after, cards, blocked })}`);
+  if (ok) console.log("ok  420bot-posts.sql: 72 posts by 6 demo accounts, safe to run twice, all removed by demo-remove.sql");
+  else fail(`420Bot posts wrong: ${JSON.stringify({ before, once, twice, after, perTopic, blocked })}`);
 }
 
 await db.close();
