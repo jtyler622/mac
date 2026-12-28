@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import StrainCloud from "@/components/StrainCloud";
 import JointPointButton from "@/components/JointPointButton";
@@ -50,8 +51,38 @@ export function Face({ path, name, size }: { path: string | null; name: string; 
   );
 }
 
+/** Who posted a strain: avatar and @. The opened cloud adds their name and a bigger avatar. */
+export function PostedBy({ log, myId, showHigh = false }: { log: LogCardData; myId: string | null; showHigh?: boolean }) {
+  return (
+    <div className="sc-who">
+      <Link href={log.user_id === myId ? "/profile" : `/u/${log.username}`}>
+        <Face path={log.avatar_path} name={log.display_name} size={24} />
+        <span className="sr-only">Posted by </span>
+        <span className="sc-who-text">
+          <strong className="sc-who-name">{log.display_name} </strong>
+          <span className="sc-who-at">@{log.username}</span>
+        </span>
+      </Link>
+      {showHigh && <HighBadge level={log.high_level} />}
+    </div>
+  );
+}
+
+type Props = {
+  log: LogCardData;
+  matching?: string[];
+  myId: string | null;
+  /** Strain ids the viewer starred. */
+  favorites: number[];
+  showHigh?: boolean;
+  size?: CloudSize;
+  look?: StrainLook;
+  /** Shown in the list instead of the usual small cloud (Discover); see StrainCloud. */
+  children?: ReactNode;
+};
+
 /** A strain log as shown in the Feed and My Circle: who logged it, then the strain cloud. */
-export default function LogCard({ log, matching = [], myId, showHigh = false, size, look }: { log: LogCardData; matching?: string[]; myId: string | null; showHigh?: boolean; size?: CloudSize; look?: StrainLook }) {
+export default function LogCard({ log, matching = [], myId, favorites, showHigh = false, size, look, children }: Props) {
   const terpenes = log.terpene_details ?? log.terpenes.map((name) => ({ name, color: null, percent: null }));
   return (
     <StrainCloud
@@ -59,16 +90,8 @@ export default function LogCard({ log, matching = [], myId, showHigh = false, si
       size={size}
       look={look}
       seed={log.log_id}
-      top={
-        <Link href={log.user_id === myId ? "/profile" : `/u/${log.username}`} className="circle-who sc-who">
-          <Face path={log.avatar_path} name={log.display_name} size={40} />
-          <span>
-            <strong>{log.display_name}</strong>
-            <span className="muted small">@{log.username}</span>
-            {showHigh && <HighBadge level={log.high_level} />}
-          </span>
-        </Link>
-      }
+      favorite={{ strainId: log.strain_id, on: favorites.includes(log.strain_id), signedIn: myId !== null }}
+      who={<PostedBy log={log} myId={myId} showHigh={showHigh} />}
       data={{
         strainName: log.strain_name,
         brand: log.brand,
@@ -86,6 +109,8 @@ export default function LogCard({ log, matching = [], myId, showHigh = false, si
         activities: log.activities,
       }}
       footer={<JointPointButton logId={log.log_id} count={log.joint_points} given={log.given_by_me} own={log.user_id === myId} />}
-    />
+    >
+      {children}
+    </StrainCloud>
   );
 }

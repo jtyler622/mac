@@ -4,7 +4,6 @@ import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import StrainCloud, { type StrainCloudData } from "@/components/StrainCloud";
-import FavoriteStar from "@/components/FavoriteStar";
 import JointPointButton from "@/components/JointPointButton";
 import CloudButton from "@/components/CloudButton";
 import CloudGrid from "@/components/CloudGrid";
@@ -163,10 +162,10 @@ export default function JournalView({ entries, sort, sizeChoice, children }: { e
                   look={looks[i]}
                   seed={e.id}
                   data={e.cloud}
+                  favorite={e.strainId !== null ? { strainId: e.strainId, on: e.starred } : undefined}
                   footer={<JointPointButton logId={e.id} count={e.jointPoints} given={false} own />}
                   actions={
                     <>
-                      {e.strainId !== null && <FavoriteStar strainId={e.strainId} starred={e.starred} />}
                       {e.coaUrl && (
                         <a href={e.coaUrl} target="_blank" rel="noopener noreferrer nofollow" className="link-button" title="Lab report from the package">
                           🔬 Lab report

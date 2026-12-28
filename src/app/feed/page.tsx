@@ -45,11 +45,12 @@ async function Feed() {
   // Visitors can browse the feed too; giving Joint Points and logging need an account.
   const myId = (auth?.claims?.sub as string | undefined) ?? null;
 
-  const [{ data: sotwData }, { data: likeData }, { data: suggData }, { data: mentionData }] = await Promise.all([
+  const [{ data: sotwData }, { data: likeData }, { data: suggData }, { data: mentionData }, { data: favData }] = await Promise.all([
     supabase.rpc("strain_of_the_week"),
     myId ? supabase.rpc("feed_like_you", { max_results: 30 }) : Promise.resolve({ data: [] }),
     supabase.rpc("feed_suggested", { page_offset: 0, page_size: 20 }),
     myId ? supabase.rpc("my_mentions", { max_results: 6 }) : Promise.resolve({ data: [] }),
+    myId ? supabase.rpc("my_favorite_strain_ids") : Promise.resolve({ data: [] }),
   ]);
   // Discover: what's popular, by feeling, in my circle, and this week's stats.
   const [{ data: popData }, { data: circleData }, { data: feelData }, { data: statData }] = await Promise.all([
@@ -63,6 +64,7 @@ async function Feed() {
   const { data: byFeelData } = firstFeeling
     ? await supabase.rpc("discover_strains", { row_kind: "feeling", feeling: firstFeeling, max_results: 12 })
     : { data: [] };
+  const favorites = ((favData ?? []) as number[]).map(Number);
   const mentions = (mentionData ?? []) as LogCardData[];
   const sotw = ((sotwData ?? []) as StrainOfWeek[])[0] ?? null;
   const likeYou = (likeData ?? []) as Row[];
@@ -112,7 +114,7 @@ async function Feed() {
           <h2>Mentioned you</h2>
           <p className="muted small">Friends who tagged you in their logs.</p>
           <div className="circle-feed cloud-grid size-m">
-            {mentions.map((c, i) => <LogCard key={c.log_id} log={c} matching={[]} myId={myId} showHigh look={mentionLooks[i]} />)}
+            {mentions.map((c, i) => <LogCard key={c.log_id} log={c} matching={[]} myId={myId} favorites={favorites} showHigh look={mentionLooks[i]} />)}
           </div>
         </section>
       )}
@@ -124,7 +126,7 @@ async function Feed() {
           <p className="muted card empty-circle">No matches from friends this week yet.</p>
         ) : (
           <div className="circle-feed cloud-grid size-m">
-            {likeYou.map((r, i) => <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} showHigh look={likeLooks[i]} />)}
+            {likeYou.map((r, i) => <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} favorites={favorites} showHigh look={likeLooks[i]} />)}
           </div>
         )}
       </section>}
@@ -136,13 +138,14 @@ async function Feed() {
         firstFeeling={firstFeeling}
         byFeeling={(byFeelData ?? []) as DiscoverStrain[]}
         stats={(statData ?? []) as DiscoverStat[]}
-        signedIn={!!myId}
+        myId={myId}
+        favorites={favorites}
       />
 
       <section className="feed-section">
         <h2>{myId ? "Suggested" : "From the community"}</h2>
         <p className="muted small">{myId ? "Recent logs from the community, closest to your Terpene Profile first." : "Recent logs from people on Let's Sesh."}</p>
-        <SuggestedFeed initial={suggested} myId={myId} />
+        <SuggestedFeed initial={suggested} myId={myId} favorites={favorites} />
       </section>
     </>
   );

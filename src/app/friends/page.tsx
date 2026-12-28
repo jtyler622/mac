@@ -28,7 +28,8 @@ async function Friends() {
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims) redirect("/sign-in?next=/friends");
 
-  const { data } = await supabase.rpc("my_circle");
+  const [{ data }, { data: favData }] = await Promise.all([supabase.rpc("my_circle"), supabase.rpc("my_favorite_strain_ids")]);
+  const favorites = ((favData ?? []) as number[]).map(Number);
   const circle = (data ?? []) as CircleRow[];
 
   const looks = strainLooks(circle.map((r) => r.card));
@@ -43,7 +44,7 @@ async function Friends() {
       ) : (
         <div className="circle-feed cloud-grid size-m">
           {circle.map((r, i) => (
-            <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={auth.claims.sub} look={looks[i]} />
+            <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={auth.claims.sub} favorites={favorites} look={looks[i]} />
           ))}
         </div>
       )}

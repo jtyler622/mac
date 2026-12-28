@@ -9,7 +9,7 @@ type Row = { card: LogCardData; matching_terpenes: string[] };
 const PAGE = 20;
 
 /** Suggested: other people's recent logs, closest to your terpenes first, loading more as you scroll. */
-export default function SuggestedFeed({ initial, myId }: { initial: Row[]; myId: string | null }) {
+export default function SuggestedFeed({ initial, myId, favorites }: { initial: Row[]; myId: string | null; favorites: number[] }) {
   const [rows, setRows] = useState(initial);
   const [done, setDone] = useState(initial.length < PAGE);
   const [loading, setLoading] = useState(false);
@@ -39,7 +39,7 @@ export default function SuggestedFeed({ initial, myId }: { initial: Row[]; myId:
   return (
     <div className="circle-feed cloud-grid size-m">
       {rows.map((r, i) => (
-        <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} showHigh look={looks[i]} />
+        <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} favorites={favorites} showHigh look={looks[i]} />
       ))}
       {!done && <div ref={sentinel} className="muted small feed-more">{loading ? "Loading more…" : ""}</div>}
       {done && rows.length > 3 && <p className="muted small feed-more">You&apos;re all caught up.</p>}
