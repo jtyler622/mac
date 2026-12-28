@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 /**
  * Realistic clouds drawn from JT's cloud pictures, as a background for text:
- * - "drift": a wide, uneven oval with ragged, wispy edges and a soft grey middle
+ * - "drift": a wide, uneven oval with ragged, wispy edges
  * - "mound": a tall heap of round puffs with a flat, shaded underside
  * - "round": an even, almost circular puff, like the site's strain and post clouds
  * It fills its parent (the parent needs position: relative) and redraws for the box's real
@@ -37,16 +37,20 @@ const OUTLINES: Record<PhotoCloudShape, Point[]> = {
 
 export default function PhotoCloud({
   shape,
-  id,
+  id: givenId,
   color,
   seed = 0,
+  className = "",
 }: {
   shape: PhotoCloudShape;
-  id: string;
+  id?: string;
   color?: string;
   /** A different whole number gives a slightly different cloud, for lists. Odd ones are mirrored. */
   seed?: number;
+  className?: string;
 }) {
+  const ownId = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const id = givenId ?? ownId;
   const ref = useRef<SVGSVGElement>(null);
   const [{ w, h }, setSize] = useState({ w: 640, h: 380 });
 
@@ -72,7 +76,7 @@ export default function PhotoCloud({
   return (
     <svg
       ref={ref}
-      className="fluffy-cloud"
+      className={`fluffy-cloud ${className}`}
       viewBox={`0 0 ${w} ${h}`}
       preserveAspectRatio="none"
       aria-hidden="true"
@@ -85,9 +89,9 @@ export default function PhotoCloud({
           <stop offset="1" style={{ stopColor: lit(heaped ? "#c6d1dd" : "#eef2f6", 30) }} />
         </radialGradient>
         {/* never higher than the last row or two, so large text stays off the darkest colors */}
-        <linearGradient id={`${id}-under`} gradientUnits="userSpaceOnUse" x1="0" y1={h - Math.min(h * 0.34, 135)} x2="0" y2={h * 0.97}>
-          <stop offset="0" style={{ stopColor: lit("#8494a6", 85) }} stopOpacity="0" />
-          <stop offset="1" style={{ stopColor: lit("#8494a6", 85) }} stopOpacity={color ? 0.9 : 0.75} />
+        <linearGradient id={`${id}-under`} gradientUnits="userSpaceOnUse" x1="0" y1={h - (color ? Math.min(h * 0.34, 135) : Math.min(h * 0.24, 70))} x2="0" y2={h * 0.97}>
+          <stop offset="0" style={{ stopColor: lit(color ? "#8494a6" : "#b4c3d3", 85) }} stopOpacity="0" />
+          <stop offset="1" style={{ stopColor: lit(color ? "#8494a6" : "#b4c3d3", 85) }} stopOpacity="0.9" />
         </linearGradient>
         <path id={`${id}-outline`} d={outline} />
         <clipPath id={`${id}-clip`}>
@@ -142,16 +146,9 @@ export default function PhotoCloud({
             <>
               <g filter={`url(#${id}-soft)`}>
                 <ellipse cx={w * 0.5} cy={h * 0.54} rx={w * 0.44} ry={h * 0.38} fill="#fbfcfe" />
-                {/* the photo's grey middle, only without a color: color goes underneath, so the words stay on white */}
-                {!color && (
-                  <>
-                    <ellipse cx={w * 0.56} cy={h * 0.6} rx={w * 0.36} ry={h * 0.26} fill="#b3bec9" opacity="0.5" />
-                    <ellipse cx={w * 0.68} cy={h * 0.5} rx={w * 0.17} ry={h * 0.14} fill="#a3afbb" opacity="0.35" />
-                    <ellipse cx={w * 0.36} cy={h * 0.76} rx={w * 0.24} ry={h * 0.12} fill="#a3afbb" opacity="0.4" />
-                  </>
-                )}
               </g>
-              {color && <rect width={w} height={h} fill={`url(#${id}-under)`} />}
+              {/* the shade sits underneath, so the words stay on white */}
+              <rect width={w} height={h} fill={`url(#${id}-under)`} />
             </>
           )}
         </g>

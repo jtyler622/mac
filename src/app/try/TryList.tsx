@@ -9,7 +9,8 @@ import CloudButton from "@/components/CloudButton";
 import CloudGrid from "@/components/CloudGrid";
 import CloudSizePicker, { useCloudSize } from "@/components/CloudSizePicker";
 import ToTryIcon from "@/components/icons/ToTryIcon";
-import type { CloudSizeChoice } from "@/lib/cloud-size";
+import { CLOUD_SIZES, type CloudSizeChoice } from "@/lib/cloud-size";
+import { strainLooks } from "@/lib/cloud-look";
 import { addToTry, removeFromTry } from "./actions";
 import { NEARBY_MILES, awayText, nearestShops, useMyLocation, type StrainShop } from "./nearby";
 
@@ -39,6 +40,10 @@ export default function TryList({ items, shops, sizeChoice }: { items: TryItem[]
   const { size, choice, choose } = useCloudSize("try", sizeChoice, items.length);
   const { here, state: located, find } = useMyLocation(shops.length > 0);
   const nearby = useMemo(() => (here ? nearestShops(shops, here) : null), [shops, here]);
+  const looks = strainLooks(
+    items.map((t) => ({ type: null, notes: null, terpenes: t.terpenes, effects: t.effects, activities: [] })),
+    CLOUD_SIZES.find((s) => s.size === size)?.perRow,
+  );
   const canEdit = editing && items.length > 0;
 
   function add(strain: Strain | null) {
@@ -104,12 +109,14 @@ export default function TryList({ items, shops, sizeChoice }: { items: TryItem[]
             </div>
           )}
           <CloudGrid size={size} label="Strains to try">
-            {items.map((item) => {
+            {items.map((item, i) => {
               const near = nearby?.get(item.strainId);
               return (
               <li key={item.id}>
                 <StrainCloud
                   size={size}
+                  look={looks[i]}
+                  seed={item.strainId}
                   hint={near && `${awayText(near.away)} · ${near.shop.shop}`}
                   extra={near && <SuggestedDispo {...near} />}
                   data={{

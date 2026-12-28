@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { strainLooks } from "@/lib/cloud-look";
 import LogCard, { type LogCardData } from "@/components/LogCard";
 
 type Row = { card: LogCardData; matching_terpenes: string[] };
@@ -34,10 +35,11 @@ export default function SuggestedFeed({ initial, myId }: { initial: Row[]; myId:
   }, [done, loading, rows.length]);
 
   if (rows.length === 0) return <p className="muted card empty-circle">No suggested logs from the last 2 weeks yet.</p>;
+  const looks = strainLooks(rows.map((r) => r.card));
   return (
     <div className="circle-feed cloud-grid size-m">
-      {rows.map((r) => (
-        <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} showHigh />
+      {rows.map((r, i) => (
+        <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} showHigh look={looks[i]} />
       ))}
       {!done && <div ref={sentinel} className="muted small feed-more">{loading ? "Loading more…" : ""}</div>}
       {done && rows.length > 3 && <p className="muted small feed-more">You&apos;re all caught up.</p>}

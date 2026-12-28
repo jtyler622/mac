@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import PhotoCloud from "@/components/PhotoCloud";
 import { terpeneColor, terpeneTheme } from "@/lib/colors";
-import { terpeneClouds, type TerpeneCloud } from "@/lib/terpene-cloud";
+import { terpeneLooks, type CloudLook } from "@/lib/cloud-look";
 import { terpeneHref, type LibraryTerpene } from "@/lib/terpenes";
 
 /** Every terpene as a cloud card, with an "I want to feel…" filter to discover which terpenes match. */
@@ -13,7 +13,7 @@ export default function TerpeneLibrary({ terpenes, feelings }: { terpenes: Libra
   const shown = want ? terpenes.filter((t) => t.known_for.includes(want) || t.my_feelings.includes(want)) : terpenes;
   const preferred = shown.filter((t) => t.in_my_profile);
   const others = shown.filter((t) => !t.in_my_profile);
-  const clouds = terpeneClouds([...preferred, ...others]);
+  const clouds = terpeneLooks([...preferred, ...others]);
   const usable = feelings.filter((f) => terpenes.some((t) => t.known_for.includes(f)));
 
   return (
@@ -58,7 +58,7 @@ export default function TerpeneLibrary({ terpenes, feelings }: { terpenes: Libra
 }
 
 /** A small version of the cloud on the terpene's own page (JT, 2026-12-28). */
-function TerpeneCard({ t, want, cloud }: { t: LibraryTerpene; want: string | null; cloud: TerpeneCloud }) {
+function TerpeneCard({ t, want, cloud }: { t: LibraryTerpene; want: string | null; cloud: CloudLook }) {
   return (
     <Link href={terpeneHref(t.name)} className={`terp-card ${cloud.shape} size-${cloud.size}`} style={terpeneTheme(t.color) as React.CSSProperties}>
       <PhotoCloud shape={cloud.shape} id={`terp-cloud-${t.terpene_id}`} color={terpeneColor(t.color)} seed={t.terpene_id} />

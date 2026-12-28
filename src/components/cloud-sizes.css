@@ -158,3 +158,60 @@
 .sc-dispo small { color: var(--muted); }
 .sc-hint { max-width: 100%; margin-top: 6px; font-size: clamp(0.7rem, 3.8cqw, 0.82rem); font-weight: 600; color: var(--olive-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-size-c .sc-hint, .sc-size-d .sc-hint { margin-top: 2px; }
+
+/* Clouds in a list differ in shape and size (JT, 2026-12-28; lib/cloud-look). The round one is the original,
+   so only the other two shapes move their words in, away from the curves, and grow a little taller for them. */
+.strain-cloud.fit-m { width: 95%; margin-inline: auto; }
+.strain-cloud.fit-s { width: 89%; margin-inline: auto; }
+.cloud-grid, .clouds-b, .clouds-c, .clouds-d { align-items: center; }
+/* Their tops are narrow, so who logged it and when sit together in the middle. */
+.look-mound .sc-corners, .look-drift .sc-corners { justify-content: center; align-items: center; padding: 0; gap: 12px; }
+.look-mound .sc-brand, .look-drift .sc-brand { max-width: 94%; }
+.look-drift .sc-bottom { padding-inline: 11%; }
+.look-mound .sc-bottom { padding-inline: 2%; }
+.sc-compact.look-mound { aspect-ratio: 10 / 9; }
+.sc-compact.look-mound .sc-body { inset: 12% 14% 11%; }
+.sc-compact.look-drift { aspect-ratio: 10 / 9; }
+.sc-compact.look-drift .sc-body { inset: 12% 12% 12%; }
+.sc-size-b.look-mound { aspect-ratio: 1 / 0.84; }
+.sc-size-b.look-mound .sc-body { inset: 15% 14% 12%; }
+.sc-size-b.look-drift { aspect-ratio: 1 / 0.74; }
+.sc-size-b.look-drift .sc-body { inset: 12% 13% 13%; }
+.sc-size-c.look-mound .sc-body, .sc-size-d.look-mound .sc-body { inset: 16% 13% 13%; }
+.sc-size-c.look-drift, .sc-size-d.look-drift { aspect-ratio: 1 / 0.76; }
+.sc-size-c.look-drift .sc-body, .sc-size-d.look-drift .sc-body { inset: 13% 11% 13%; }
+.sc-size-a.look-mound .sc-body { padding: clamp(52px, 13cqw, 84px) 15% clamp(44px, 10cqw, 66px); }
+.sc-size-a.look-drift .sc-body { padding: clamp(48px, 12cqw, 78px) 14% clamp(44px, 10cqw, 66px); }
+/* Small phones and large text: the cloud grows instead of cutting its words, the date drops under the name
+   instead of on top of it, and the watermark gives way to the Joint Point button. */
+.cloud-open { min-width: 0; }
+.sc-compact { min-height: 21rem; }
+.sc-compact .sc-corners { flex-wrap: wrap; row-gap: 0; }
+.sc-compact .sc-where { flex: none; max-width: 100%; }
+.sc-compact .sc-mark { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sc-compact .sc-jp { flex: none; }
+/* Phones: every bit of width goes to the words, and shape alone tells the clouds apart. */
+@media (max-width: 600px) {
+  .strain-cloud.fit-m { width: 98%; }
+  .strain-cloud.fit-s { width: 95%; }
+  .sc-compact.look-mound { aspect-ratio: 1 / 1.1; }
+  .look-mound .sc-corners, .look-drift .sc-corners { gap: 8px; }
+  .look-drift .sc-bottom { padding-inline: 7%; }
+  .sc-compact.look-mound .sc-body { inset: 14% 13% 10%; }
+  .sc-compact.look-drift { aspect-ratio: 1 / 1.05; }
+  .sc-compact.look-drift .sc-body { inset: 13% 12% 11%; }
+}
+@container (max-width: 260px) {
+  .sc-size-b { width: 100%; min-height: 12rem; }
+  .sc-size-b.look-mound { aspect-ratio: 1 / 1.24; }
+  .sc-size-b.look-mound .sc-body { inset: 14% 11% 11%; }
+  .sc-size-b.look-drift { aspect-ratio: 1 / 1.08; }
+  .sc-size-b.look-drift .sc-body { inset: 11% 11% 11%; }
+}
+@container (max-width: 160px) {
+  .strain-cloud.fit-m, .strain-cloud.fit-s { width: 100%; }
+  .sc-size-c.look-mound, .sc-size-d.look-mound { aspect-ratio: 1 / 1.18; }
+  .sc-size-c.look-mound .sc-body, .sc-size-d.look-mound .sc-body { inset: 17% 7% 12%; }
+  .sc-size-c.look-drift, .sc-size-d.look-drift { aspect-ratio: 1 / 1.02; }
+  .sc-size-c.look-drift .sc-body, .sc-size-d.look-drift .sc-body { inset: 12% 6% 12%; }
+}
