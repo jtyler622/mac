@@ -3,7 +3,7 @@ import Link from "next/link";
 import StrainCloud from "@/components/StrainCloud";
 import JointPointButton from "@/components/JointPointButton";
 import type { CloudSize } from "@/lib/cloud-size";
-import type { CloudLook } from "@/lib/cloud-look";
+import type { StrainLook } from "@/lib/cloud-look";
 import "./cloud-sizes.css";
 import HighBadge from "@/components/HighBadge";
 
@@ -76,7 +76,7 @@ type Props = {
   favorites: number[];
   showHigh?: boolean;
   size?: CloudSize;
-  look?: CloudLook;
+  look?: StrainLook;
   /** Shown in the list instead of the usual small cloud (Discover); see StrainCloud. */
   children?: ReactNode;
 };
