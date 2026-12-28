@@ -5,8 +5,8 @@ import type { PhotoCloudShape } from "@/components/PhotoCloud";
  * makes people feel, the size from how much there is to say about it.
  */
 export type CloudLook = { shape: PhotoCloudShape; size: "s" | "m" | "l" };
-/** A log with nothing but the strain is a thin wisp (JT, 2026-12-28). */
-export type StrainLook = CloudLook | { shape: "wisp"; size: "s" };
+/** Strain-only and other short logs get the small cloud from the site's icon (JT, 2026-12-28). */
+export type StrainLook = CloudLook | { shape: "icon"; size: "s" };
 
 const SHAPE_FOR: Record<PhotoCloudShape, string[]> = {
   // low, wide and drifting: the calm ones
@@ -48,33 +48,20 @@ export function terpeneLooks(terpenes: { known_for: string[]; smells: string[] }
   );
 }
 
-type Strain = {
-  type: string | null;
-  notes: string | null;
-  terpenes: unknown[];
-  effects: string[];
-  smells?: string[];
-  activities: string[];
-  brand?: string | null;
-  hearts?: number | null;
-  dispensaryName?: string | null;
-  dispensary_name?: string | null;
-};
+type Strain = { type: string | null; notes: string | null; terpenes: unknown[]; effects: string[]; smells?: string[]; activities: string[] };
 
-const isBare = (d: Strain) =>
-  !d.notes?.trim() && !d.brand && !d.hearts && !d.dispensaryName && !d.dispensary_name &&
-  d.terpenes.length + d.effects.length + (d.smells?.length ?? 0) + d.activities.length === 0;
-
-/** For strain clouds. A note counts for more, since it takes up more of the cloud. `wisps` false turns thin wisps off. */
-export function strainLooks(strains: Strain[], perRow = 2, wisps = true): StrainLook[] {
-  const bare = strains.map((d) => wisps && isBare(d));
+/** For strain clouds. A note counts for more, since it takes up more of the cloud. `icons` false keeps short ones full size. */
+export function strainLooks(strains: Strain[], perRow = 2, icons = true): StrainLook[] {
+  const facts = strains.map(
+    (d) => d.terpenes.length + d.effects.length + (d.smells?.length ?? 0) + d.activities.length + (d.notes?.trim() ? 4 : 0),
+  );
+  const short = facts.map((n) => icons && n <= 2);
   const looks = cloudLooks(
-    strains.filter((_, i) => !bare[i]).map((d) => {
-      const facts = d.terpenes.length + d.effects.length + (d.smells?.length ?? 0) + d.activities.length + (d.notes?.trim() ? 4 : 0);
-      return { feelings: d.effects, type: d.type, size: facts <= 4 ? "s" : facts <= 9 ? "m" : "l" };
-    }),
+    strains.flatMap((d, i): Item[] =>
+      short[i] ? [] : [{ feelings: d.effects, type: d.type, size: facts[i] <= 4 ? "s" : facts[i] <= 9 ? "m" : "l" }],
+    ),
     perRow,
   );
   let next = 0;
-  return bare.map((b) => (b ? { shape: "wisp", size: "s" } : looks[next++]));
+  return short.map((s) => (s ? { shape: "icon", size: "s" } : looks[next++]));
 }
