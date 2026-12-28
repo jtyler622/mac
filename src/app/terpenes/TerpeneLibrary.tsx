@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { terpeneColor } from "@/lib/colors";
+import PhotoCloud from "@/components/PhotoCloud";
+import { terpeneColor, terpeneTheme } from "@/lib/colors";
 import { terpeneHref, type LibraryTerpene } from "@/lib/terpenes";
 
 /** Every terpene as a cloud card, with an "I want to feel…" filter to discover which terpenes match. */
@@ -54,33 +55,30 @@ export default function TerpeneLibrary({ terpenes, feelings }: { terpenes: Libra
   );
 }
 
+/** A small version of the cloud on the terpene's own page (JT, 2026-12-28). */
 function TerpeneCard({ t, want }: { t: LibraryTerpene; want: string | null }) {
-  const c = terpeneColor(t.color);
   return (
-    <Link
-      href={terpeneHref(t.name)}
-      className={`terp-card ${t.in_my_profile ? "mine" : ""}`}
-      style={{ "--terp": c } as React.CSSProperties}
-    >
-      <span className="terp-card-head">
-        <span className="dot" style={{ background: c }} aria-hidden="true" />
-        <strong>{t.name}</strong>
-      </span>
-      <span className="terp-card-smell">Smells: {t.smells.join(", ").toLowerCase() || "—"}</span>
-      <span className="terp-card-known">
-        {t.known_for.map((k) => (
-          <span key={k} className={`sc-puff ${want === k ? "hit" : ""}`}>{k}</span>
-        ))}
-      </span>
-      {t.my_logs > 0 ? (
-        <span className="terp-card-you">
-          For you: in {t.my_logs} log{t.my_logs === 1 ? "" : "s"}
-          {t.my_avg_hearts ? ` · ${Number(t.my_avg_hearts)}♥ avg` : ""}
-          {t.my_feelings.length > 0 ? ` · felt ${t.my_feelings.join(", ")}` : ""}
+    <Link href={terpeneHref(t.name)} className="terp-card" style={terpeneTheme(t.color) as React.CSSProperties}>
+      <PhotoCloud shape="mound" id={`terp-cloud-${t.terpene_id}`} color={terpeneColor(t.color)} seed={t.terpene_id} />
+      <span className="terp-card-body">
+        <span className="dot" aria-hidden="true" />
+        <strong className="terp-card-name">{t.name}</strong>
+        <span className="terp-card-smell">Smells: {t.smells.join(", ").toLowerCase() || "—"}</span>
+        {t.my_logs > 0 ? (
+          <span className="terp-card-you">
+            For you: in {t.my_logs} log{t.my_logs === 1 ? "" : "s"}
+            {t.my_avg_hearts ? ` · ${Number(t.my_avg_hearts)}♥ avg` : ""}
+            {t.my_feelings.length > 0 ? ` · felt ${t.my_feelings.join(", ")}` : ""}
+          </span>
+        ) : (
+          <span className="terp-card-you none">Not in your journal yet</span>
+        )}
+        <span className="terp-card-known">
+          {t.known_for.map((k) => (
+            <span key={k} className={`sc-puff ${want === k ? "hit" : ""}`}>{want === k ? "✓ " : ""}{k}</span>
+          ))}
         </span>
-      ) : (
-        <span className="terp-card-you muted">Not in your journal yet</span>
-      )}
+      </span>
     </Link>
   );
 }
