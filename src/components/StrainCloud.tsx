@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import Hearts from "@/components/Hearts";
 import CloudOpener from "@/components/CloudOpener";
+import FavoriteStar from "@/components/FavoriteStar";
 import { terpeneColor } from "@/lib/colors";
 import { activityLabel } from "@/lib/activities";
 import { showLooseDate } from "@/lib/loose-date";
@@ -46,9 +47,15 @@ function tint(hex: string) {
 
 type Props = {
   data: StrainCloudData;
-  /** Who logged it (Feed): shown in the cloud's top left. */
+  /** Who logged it (Feed): their avatar and @, right above the strain name (JT, 2026-12-28). */
+  who?: ReactNode;
+  /** Goes in the top left instead of the dispensary, e.g. who recommended a strain to try. */
   top?: ReactNode;
-  /** Small controls, e.g. ★ and Edit. Shown when the cloud is opened. */
+  /** The small star beside the name: is this strain one of the viewer's favorites? Hearts are only the rating. */
+  favorite?: { strainId: number; on: boolean; signedIn?: boolean };
+  /** Drawn in the list instead of the usual small cloud; it needs its own [data-open] button. */
+  children?: ReactNode;
+  /** Small controls, e.g. Edit. Shown when the cloud is opened. */
   actions?: ReactNode;
   /** The Joint Point button, shown at the cloud's bottom right. */
   footer?: ReactNode;
@@ -77,7 +84,7 @@ type Props = {
 export default function StrainCloud(props: Props) {
   return (
     <CloudOpener label={props.data.strainName} full={<CloudBody {...props} view="full" />}>
-      <CloudBody {...props} view="compact" />
+      {props.children ?? <CloudBody {...props} view="compact" />}
     </CloudOpener>
   );
 }
@@ -112,7 +119,7 @@ const everything = (d: StrainCloudData) => ({
   dense: false,
 });
 
-function CloudBody({ data, top, actions, footer, matching = [], size, look, seed, extra, hint, view }: Props & { view: "compact" | "full" }) {
+function CloudBody({ data, who, top, favorite, actions, footer, matching = [], size, look, seed, extra, hint, view }: Props & { view: "compact" | "full" }) {
   const full = view === "full";
   const plan = full ? everything(data) : size ? sizePlan(data, size) : compactPlan(data);
   // Sizes b, c and d leave out the shop, date, brand and note; c and d leave out the bottom row too.
@@ -128,6 +135,17 @@ function CloudBody({ data, top, actions, footer, matching = [], size, look, seed
     data.activities.length - activities.length;
   const dateText = showLooseDate(data.loggedOn, data.loggedWhen);
 
+  // Small, right after the strain name (JT, 2026-12-28). In the two smallest sizes it's too small to
+  // tap safely, so it only shows there, as part of the name, and changes in the opened cloud.
+  const smallStar = tiny && favorite && (
+    <span className={`fav-star in-cloud still${favorite.on ? " on" : ""}`} role="img" aria-label={favorite.on ? "One of your favorites" : "Not a favorite"}>
+      {favorite.on ? "★" : "☆"}
+    </span>
+  );
+  const star = !tiny && favorite && (
+    <FavoriteStar inCloud strainId={favorite.strainId} strainName={data.strainName} starred={favorite.on} signedIn={favorite.signedIn} />
+  );
+
   return (
     <article className={`strain-cloud ${!full && size ? `sc-sized sc-size-${size}` : `sc-${view}`}${plan.dense ? " dense" : ""}${!full && look ? ` look-${look.shape} fit-${look.size}` : ""}`}>
       <CloudOutline shape={full ? undefined : look?.shape} seed={seed} />
@@ -138,27 +156,26 @@ function CloudBody({ data, top, actions, footer, matching = [], size, look, seed
               {top ??
                 (where.length > 0 ? where.map((w, i) => <span key={i}>{w}</span>) : null)}
             </div>
-            <p className="sc-date">{dateText}</p>
+            <p className="sc-date">{full && data.loggedOn ? `Logged ${dateText}` : dateText}</p>
           </div>
         )}
         <div className="sc-head">
           {data.hearts ? <Hearts value={data.hearts} /> : null}
-          <h3 className="sc-name">
-            {full ? (
-              data.strainName
-            ) : (
-              // Opens the full cloud; a real button so keyboard and screen reader users can open it too.
-              <button type="button" className="sc-name-open" data-open aria-haspopup="dialog">
-                {data.strainName}
-              </button>
-            )}
-          </h3>
-          {!small && (data.brand || (top && where.length > 0)) && (
-            <p className="sc-brand">
-              {data.brand && <>by {data.brand}</>}
-              {top && where.length > 0 && <span className="sc-from"> · {where.join(", ")}</span>}
-            </p>
-          )}
+          {who}
+          <div className="sc-title">
+            <h3 className="sc-name">
+              {full ? (
+                data.strainName
+              ) : (
+                // Opens the full cloud; a real button so keyboard and screen reader users can open it too.
+                <button type="button" className="sc-name-open" data-open aria-haspopup="dialog">
+                  {data.strainName}{smallStar && <> {smallStar}</>}
+                </button>
+              )}
+            </h3>
+            {star}
+          </div>
+          {!small && data.brand && <p className="sc-brand">by {data.brand}</p>}
           {(full || size === "a") && data.type && <span className={`type type-${data.type}`}>{TYPE_LABELS[data.type] ?? data.type}</span>}
         </div>
         <div className="sc-main">
@@ -174,7 +191,7 @@ function CloudBody({ data, top, actions, footer, matching = [], size, look, seed
                   title={matching.includes(t.name) ? "In your Terpene Profile" : undefined}
                 >
                   <span className="dot" style={{ background: c }} aria-hidden="true" />
-                  {tiny ? <><span aria-hidden="true">{shortTerpene(t.name)}</span><span className="sr-only">{t.name}</span></> : t.name}
+                  {small ? <><span aria-hidden="true">{shortTerpene(t.name)}</span><span className="sr-only">{t.name}</span></> : t.name}
                   {t.percent != null && <small>{Number(t.percent)}%</small>}
                 </li>
               );
@@ -208,7 +225,11 @@ function CloudBody({ data, top, actions, footer, matching = [], size, look, seed
             <span aria-hidden="true">📍</span> <span className={tiny ? "sr-only" : undefined}>{hint}</span>
           </p>
         )}
-        {!small && data.notes && <p className="sc-quote">“{withMentions(data.notes)}”</p>}
+        {!small && data.notes && (
+          <Section full={full} title="Notes">
+            <p className="sc-quote">“{withMentions(data.notes)}”</p>
+          </Section>
+        )}
         {!full && !size && hidden > 0 && <p className="sc-more-hint">+{hidden} more inside</p>}
         </div>
         {full && actions && <div className="sc-actions">{actions}</div>}

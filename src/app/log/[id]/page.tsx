@@ -27,7 +27,10 @@ async function OneLog({ params }: { params: PageProps<"/log/[id]">["params"] }) 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims) redirect(`/sign-in?next=/log/${id}`);
-  const { data } = await supabase.from("log_cards").select("*").eq("log_id", id).maybeSingle();
+  const [{ data }, { data: favData }] = await Promise.all([
+    supabase.from("log_cards").select("*").eq("log_id", id).maybeSingle(),
+    supabase.rpc("my_favorite_strain_ids"),
+  ]);
   if (!data) notFound();
   const log = data as LogCardData;
   return (
@@ -36,7 +39,7 @@ async function OneLog({ params }: { params: PageProps<"/log/[id]">["params"] }) 
         <h1>{log.strain_name}</h1>
       </div>
       <ul className="clouds clouds-a" aria-label="Strain post">
-        <li><LogCard log={log} myId={auth.claims.sub} showHigh size="a" /></li>
+        <li><LogCard log={log} myId={auth.claims.sub} favorites={((favData ?? []) as number[]).map(Number)} showHigh size="a" /></li>
       </ul>
     </>
   );

@@ -1,18 +1,42 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 /**
  * ★ / ☆ to add a strain to (or take it off) your Favorite Strains. Up to 3.
  * Without `starred`, it looks up whether the strain is already a favorite.
+ * With `inCloud`, it's the bare star in the middle of a strain cloud (JT, 2026-12-28):
+ * filled = one of your favorites, empty = not. Visitors get a sign-up link instead.
  */
-export default function FavoriteStar({ strainId, starred, withLabel = false }: { strainId: number; starred?: boolean; withLabel?: boolean }) {
+export default function FavoriteStar({
+  strainId,
+  strainName,
+  starred,
+  withLabel = false,
+  inCloud = false,
+  signedIn = true,
+}: {
+  strainId: number;
+  strainName?: string;
+  starred?: boolean;
+  withLabel?: boolean;
+  inCloud?: boolean;
+  signedIn?: boolean;
+}) {
   const [on, setOn] = useState<boolean | null>(starred ?? null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+
+  // The same strain can be on the page twice: starring one updates the other once the page refreshes.
+  const [given, setGiven] = useState(starred);
+  if (starred !== given) {
+    setGiven(starred);
+    if (starred !== undefined) setOn(starred);
+  }
 
   useEffect(() => {
     if (starred !== undefined) return;
@@ -42,20 +66,29 @@ export default function FavoriteStar({ strainId, starred, withLabel = false }: {
     }
   }
 
+  const look = `fav-star${inCloud ? " in-cloud" : ""}${on ? " on" : ""}`;
+  if (!signedIn) {
+    return (
+      <Link href="/sign-up" className={look} aria-label={`Sign up to add ${strainName ?? "this strain"} to your favorites`} title="Add to your favorites">
+        ☆
+      </Link>
+    );
+  }
   return (
     <span className="fav-star-wrap">
       <button
         type="button"
-        className={`fav-star ${on ? "on" : ""}`}
+        className={look}
         onClick={toggle}
         disabled={busy || on === null}
         aria-pressed={!!on}
+        aria-label={withLabel ? undefined : `${strainName ?? "This strain"} is one of my favorites`}
         title={on ? "Remove from your favorites" : "Add to your favorites"}
       >
         {on ? "★" : "☆"}
         {withLabel && <span>{on ? " Favorite" : " Add to favorites"}</span>}
       </button>
-      {note && <span className="fav-star-note">{note}</span>}
+      <span className="fav-star-note" role="status">{note}</span>
     </span>
   );
 }

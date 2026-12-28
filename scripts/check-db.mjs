@@ -1132,7 +1132,7 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   await db.exec(`insert into public.log_tags (log_id, kind, effect_id) values (${dlog}, 'effect', ${happy})`);
   await db.exec(`insert into public.try_list (user_id, strain_id) values ('${a}', 3) on conflict do nothing`);
   await as(a);
-  const pop = (await db.query(`select strain_id, tried, on_list from public.discover_strains('popular')`)).rows;
+  const pop = (await db.query(`select strain_id, tried, on_list, latest from public.discover_strains('popular')`)).rows;
   const feel = (await db.query(`select strain_id from public.discover_strains('feeling', null, 'happy')`)).rows.map((r) => Number(r.strain_id));
   const name3 = await one(`select name from public.strains where id = 3`);
   const found = (await db.query(`select strain_id from public.discover_strains('popular', '${name3.slice(0, 4).replace(/'/g, "''")}')`)).rows.map((r) => Number(r.strain_id));
@@ -1140,8 +1140,8 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const feelings = (await db.query(`select name from public.discover_feelings()`)).rows.map((r) => r.name);
   const row3 = pop.find((r) => Number(r.strain_id) === 3);
   await db.exec(`reset role;`);
-  const ok = row3 && row3.on_list === true && feel.includes(3) && found.includes(3) && stats.includes("Logs this week") && stats.includes("Top shop") && feelings.includes("Happy");
-  if (ok) console.log("ok  discover: popular, by feeling, search, stats, to-try flag");
+  const ok = row3 && row3.on_list === true && Number(row3.latest?.strain_id) === 3 && row3.latest.username && Array.isArray(row3.latest.effects) && feel.includes(3) && found.includes(3) && stats.includes("Logs this week") && stats.includes("Top shop") && feelings.includes("Happy");
+  if (ok) console.log("ok  discover: popular, by feeling, search, stats, to-try flag, who posted last");
   else fail(`discover wrong: ${JSON.stringify({ row3, feel, found, stats, feelings })}`);
 }
 

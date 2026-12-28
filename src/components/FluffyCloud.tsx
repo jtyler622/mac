@@ -43,6 +43,9 @@ export default function FluffyCloud({
   const { w, h } = size;
   const puffs = makePuffs(w, h, s);
   const base = Math.min(w, h);
+  // The middle reaches in under the puffs. Puffs stop growing at 70px, so on a big cloud (one opened
+  // over the whole screen) the middle has to reach further out, or the page shows through a gap.
+  const edge = Math.min(base * 0.12, 35);
   // The grey-blue shade only fills the bottom band, so text in the middle stays on white.
   const band = Math.min(60, h * 0.22);
   const shadeStart = Math.max(0, 1 - band / h);
@@ -88,7 +91,7 @@ export default function FluffyCloud({
         </g>
         {/* the body: every puff shares one top-to-bottom shade */}
         <g fill={`url(#${id}-shade)`}>
-          <rect x={base * 0.12} y={base * 0.14} width={Math.max(0, w - base * 0.24)} height={Math.max(0, h - base * 0.26)} rx={base * 0.2} />
+          <rect x={edge} y={edge * 1.17} width={Math.max(0, w - edge * 2)} height={Math.max(0, h - edge * 2.17)} rx={edge * 1.67} />
           {puffs.map((p, i) => (
             <circle key={i} cx={p.x} cy={p.y} r={p.r} />
           ))}

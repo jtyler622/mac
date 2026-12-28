@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import FluffyCloud from "@/components/FluffyCloud";
-import TriedHeart from "@/components/TriedHeart";
+import FavoriteStar from "@/components/FavoriteStar";
+import Hearts from "@/components/Hearts";
+import LogCard, { PostedBy, type LogCardData } from "@/components/LogCard";
 import ToTryButton from "@/components/ToTryButton";
 
 export type DiscoverStrain = {
@@ -16,12 +18,15 @@ export type DiscoverStrain = {
   tried: boolean;
   favorite: boolean;
   on_list: boolean;
+  /** The newest post behind this cloud; missing until the discover-posters SQL has run. */
+  latest?: LogCardData | null;
 };
 export type DiscoverStat = { label: string; value: string | null; detail: string | null };
 
 /**
  * Discover (JT's sketch): a section at the bottom of the Feed, past friends' posts, with rows
- * of strain clouds. Each strain row has its own search.
+ * of strain clouds. Each strain row has its own search. A cloud shows who posted that strain last,
+ * and opens to their whole post (JT, 2026-12-28).
  */
 export default function Discover({
   popular,
@@ -30,7 +35,8 @@ export default function Discover({
   firstFeeling,
   byFeeling,
   stats,
-  signedIn,
+  myId,
+  favorites,
 }: {
   popular: DiscoverStrain[];
   circle: DiscoverStrain[] | null;
@@ -38,8 +44,11 @@ export default function Discover({
   firstFeeling: string | null;
   byFeeling: DiscoverStrain[];
   stats: DiscoverStat[];
-  signedIn: boolean;
+  myId: string | null;
+  /** Strain ids the viewer starred. */
+  favorites: number[];
 }) {
+  const viewer = { myId, favorites };
   const [feeling, setFeeling] = useState(firstFeeling);
   return (
     <section className="discover" aria-labelledby="discover-title">
@@ -47,7 +56,7 @@ export default function Discover({
         <h2 id="discover-title">Discover</h2>
       </div>
 
-      <StrainRow title="Popular Strains" kind="popular" initial={popular} signedIn={signedIn} empty="Nothing logged this month yet." describe={(s) => `${s.users} ${s.users === 1 ? "person" : "people"} logged it this month`} />
+      <StrainRow title="Popular Strains" kind="popular" initial={popular} {...viewer} empty="Nothing logged this month yet." describe={(s) => `${s.users} ${s.users === 1 ? "person" : "people"} logged it this month`} />
 
       <div className="discover-row">
         <h3 id="discover-feelings">Effects</h3>
@@ -69,7 +78,7 @@ export default function Discover({
             kind="feeling"
             feeling={feeling}
             initial={feeling === firstFeeling ? byFeeling : null}
-            signedIn={signedIn}
+            {...viewer}
             empty={`No strains felt ${feeling} this month.`}
             describe={(s) => `${s.users} ${s.users === 1 ? "person" : "people"} felt ${feeling}`}
             nested
@@ -78,7 +87,7 @@ export default function Discover({
       </div>
 
       {circle ? (
-        <StrainRow title="My Circle" kind="circle" initial={circle} signedIn={signedIn} empty="Your friends haven't logged anything this month." describe={(s) => `${s.users} ${s.users === 1 ? "friend" : "friends"} logged this`} />
+        <StrainRow title="My Circle" kind="circle" initial={circle} {...viewer} empty="Your friends haven't logged anything this month." describe={(s) => `${s.users} ${s.users === 1 ? "friend" : "friends"} logged this`} />
       ) : null}
 
       <div className="discover-row">
@@ -106,7 +115,8 @@ function StrainRow({
   kind,
   feeling,
   initial,
-  signedIn,
+  myId,
+  favorites,
   empty,
   describe,
   nested = false,
@@ -115,7 +125,8 @@ function StrainRow({
   kind: "popular" | "feeling" | "circle";
   feeling?: string;
   initial: DiscoverStrain[] | null;
-  signedIn: boolean;
+  myId: string | null;
+  favorites: number[];
   empty: string;
   describe: (s: DiscoverStrain) => string;
   nested?: boolean;
@@ -163,25 +174,51 @@ function StrainRow({
       ) : (
         <ul className="discover-list" aria-label={title}>
           {items.map((s) => (
-            <li key={s.strain_id} className="discover-cloud">
-              <FluffyCloud width={200} height={170} />
-              <div className="discover-cloud-body">
-                <div className="discover-cloud-top">
-                  <TriedHeart tried={s.tried} favorite={s.favorite} />
-                  <ToTryButton strainId={s.strain_id} strainName={s.name} onList={s.on_list} signedIn={signedIn} />
-                </div>
-                <p className="discover-name">{s.name}</p>
-                <p className="muted small">{describe(s)}</p>
-                {s.terpenes.length > 0 ? (
-                  <p className="discover-terps">
-                    {s.terpenes.map((t) => <Link key={t} href={`/terpenes/${encodeURIComponent(t)}`} className="tag small">{t}</Link>)}
-                  </p>
-                ) : null}
-              </div>
+            <li key={s.strain_id}>
+              {s.latest ? (
+                <LogCard log={s.latest} myId={myId} favorites={favorites} showHigh>
+                  <StrainPuff strain={s} describe={describe} myId={myId} favorites={favorites} />
+                </LogCard>
+              ) : (
+                <StrainPuff strain={s} describe={describe} myId={myId} favorites={favorites} />
+              )}
             </li>
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** One small strain cloud: the shop at the top left, who posted it last above the name, your star beside it. */
+function StrainPuff({ strain: s, describe, myId, favorites }: { strain: DiscoverStrain; describe: (s: DiscoverStrain) => string; myId: string | null; favorites: number[] }) {
+  const { latest } = s;
+  return (
+    <div className="discover-cloud">
+      <FluffyCloud width={230} height={220} />
+      <div className="discover-cloud-body">
+        <div className="discover-cloud-top">
+          <p className="discover-shop">
+            {latest?.dispensary_name ? <><strong>{latest.dispensary_name}</strong>{[latest.dispensary_city, latest.dispensary_state].filter(Boolean).join(", ")}</> : null}
+          </p>
+          <ToTryButton strainId={s.strain_id} strainName={s.name} onList={s.on_list} signedIn={myId !== null} />
+        </div>
+        {latest?.hearts ? <Hearts value={latest.hearts} /> : null}
+        {latest ? <PostedBy log={latest} myId={myId} showHigh /> : null}
+        <div className="sc-title">
+          <p className="discover-name">
+            {latest ? <button type="button" className="sc-name-open" data-open aria-haspopup="dialog">{s.name}</button> : s.name}
+          </p>
+          <FavoriteStar inCloud strainId={s.strain_id} strainName={s.name} starred={favorites.includes(s.strain_id)} signedIn={myId !== null} />
+        </div>
+        <p className="muted small">{describe(s)}</p>
+        {s.tried ? <p className="muted small"><span aria-hidden="true">✓ </span>You&apos;ve tried it</p> : null}
+        {s.terpenes.length > 0 ? (
+          <p className="discover-terps">
+            {s.terpenes.map((t) => <Link key={t} href={`/terpenes/${encodeURIComponent(t)}`} className="tag small">{t}</Link>)}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
