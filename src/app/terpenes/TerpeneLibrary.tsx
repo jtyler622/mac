@@ -61,14 +61,13 @@ function TerpeneCard({ t, want }: { t: LibraryTerpene; want: string | null }) {
     <Link href={terpeneHref(t.name)} className="terp-card" style={terpeneTheme(t.color) as React.CSSProperties}>
       <PhotoCloud shape="mound" id={`terp-cloud-${t.terpene_id}`} color={terpeneColor(t.color)} seed={t.terpene_id} />
       <span className="terp-card-body">
-        <span className="dot" aria-hidden="true" />
         <strong className="terp-card-name">{t.name}</strong>
         <span className="terp-card-smell">Smells: {t.smells.join(", ").toLowerCase() || "—"}</span>
         {t.my_logs > 0 ? (
           <span className="terp-card-you">
             For you: in {t.my_logs} log{t.my_logs === 1 ? "" : "s"}
             {t.my_avg_hearts ? ` · ${Number(t.my_avg_hearts)}♥ avg` : ""}
-            {t.my_feelings.length > 0 ? ` · felt ${t.my_feelings.join(", ")}` : ""}
+            {t.my_feelings.length > 0 ? <span className="terp-card-felt"> · felt {t.my_feelings.join(", ")}</span> : null}
           </span>
         ) : (
           <span className="terp-card-you none">Not in your journal yet</span>
