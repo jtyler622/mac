@@ -43,6 +43,7 @@ export default function TryList({ items, shops, sizeChoice }: { items: TryItem[]
   const looks = strainLooks(
     items.map((t) => ({ type: null, notes: null, terpenes: t.terpenes, effects: t.effects, activities: [] })),
     CLOUD_SIZES.find((s) => s.size === size)?.perRow,
+    false, // these aren't logs yet, so a missing detail says nothing
   );
   const canEdit = editing && items.length > 0;
 
