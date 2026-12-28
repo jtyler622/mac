@@ -217,11 +217,22 @@
   .sc-size-c.look-drift, .sc-size-d.look-drift { aspect-ratio: 1 / 1.02; }
   .sc-size-c.look-drift .sc-body, .sc-size-d.look-drift .sc-body { inset: 12% 6% 12%; }
 }
-/* Only a strain, no details: a small, thin wisp that is just as tall as its words. */
-.strain-cloud.look-wisp { width: 100%; min-height: 0; aspect-ratio: auto; }
-.strain-cloud.look-wisp .sc-body { position: relative; inset: auto; padding: 26px 15% 22px; overflow: visible; }
-.look-wisp .sc-corners { justify-content: center; align-items: center; padding: 0; gap: 12px; }
-.look-wisp .sc-date, .look-wisp .sc-mark, .look-wisp .sc-where .muted { color: #45402e; }
-.look-wisp .sc-main:empty { display: none; }
-.sc-compact.look-wisp .sc-bottom { padding-top: 4px; align-items: center; }
-.sc-size-c.look-wisp .sc-body, .sc-size-d.look-wisp .sc-body { padding: 22px 10%; }
+/* Strain-only and other short logs: a small icon-shaped cloud that only grows when its words need it. */
+.strain-cloud.look-icon { width: min(100%, 18.5rem); min-height: auto; margin-inline: auto; aspect-ratio: 62 / 50; display: flex; flex-direction: column; }
+.strain-cloud.look-icon .sc-body { position: relative; inset: auto; flex: 1 0 auto; justify-content: flex-end; padding: 30% 10% 6%; overflow: visible; }
+.look-icon .sc-corners { justify-content: center; align-items: center; padding: 0; gap: 10px; }
+.look-icon .sc-main:empty { display: none; }
+.look-icon .sc-main { flex: none; flex-flow: row wrap; justify-content: center; column-gap: 6px; overflow: visible; }
+.look-icon .sc-bottom { margin-top: 0; align-items: center; }
+.look-icon .sc-mark { color: #57523f; } /* stays readable on the shaded base */
+.sc-size-b.look-icon { width: min(82%, 15rem); }
+.sc-size-c.look-icon, .sc-size-d.look-icon { width: 84%; }
+.sc-size-c.look-icon .sc-body, .sc-size-d.look-icon .sc-body { justify-content: center; padding: 26% 9% 8%; }
+@container (max-width: 260px) {
+  .sc-size-b.look-icon { width: 96%; min-height: auto; }
+  .sc-size-b.look-icon .sc-body { justify-content: center; padding: 27% 8% 10%; }
+}
+@container (max-width: 160px) {
+  .strain-cloud.look-icon { width: 100%; }
+  .sc-size-c.look-icon .sc-body, .sc-size-d.look-icon .sc-body { padding: 27% 5% 9%; }
+}

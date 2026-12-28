@@ -11,7 +11,7 @@ import { SITE_DOMAIN } from "@/lib/site";
 import type { CloudSize } from "@/lib/cloud-size";
 import type { StrainLook } from "@/lib/cloud-look";
 import PhotoCloud from "./PhotoCloud";
-import WispCloud from "./WispCloud";
+import IconCloud from "./IconCloud";
 
 export type CloudTerpene = { name: string; color: string | null; percent: number | null };
 export type StrainCloudData = {
@@ -257,10 +257,10 @@ function Section({ full, title, children }: { full: boolean; title: string; chil
   );
 }
 
-/** The cloud itself: the round, fluffy one, or one of the three from JT's sky photos. */
+/** The cloud itself: the round, fluffy one, one of the two from JT's sky photos, or the small icon one. */
 function CloudOutline({ shape, seed }: { shape?: StrainLook["shape"]; seed?: number }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  if (shape === "wisp") return <WispCloud className="sc-outline" id={id} seed={seed} />;
+  if (shape === "icon") return <IconCloud className="sc-outline" id={id} />;
   if (shape === "drift" || shape === "mound") return <PhotoCloud className="sc-outline" shape={shape} seed={(seed ?? 0) % 1000} />;
   return <FluffyCloud className="sc-outline" width={400} height={340} />;
 }
