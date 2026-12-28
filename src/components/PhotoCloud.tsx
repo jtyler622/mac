@@ -29,7 +29,18 @@ const OUTLINES: Record<PhotoCloudShape, Point[]> = {
   ],
 };
 
-export default function PhotoCloud({ shape, id, color }: { shape: PhotoCloudShape; id: string; color?: string }) {
+export default function PhotoCloud({
+  shape,
+  id,
+  color,
+  seed = 0,
+}: {
+  shape: PhotoCloudShape;
+  id: string;
+  color?: string;
+  /** A different whole number gives a slightly different cloud, for lists. */
+  seed?: number;
+}) {
   const ref = useRef<SVGSVGElement>(null);
   const [{ w, h }, setSize] = useState({ w: 640, h: 380 });
 
@@ -47,7 +58,7 @@ export default function PhotoCloud({ shape, id, color }: { shape: PhotoCloudShap
     return () => ro.disconnect();
   }, []);
 
-  const { path, edge, inner } = useMemo(() => drawCloud(shape, w, h), [shape, w, h]);
+  const { outline, puffs } = useMemo(() => drawCloud(shape, w, h, seed), [shape, w, h, seed]);
   const base = Math.min(w, h);
   const mound = shape === "mound";
   const lit = (gray: string, percent: number) => (color ? `color-mix(in srgb, ${color} ${percent}%, ${gray})` : gray);
@@ -72,9 +83,9 @@ export default function PhotoCloud({ shape, id, color }: { shape: PhotoCloudShap
           <stop offset="0" style={{ stopColor: lit("#8494a6", 85) }} stopOpacity="0" />
           <stop offset="1" style={{ stopColor: lit("#8494a6", 85) }} stopOpacity={color ? 0.9 : 0.75} />
         </linearGradient>
+        <path id={`${id}-outline`} d={outline} />
         <clipPath id={`${id}-clip`}>
-          <path d={path} />
-          {[...edge, ...inner].map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.r} />)}
+          <use href={`#${id}-outline`} />
         </clipPath>
         {/* Rough edges: big slow noise tears the outline, small noise frays it. */}
         <filter id={`${id}-edge`} x="-8%" y="-8%" width="116%" height="116%">
@@ -95,10 +106,14 @@ export default function PhotoCloud({ shape, id, color }: { shape: PhotoCloudShap
 
       <g filter={`url(#${id}-edge)`}>
         {/* a blue-grey rim, so a white cloud stands out from the cream page */}
-        <g style={{ fill: lit("#93a8be", 65) }} opacity="0.75" filter={`url(#${id}-rim)`}>
-          <path d={path} />
-          {edge.map((p, i) => <circle key={i} cx={p.x} cy={p.y + 3} r={p.r + 1.5} />)}
-        </g>
+        <use
+          href={`#${id}-outline`}
+          y="3"
+          style={{ fill: lit("#93a8be", 65), stroke: lit("#93a8be", 65) }}
+          strokeWidth="3"
+          opacity="0.75"
+          filter={`url(#${id}-rim)`}
+        />
         {/* loose wisps drifting off the sides */}
         {!mound && (
           <g fill="#f6f9fc">
@@ -106,9 +121,9 @@ export default function PhotoCloud({ shape, id, color }: { shape: PhotoCloudShap
             <ellipse cx={w * 0.05} cy={h * 0.74} rx={w * 0.04} ry={h * 0.02} transform={`rotate(12 ${w * 0.05} ${h * 0.74})`} />
           </g>
         )}
-        <path d={path} fill="#fbfcfe" />
+        <use href={`#${id}-outline`} fill="#fbfcfe" />
         <g fill={`url(#${id}-puff)`}>
-          {[...edge, ...inner].map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.r} />)}
+          {puffs.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.r} />)}
         </g>
         <g clipPath={`url(#${id}-clip)`}>
           {mound ? (
@@ -134,8 +149,8 @@ export default function PhotoCloud({ shape, id, color }: { shape: PhotoCloudShap
 /** Same numbers on the server and in the browser, so the first paint matches. */
 const round = (n: number) => Math.round(n * 10) / 10;
 
-function drawCloud(shape: PhotoCloudShape, w: number, h: number) {
-  let s = shape === "mound" ? 4211 : 977;
+function drawCloud(shape: PhotoCloudShape, w: number, h: number, seed: number) {
+  let s = (shape === "mound" ? 4211 : 977) + seed * 613;
   const rand = () => {
     s = (s * 9301 + 49297) % 233280;
     return s / 233280;
@@ -181,7 +196,12 @@ function drawCloud(shape: PhotoCloudShape, w: number, h: number) {
     inner.sort((a, b) => a.y - b.y);
   }
 
-  return { path: `M${pts.map(([x, y]) => `${round(x)} ${round(y)}`).join("L")}Z`, edge, inner };
+  const puffs = [...edge, ...inner];
+  // One path for the whole silhouette. Every piece runs clockwise, so overlaps stay filled.
+  const outline =
+    `M${pts.map(([x, y]) => `${round(x)} ${round(y)}`).join("L")}Z` +
+    puffs.map(({ x, y, r }) => `M${round(x - r)} ${y}a${r} ${r} 0 1 1 ${round(2 * r)} 0a${r} ${r} 0 1 1 ${round(-2 * r)} 0Z`).join("");
+  return { outline, puffs };
 }
 
 /** A closed curve through the points (Catmull-Rom). */

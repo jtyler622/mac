@@ -658,7 +658,7 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 /* Terpene Library + terpene pages (learning first). */
 .want-to-feel { margin-bottom: 18px; }
 .want-result { margin-top: 8px; }
-.terp-library { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.terp-library { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 22px 16px; }
 /* One outline around the member's own terpenes, with its label sitting on the line. */
 .terp-preferred { position: relative; margin: 34px 0 24px; padding: 30px 16px 18px; border: 2.5px solid var(--mauve); border-radius: 44px; }
 .terp-preferred h2 {
@@ -666,22 +666,25 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
   background: var(--mauve); color: var(--white); font-size: 0.92rem; font-weight: 600; line-height: 1.3; white-space: nowrap;
 }
 /* Hugs one or two cards, when a feeling leaves fewer than three. */
-.terp-preferred:not(:has(.terp-card:nth-child(3))) { max-width: 680px; }
+.terp-preferred:not(:has(.terp-card:nth-child(3))) { max-width: 700px; }
 .terp-preferred:not(:has(.terp-card:nth-child(2))) { max-width: 360px; }
-.terp-preferred .terp-library { grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
-.terp-card { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: 36px; background: var(--white); border: 2px solid color-mix(in srgb, var(--terp) 45%, white); color: inherit; text-decoration: none; box-shadow: 0 3px 0 color-mix(in srgb, var(--terp) 25%, white); transition: transform 0.15s; }
+.terp-preferred .terp-library { grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); }
+/* Each terpene in the list is a small version of the cloud on its own page (PhotoCloud). */
+.terp-card { position: relative; display: flex; color: inherit; text-decoration: none; text-align: center; border-radius: 48px; transition: transform 0.15s; }
+.terp-card:focus-visible { outline: 3px solid var(--olive-dark); outline-offset: 2px; }
+.terp-card-body { position: relative; flex: 1; min-width: 0; min-height: 250px; padding: 42px 13% 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
 .terp-card:hover { transform: translateY(-3px); }
-.terp-card.mine { background: color-mix(in srgb, var(--terp) 10%, white); }
-.terp-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.terp-card-head strong { font-size: 1.1rem; color: var(--olive-dark); }
+.terp-card-name { font-size: 1.15rem; line-height: 1.25; color: var(--olive-dark); }
 .terp-card .dot, .terp-detail .dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px var(--white); flex: none; }
+.terp-card .dot { width: 16px; height: 16px; background: var(--terp); }
 .terp-detail .dot.big { width: 22px; height: 22px; display: inline-block; }
 .terp-mine { font-size: 0.7rem; font-weight: 600; color: var(--orange); text-transform: uppercase; letter-spacing: 0.04em; }
-.terp-card-smell { font-size: 0.82rem; color: var(--muted); }
-.terp-card-known { display: flex; flex-wrap: wrap; gap: 4px; }
-.terp-card-known .sc-puff { font-size: 0.75rem; padding: 2px 9px; }
+.terp-card-smell { font-size: 0.85rem; line-height: 1.4; color: var(--text); }
+.terp-card-known { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 4px; }
+.terp-card-known .sc-puff { font-size: 0.78rem; font-weight: 600; padding: 2px 10px; background: var(--terp); border: 1.5px solid var(--white); color: var(--terp-ink); }
+.terp-card-known .sc-puff.hit { background: var(--white); border-color: var(--olive-dark); color: var(--text); }
 .sc-puff.hit { background: var(--orange); border-color: var(--orange); color: var(--text); }
-.terp-card-you { font-size: 0.78rem; color: var(--olive-dark); border-top: 1px dashed #e6dcc8; padding-top: 6px; }
+.terp-card-you { font-size: 0.8rem; line-height: 1.4; color: var(--olive-dark); }
 /* The description sits inside a realistic cloud (PhotoCloud). The padding keeps words off the
    edges, and the cloud grows taller with its text. */
 .terp-hero { position: relative; max-width: 680px; margin: 12px auto 28px; text-align: center; }
