@@ -3,14 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 /**
- * Two realistic clouds drawn from JT's sky photos (2026-12-27), as a background for text:
+ * Realistic clouds drawn from JT's cloud pictures, as a background for text:
  * - "drift": a wide, uneven oval with ragged, wispy edges and a soft grey middle
  * - "mound": a tall heap of round puffs with a flat, shaded underside
+ * - "round": an even, almost circular puff, like the site's strain and post clouds
  * It fills its parent (the parent needs position: relative) and redraws for the box's real
  * size, so a longer description or larger text makes a taller cloud, not a cropped one.
  * A color lights the underside and edges, like a sunset; the middle stays white for the words.
  */
-export type PhotoCloudShape = "drift" | "mound";
+export type PhotoCloudShape = "drift" | "mound" | "round";
 
 type Point = [number, number];
 type Puff = { x: number; y: number; r: number };
@@ -27,6 +28,11 @@ const OUTLINES: Record<PhotoCloudShape, Point[]> = {
     [0.74, 0.17], [0.83, 0.28], [0.88, 0.43], [0.95, 0.56], [0.97, 0.72], [0.91, 0.85], [0.78, 0.91], [0.6, 0.95],
     [0.42, 0.94], [0.24, 0.92], [0.1, 0.86],
   ],
+  round: [
+    [0.03, 0.52], [0.05, 0.36], [0.12, 0.22], [0.23, 0.11], [0.37, 0.05], [0.52, 0.03], [0.67, 0.06], [0.8, 0.14],
+    [0.9, 0.26], [0.96, 0.41], [0.97, 0.57], [0.92, 0.72], [0.83, 0.84], [0.7, 0.92], [0.54, 0.96], [0.38, 0.95],
+    [0.23, 0.89], [0.11, 0.79], [0.05, 0.66],
+  ],
 };
 
 export default function PhotoCloud({
@@ -38,7 +44,7 @@ export default function PhotoCloud({
   shape: PhotoCloudShape;
   id: string;
   color?: string;
-  /** A different whole number gives a slightly different cloud, for lists. */
+  /** A different whole number gives a slightly different cloud, for lists. Odd ones are mirrored. */
   seed?: number;
 }) {
   const ref = useRef<SVGSVGElement>(null);
@@ -60,7 +66,7 @@ export default function PhotoCloud({
 
   const { outline, puffs } = useMemo(() => drawCloud(shape, w, h, seed), [shape, w, h, seed]);
   const base = Math.min(w, h);
-  const mound = shape === "mound";
+  const heaped = shape !== "drift";
   const lit = (gray: string, percent: number) => (color ? `color-mix(in srgb, ${color} ${percent}%, ${gray})` : gray);
 
   return (
@@ -76,7 +82,7 @@ export default function PhotoCloud({
         <radialGradient id={`${id}-puff`} cx="0.38" cy="0.28" r="0.8">
           <stop offset="0" stopColor="#ffffff" />
           <stop offset="0.55" stopColor="#fafcfe" />
-          <stop offset="1" style={{ stopColor: lit(mound ? "#c6d1dd" : "#eef2f6", 30) }} />
+          <stop offset="1" style={{ stopColor: lit(heaped ? "#c6d1dd" : "#eef2f6", 30) }} />
         </radialGradient>
         {/* never higher than the last row or two, so large text stays off the darkest colors */}
         <linearGradient id={`${id}-under`} gradientUnits="userSpaceOnUse" x1="0" y1={h - Math.min(h * 0.34, 135)} x2="0" y2={h * 0.97}>
@@ -89,9 +95,9 @@ export default function PhotoCloud({
         </clipPath>
         {/* Rough edges: big slow noise tears the outline, small noise frays it. */}
         <filter id={`${id}-edge`} x="-8%" y="-8%" width="116%" height="116%">
-          <feTurbulence type="fractalNoise" baseFrequency={mound ? 0.05 : 0.035} numOctaves="5" seed="8" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale={mound ? 11 : 30} xChannelSelector="R" yChannelSelector="G" result="torn" />
-          <feGaussianBlur in="torn" stdDeviation={mound ? 0.5 : 0.9} />
+          <feTurbulence type="fractalNoise" baseFrequency={heaped ? 0.05 : 0.035} numOctaves="5" seed="8" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale={heaped ? 11 : Math.min(30, round(base * 0.09))} xChannelSelector="R" yChannelSelector="G" result="torn" />
+          <feGaussianBlur in="torn" stdDeviation={heaped ? 0.5 : 0.9} />
         </filter>
         <filter id={`${id}-soft`} x="-30%" y="-30%" width="160%" height="160%">
           <feGaussianBlur stdDeviation={base * 0.06} />
@@ -115,7 +121,7 @@ export default function PhotoCloud({
           filter={`url(#${id}-rim)`}
         />
         {/* loose wisps drifting off the sides */}
-        {!mound && (
+        {!heaped && (
           <g fill="#f6f9fc">
             <ellipse cx={w * 0.95} cy={h * 0.32} rx={w * 0.045} ry={h * 0.018} transform={`rotate(-18 ${w * 0.95} ${h * 0.32})`} />
             <ellipse cx={w * 0.05} cy={h * 0.74} rx={w * 0.04} ry={h * 0.02} transform={`rotate(12 ${w * 0.05} ${h * 0.74})`} />
@@ -126,19 +132,27 @@ export default function PhotoCloud({
           {puffs.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.r} />)}
         </g>
         <g clipPath={`url(#${id}-clip)`}>
-          {mound ? (
+          {heaped ? (
             <>
               {/* keeps the puffs faint behind the words */}
               <ellipse cx={w * 0.5} cy={h * 0.52} rx={w * 0.36} ry={h * 0.3} fill="#ffffff" opacity="0.8" filter={`url(#${id}-soft)`} />
               <rect width={w} height={h} fill={`url(#${id}-under)`} />
             </>
           ) : (
-            <g filter={`url(#${id}-soft)`}>
-              <ellipse cx={w * 0.5} cy={h * 0.54} rx={w * 0.44} ry={h * 0.38} fill="#fbfcfe" />
-              <ellipse cx={w * 0.56} cy={h * 0.6} rx={w * 0.36} ry={h * 0.26} style={{ fill: lit("#b3bec9", 45) }} opacity="0.5" />
-              <ellipse cx={w * 0.68} cy={h * 0.5} rx={w * 0.17} ry={h * 0.14} style={{ fill: lit("#a3afbb", 45) }} opacity="0.35" />
-              <ellipse cx={w * 0.36} cy={h * 0.76} rx={w * 0.24} ry={h * 0.12} style={{ fill: lit("#a3afbb", 45) }} opacity="0.4" />
-            </g>
+            <>
+              <g filter={`url(#${id}-soft)`}>
+                <ellipse cx={w * 0.5} cy={h * 0.54} rx={w * 0.44} ry={h * 0.38} fill="#fbfcfe" />
+                {/* the photo's grey middle, only without a color: color goes underneath, so the words stay on white */}
+                {!color && (
+                  <>
+                    <ellipse cx={w * 0.56} cy={h * 0.6} rx={w * 0.36} ry={h * 0.26} fill="#b3bec9" opacity="0.5" />
+                    <ellipse cx={w * 0.68} cy={h * 0.5} rx={w * 0.17} ry={h * 0.14} fill="#a3afbb" opacity="0.35" />
+                    <ellipse cx={w * 0.36} cy={h * 0.76} rx={w * 0.24} ry={h * 0.12} fill="#a3afbb" opacity="0.4" />
+                  </>
+                )}
+              </g>
+              {color && <rect width={w} height={h} fill={`url(#${id}-under)`} />}
+            </>
           )}
         </g>
       </g>
@@ -150,16 +164,18 @@ export default function PhotoCloud({
 const round = (n: number) => Math.round(n * 10) / 10;
 
 function drawCloud(shape: PhotoCloudShape, w: number, h: number, seed: number) {
-  let s = (shape === "mound" ? 4211 : 977) + seed * 613;
+  let s = ({ drift: 977, mound: 4211, round: 7919 }[shape]) + seed * 613;
   const rand = () => {
     s = (s * 9301 + 49297) % 233280;
     return s / 233280;
   };
-  const mound = shape === "mound";
+  const heaped = shape !== "drift";
   const unit = Math.min(w, h, 420);
   // A box much taller than it is wide keeps the cloud's own top and bottom, with longer sides between.
   const tall = Math.min(h, w);
-  const pts = smooth(OUTLINES[shape].map(([x, y]): Point => [x * w, y < 0.5 ? y * tall : h - (1 - y) * tall]));
+  const box = OUTLINES[shape].map(([x, y]): Point => [x * w, y < 0.5 ? y * tall : h - (1 - y) * tall]);
+  // Mirrored points are reversed too, so they still run clockwise (see the path below).
+  const pts = smooth(seed % 2 ? box.map(([x, y]): Point => [w - x, y]).reverse() : box);
 
   // Puffs along the outline, pulled in by most of their radius so they stay in the box.
   const edge: Puff[] = [];
@@ -171,17 +187,17 @@ function drawCloud(shape: PhotoCloudShape, w: number, h: number, seed: number) {
     walked += Math.hypot(x - px, y - py);
     if (walked < next) continue;
     const low = y > h * 0.8;
-    const r = unit * (mound ? (low ? 0.05 + rand() * 0.03 : 0.07 + rand() * 0.065) : low ? 0.03 + rand() * 0.04 : 0.04 + rand() * 0.09);
+    const r = unit * (heaped ? (low ? 0.05 + rand() * 0.03 : 0.07 + rand() * 0.065) : low ? 0.03 + rand() * 0.04 : 0.04 + rand() * 0.09);
     const dx = w / 2 - x;
     const dy = h / 2 - y;
     const d = Math.hypot(dx, dy) || 1;
     edge.push({ x: round(x + (dx / d) * r * 0.75), y: round(y + (dy / d) * r * 0.75), r: round(r) });
-    next = walked + r * (mound ? 0.95 : 0.8);
+    next = walked + r * (heaped ? 0.95 : 0.8);
   }
 
-  // The mound is heaped: rings of puffs step inward, each one in front of the last.
+  // Heaped clouds: rings of puffs step inward, each one in front of the last.
   const inner: Puff[] = [];
-  if (mound) {
+  if (heaped) {
     for (const ring of [0.8, 0.62]) {
       const step = Math.round(pts.length / (ring * 26));
       for (let i = 0; i < pts.length; i += step) {
