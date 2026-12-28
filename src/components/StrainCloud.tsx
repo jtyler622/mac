@@ -8,6 +8,8 @@ import { showLooseDate } from "@/lib/loose-date";
 import FluffyCloud from "./FluffyCloud";
 import { SITE_DOMAIN } from "@/lib/site";
 import type { CloudSize } from "@/lib/cloud-size";
+import type { CloudLook } from "@/lib/cloud-look";
+import PhotoCloud from "./PhotoCloud";
 
 export type CloudTerpene = { name: string; color: string | null; percent: number | null };
 export type StrainCloudData = {
@@ -54,6 +56,10 @@ type Props = {
   matching?: string[];
   /** In a list that shrinks as it grows (CloudGrid): how much this cloud shows. */
   size?: CloudSize;
+  /** Its shape and size in a list (lib/cloud-look). The opened cloud keeps the roomy round one. */
+  look?: CloudLook;
+  /** Varies the drawing, so two clouds of one shape still differ. */
+  seed?: number;
   /** A block shown in the opened cloud and at size a, e.g. a suggested dispo. */
   extra?: ReactNode;
   /** The short version of `extra` for the smaller sizes; c and d show just a pin. */
@@ -106,7 +112,7 @@ const everything = (d: StrainCloudData) => ({
   dense: false,
 });
 
-function CloudBody({ data, top, actions, footer, matching = [], size, extra, hint, view }: Props & { view: "compact" | "full" }) {
+function CloudBody({ data, top, actions, footer, matching = [], size, look, seed, extra, hint, view }: Props & { view: "compact" | "full" }) {
   const full = view === "full";
   const plan = full ? everything(data) : size ? sizePlan(data, size) : compactPlan(data);
   // Sizes b, c and d leave out the shop, date, brand and note; c and d leave out the bottom row too.
@@ -123,8 +129,8 @@ function CloudBody({ data, top, actions, footer, matching = [], size, extra, hin
   const dateText = showLooseDate(data.loggedOn, data.loggedWhen);
 
   return (
-    <article className={`strain-cloud ${!full && size ? `sc-sized sc-size-${size}` : `sc-${view}`}${plan.dense ? " dense" : ""}`}>
-      <CloudOutline />
+    <article className={`strain-cloud ${!full && size ? `sc-sized sc-size-${size}` : `sc-${view}`}${plan.dense ? " dense" : ""}${!full && look ? ` look-${look.shape} fit-${look.size}` : ""}`}>
+      <CloudOutline shape={full ? undefined : look?.shape} seed={seed} />
       <div className="sc-body">
         {!small && (
           <div className="sc-corners">
@@ -229,12 +235,9 @@ function Section({ full, title, children }: { full: boolean; title: string; chil
   );
 }
 
-/**
- * The cloud itself: one outlined cumulus shape, big puffs on top and small ones
- * along the bottom, no lines inside. Two drawings, picked by the cloud's shape
- * (wide on desktop, tall for a phone's full screen).
- */
-function CloudOutline() {
+/** The cloud itself: the round, fluffy one, or one of the two from JT's sky photos. */
+function CloudOutline({ shape, seed }: { shape?: CloudLook["shape"]; seed?: number }) {
+  if (shape === "drift" || shape === "mound") return <PhotoCloud className="sc-outline" shape={shape} seed={(seed ?? 0) % 1000} />;
   return <FluffyCloud className="sc-outline" width={400} height={340} />;
 }
 

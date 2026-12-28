@@ -11,7 +11,8 @@ import CloudGrid from "@/components/CloudGrid";
 import CloudSizePicker, { useCloudSize } from "@/components/CloudSizePicker";
 import FilterIcon from "@/components/icons/FilterIcon";
 import ToTryIcon from "@/components/icons/ToTryIcon";
-import type { CloudSizeChoice } from "@/lib/cloud-size";
+import { CLOUD_SIZES, type CloudSizeChoice } from "@/lib/cloud-size";
+import { strainLooks } from "@/lib/cloud-look";
 
 export type JournalEntry = {
   id: number;
@@ -57,6 +58,8 @@ export default function JournalView({ entries, sort, sizeChoice, children }: { e
   const feelings = useMemo(() => unique(entries.flatMap((e) => e.cloud.effects)), [entries]);
   const { size, choice, choose } = useCloudSize("journal", sizeChoice, shown.length);
   const active = Object.values(filter).filter((v) => v.trim()).length;
+
+  const looks = strainLooks(shown.slice(0, limit).map((e) => e.cloud), CLOUD_SIZES.find((s) => s.size === size)?.perRow);
 
   function set(change: Partial<Filter>) {
     setFilter((f) => ({ ...f, ...change }));
@@ -153,10 +156,12 @@ export default function JournalView({ entries, sort, sizeChoice, children }: { e
             </div>
           )}
           <CloudGrid size={size} label="Journal entries">
-            {shown.slice(0, limit).map((e) => (
+            {shown.slice(0, limit).map((e, i) => (
               <li key={e.id}>
                 <StrainCloud
                   size={size}
+                  look={looks[i]}
+                  seed={e.id}
                   data={e.cloud}
                   footer={<JointPointButton logId={e.id} count={e.jointPoints} given={false} own />}
                   actions={

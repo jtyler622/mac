@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
+import { strainLooks } from "@/lib/cloud-look";
 import LogCard, { type LogCardData } from "@/components/LogCard";
 import HowHighCloud from "@/components/HowHighCloud";
 import { activityLabel } from "@/lib/activities";
@@ -66,6 +67,8 @@ async function Feed() {
   const sotw = ((sotwData ?? []) as StrainOfWeek[])[0] ?? null;
   const likeYou = (likeData ?? []) as Row[];
   const suggested = (suggData ?? []) as Row[];
+  const mentionLooks = strainLooks(mentions);
+  const likeLooks = strainLooks(likeYou.map((r) => r.card));
 
   return (
     <>
@@ -109,7 +112,7 @@ async function Feed() {
           <h2>Mentioned you</h2>
           <p className="muted small">Friends who tagged you in their logs.</p>
           <div className="circle-feed cloud-grid size-m">
-            {mentions.map((c) => <LogCard key={c.log_id} log={c} matching={[]} myId={myId} showHigh />)}
+            {mentions.map((c, i) => <LogCard key={c.log_id} log={c} matching={[]} myId={myId} showHigh look={mentionLooks[i]} />)}
           </div>
         </section>
       )}
@@ -121,7 +124,7 @@ async function Feed() {
           <p className="muted card empty-circle">No matches from friends this week yet.</p>
         ) : (
           <div className="circle-feed cloud-grid size-m">
-            {likeYou.map((r) => <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} showHigh />)}
+            {likeYou.map((r, i) => <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} showHigh look={likeLooks[i]} />)}
           </div>
         )}
       </section>}

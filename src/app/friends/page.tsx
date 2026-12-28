@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
+import { strainLooks } from "@/lib/cloud-look";
 import LogCard, { type LogCardData } from "@/components/LogCard";
 import { createClient } from "@/lib/supabase/server";
 
@@ -30,6 +31,7 @@ async function Friends() {
   const { data } = await supabase.rpc("my_circle");
   const circle = (data ?? []) as CircleRow[];
 
+  const looks = strainLooks(circle.map((r) => r.card));
   return (
     <section>
       <h1>My Circle</h1>
@@ -40,8 +42,8 @@ async function Friends() {
         </p>
       ) : (
         <div className="circle-feed cloud-grid size-m">
-          {circle.map((r) => (
-            <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={auth.claims.sub} />
+          {circle.map((r, i) => (
+            <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={auth.claims.sub} look={looks[i]} />
           ))}
         </div>
       )}

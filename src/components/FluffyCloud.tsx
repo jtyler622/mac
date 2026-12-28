@@ -153,6 +153,8 @@ function makePuffs(w: number, h: number, seed: number): Puff[] {
   for (const p of puffs) {
     p.x = Math.min(Math.max(p.x, p.r * 0.9), w - p.r * 0.9);
     p.y = Math.min(Math.max(p.y, p.r * 0.85), h - p.r * 0.85);
+    // rounded, so the server and the browser print the same numbers
+    for (const k of ["x", "y", "r"] as const) p[k] = Math.round(p[k] * 10) / 10;
   }
   return puffs;
 }
