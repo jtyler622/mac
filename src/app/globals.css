@@ -685,6 +685,21 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .terp-card-known .sc-puff.hit { background: var(--white); border-color: var(--olive-dark); color: var(--text); }
 .sc-puff.hit { background: var(--orange); border-color: var(--orange); color: var(--text); }
 .terp-card-you { font-size: 0.8rem; line-height: 1.4; color: var(--olive-dark); }
+/* Phones: 2 clouds per row, 3 on wide or sideways ones, 1 on the very smallest (JT, 2026-12-28). Widths are in rem, so very large text
+   goes back to 1 per row instead of being squeezed. */
+@media (max-width: 640px) {
+  .terp-library { grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr)); gap: 14px 8px; }
+  .terp-preferred { margin-inline: -8px; padding: 26px 4px 14px; }
+  .terp-preferred .terp-library { display: flex; flex-wrap: wrap; justify-content: center; }
+  .terp-preferred .terp-card { flex: 1 1 10rem; max-width: max(10rem, calc(50% - 4px)); }
+  .terp-card-body { min-height: 200px; padding: 34px 9% 34px; gap: 4px; }
+  .terp-card-name { font-size: 1rem; }
+  .terp-card-smell, .terp-card-you { font-size: 0.8rem; line-height: 1.35; }
+  .terp-card-you.none { display: none; }
+  .terp-card-known { gap: 3px; }
+  .terp-card-known .sc-puff { padding: 2px 8px; }
+}
+@media (max-width: 351px) { .terp-preferred .terp-card { max-width: 100%; } }
 /* The description sits inside a realistic cloud (PhotoCloud). The padding keeps words off the
    edges, and the cloud grows taller with its text. */
 .terp-hero { position: relative; max-width: 680px; margin: 12px auto 28px; text-align: center; }

@@ -71,7 +71,7 @@ function TerpeneCard({ t, want }: { t: LibraryTerpene; want: string | null }) {
             {t.my_feelings.length > 0 ? ` · felt ${t.my_feelings.join(", ")}` : ""}
           </span>
         ) : (
-          <span className="terp-card-you">Not in your journal yet</span>
+          <span className="terp-card-you none">Not in your journal yet</span>
         )}
         <span className="terp-card-known">
           {t.known_for.map((k) => (
