@@ -6,10 +6,10 @@ import FavoriteStar from "@/components/FavoriteStar";
 import { terpeneColor } from "@/lib/colors";
 import { activityLabel } from "@/lib/activities";
 import { showLooseDate } from "@/lib/loose-date";
-import FluffyCloud from "./FluffyCloud";
 import { SITE_DOMAIN } from "@/lib/site";
 import type { CloudSize } from "@/lib/cloud-size";
 import type { StrainLook } from "@/lib/cloud-look";
+import StrainTitle from "./StrainTitle";
 import PhotoCloud from "./PhotoCloud";
 import IconCloud from "./IconCloud";
 
@@ -138,18 +138,17 @@ function CloudBody({ data, who, top, favorite, actions, footer, matching = [], s
 
   // Small, right after the strain name (JT, 2026-12-28). In the two smallest sizes it's too small to
   // tap safely, so it only shows there, as part of the name, and changes in the opened cloud.
-  const smallStar = tiny && favorite && (
+  const star = favorite && (tiny ? (
     <span className={`fav-star in-cloud still${favorite.on ? " on" : ""}`} role="img" aria-label={favorite.on ? "One of your favorites" : "Not a favorite"}>
       {favorite.on ? "★" : "☆"}
     </span>
-  );
-  const star = !tiny && favorite && (
+  ) : (
     <FavoriteStar inCloud strainId={favorite.strainId} strainName={data.strainName} starred={favorite.on} signedIn={favorite.signedIn} />
-  );
+  ));
 
   return (
     <article className={`strain-cloud ${!full && size ? `sc-sized sc-size-${size}` : `sc-${view}`}${plan.dense ? " dense" : ""}${!full && look ? ` look-${look.shape} fit-${look.size}` : ""}`}>
-      <CloudOutline shape={full ? undefined : look?.shape} seed={seed} />
+      <CloudOutline shape={look?.shape} seed={seed} full={full} />
       <div className="sc-body">
         {!small && (
           <div className="sc-corners">
@@ -161,21 +160,8 @@ function CloudBody({ data, who, top, favorite, actions, footer, matching = [], s
           </div>
         )}
         <div className="sc-head">
-          {data.hearts ? <Hearts value={data.hearts} /> : null}
           {who}
-          <div className="sc-title">
-            <h3 className="sc-name">
-              {full ? (
-                data.strainName
-              ) : (
-                // Opens the full cloud; a real button so keyboard and screen reader users can open it too.
-                <button type="button" className="sc-name-open" data-open aria-haspopup="dialog">
-                  {data.strainName}{smallStar && <> {smallStar}</>}
-                </button>
-              )}
-            </h3>
-            {star}
-          </div>
+          <StrainTitle name={data.strainName} star={star} opens={!full} />
           {!small && data.brand && <p className="sc-brand">by {data.brand}</p>}
           {(full || size === "a") && data.type && <span className={`type type-${data.type}`}>{TYPE_LABELS[data.type] ?? data.type}</span>}
         </div>
@@ -231,6 +217,7 @@ function CloudBody({ data, who, top, favorite, actions, footer, matching = [], s
             <p className="sc-quote">“{withMentions(data.notes)}”</p>
           </Section>
         )}
+        {data.hearts ? <Hearts value={data.hearts} /> : null}
         {!full && !size && hidden > 0 && <p className="sc-more-hint">+{hidden} more inside</p>}
         </div>
         {full && actions && <div className="sc-actions">{actions}</div>}
@@ -257,12 +244,11 @@ function Section({ full, title, children }: { full: boolean; title: string; chil
   );
 }
 
-/** The cloud itself: the round, fluffy one, one of the two from JT's sky photos, or the small icon one. */
-function CloudOutline({ shape, seed }: { shape?: StrainLook["shape"]; seed?: number }) {
+/** The cloud itself: heaped puffs like JT's sky photo, in three shapes, or the small icon one. Opened, it's the same kind, bigger. */
+function CloudOutline({ shape, seed, full }: { shape?: StrainLook["shape"]; seed?: number; full: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  if (shape === "icon") return <IconCloud className="sc-outline" id={id} />;
-  if (shape === "drift" || shape === "mound") return <PhotoCloud className="sc-outline" shape={shape} seed={(seed ?? 0) % 1000} />;
-  return <FluffyCloud className="sc-outline" width={400} height={340} />;
+  if (shape === "icon" && !full) return <IconCloud className="sc-outline" id={id} />;
+  return <PhotoCloud className="sc-outline" shape={shape === "mound" || shape === "round" ? shape : "bank"} seed={(seed ?? 0) % 1000} />;
 }
 
 /** Turns "@username" in a note into a link to that profile. */

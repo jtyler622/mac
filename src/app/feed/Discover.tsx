@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import FluffyCloud from "@/components/FluffyCloud";
 import FavoriteStar from "@/components/FavoriteStar";
+import StrainTitle from "@/components/StrainTitle";
 import Hearts from "@/components/Hearts";
 import LogCard, { PostedBy, type LogCardData } from "@/components/LogCard";
 import ToTryButton from "@/components/ToTryButton";
@@ -203,14 +204,13 @@ function StrainPuff({ strain: s, describe, myId, favorites }: { strain: Discover
           </p>
           <ToTryButton strainId={s.strain_id} strainName={s.name} onList={s.on_list} signedIn={myId !== null} />
         </div>
-        {latest?.hearts ? <Hearts value={latest.hearts} /> : null}
         {latest ? <PostedBy log={latest} myId={myId} showHigh /> : null}
-        <div className="sc-title">
-          <p className="discover-name">
-            {latest ? <button type="button" className="sc-name-open" data-open aria-haspopup="dialog">{s.name}</button> : s.name}
-          </p>
-          <FavoriteStar inCloud strainId={s.strain_id} strainName={s.name} starred={favorites.includes(s.strain_id)} signedIn={myId !== null} />
-        </div>
+        <StrainTitle
+          heading="p"
+          name={s.name}
+          opens={Boolean(latest)}
+          star={<FavoriteStar inCloud strainId={s.strain_id} strainName={s.name} starred={favorites.includes(s.strain_id)} signedIn={myId !== null} />}
+        />
         <p className="muted small">{describe(s)}</p>
         {s.tried ? <p className="muted small"><span aria-hidden="true">✓ </span>You&apos;ve tried it</p> : null}
         {s.terpenes.length > 0 ? (
@@ -218,6 +218,7 @@ function StrainPuff({ strain: s, describe, myId, favorites }: { strain: Discover
             {s.terpenes.map((t) => <Link key={t} href={`/terpenes/${encodeURIComponent(t)}`} className="tag small">{t}</Link>)}
           </p>
         ) : null}
+        {latest?.hearts ? <Hearts value={latest.hearts} /> : null}
       </div>
     </div>
   );
