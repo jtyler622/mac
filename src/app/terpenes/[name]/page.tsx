@@ -51,7 +51,6 @@ async function Terpene({ params }: { params: PageProps<"/terpenes/[name]">["para
       <header className={`terp-hero ${CLOUD}`}>
         <PhotoCloud shape={CLOUD} id="terp-cloud" color={c} />
         <div className="terp-hero-body">
-          <span className="dot big" style={{ background: c }} aria-hidden="true" />
           <h1>{t.name}</h1>
           {t.in_my_profile && <p className="terp-mine">In your Terpene Profile</p>}
           <p className="terp-about">{t.about}</p>
