@@ -12,12 +12,19 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
  * A color lights the underside and edges, like a sunset; the middle stays white for the words.
  */
 export type PhotoCloudShape = "drift" | "mound" | "round";
+/** "bank": the wide one built from puffs like the mound, for strain clouds (JT, 2026-12-28). */
+type Shape = PhotoCloudShape | "bank";
 
 type Point = [number, number];
 type Puff = { x: number; y: number; r: number };
 
 /** Outlines as fractions of the box, clockwise from the left. */
-const OUTLINES: Record<PhotoCloudShape, Point[]> = {
+const OUTLINES: Record<Shape, Point[]> = {
+  bank: [
+    [0.03, 0.62], [0.05, 0.47], [0.11, 0.36], [0.17, 0.28], [0.22, 0.17], [0.32, 0.09], [0.43, 0.06], [0.53, 0.1], [0.62, 0.11],
+    [0.71, 0.08], [0.81, 0.15], [0.87, 0.28], [0.94, 0.4], [0.97, 0.56], [0.95, 0.74], [0.88, 0.86], [0.73, 0.92], [0.5, 0.95],
+    [0.28, 0.93], [0.12, 0.87], [0.05, 0.77],
+  ],
   drift: [
     [0.03, 0.47], [0.08, 0.33], [0.17, 0.22], [0.29, 0.13], [0.41, 0.05], [0.54, 0.04], [0.62, 0.1], [0.72, 0.07],
     [0.82, 0.14], [0.89, 0.28], [0.95, 0.42], [0.97, 0.57], [0.93, 0.71], [0.84, 0.8], [0.76, 0.91], [0.62, 0.93],
@@ -42,7 +49,7 @@ export default function PhotoCloud({
   seed = 0,
   className = "",
 }: {
-  shape: PhotoCloudShape;
+  shape: Shape;
   id?: string;
   color?: string;
   /** A different whole number gives a slightly different cloud, for lists. Odd ones are mirrored. */
@@ -160,8 +167,8 @@ export default function PhotoCloud({
 /** Same numbers on the server and in the browser, so the first paint matches. */
 const round = (n: number) => Math.round(n * 10) / 10;
 
-function drawCloud(shape: PhotoCloudShape, w: number, h: number, seed: number) {
-  let s = ({ drift: 977, mound: 4211, round: 7919 }[shape]) + seed * 613;
+function drawCloud(shape: Shape, w: number, h: number, seed: number) {
+  let s = ({ drift: 977, mound: 4211, round: 7919, bank: 2503 }[shape]) + seed * 613;
   const rand = () => {
     s = (s * 9301 + 49297) % 233280;
     return s / 233280;
