@@ -1120,6 +1120,7 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .sc-full .sc-who-name { display: block; }
 .sc-full .sc-who-at { font-weight: 500; }
 .sc-full .fav-star.in-cloud { width: 44px; height: 44px; font-size: 1.8rem; }
+.sc-full .sc-title > .sc-name { max-width: calc(100% - 48px); }
 .sc-full .sc-where { max-width: 100%; }
 .sc-full .sc-name { font-size: clamp(1.8rem, 3.4vw, 2.6rem); }
 .sc-full .sc-brand { font-size: 1rem; white-space: normal; }
