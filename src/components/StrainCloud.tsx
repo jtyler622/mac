@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import Link from "next/link";
 import Hearts from "@/components/Hearts";
 import CloudOpener from "@/components/CloudOpener";
@@ -8,8 +8,9 @@ import { showLooseDate } from "@/lib/loose-date";
 import FluffyCloud from "./FluffyCloud";
 import { SITE_DOMAIN } from "@/lib/site";
 import type { CloudSize } from "@/lib/cloud-size";
-import type { CloudLook } from "@/lib/cloud-look";
+import type { StrainLook } from "@/lib/cloud-look";
 import PhotoCloud from "./PhotoCloud";
+import WispCloud from "./WispCloud";
 
 export type CloudTerpene = { name: string; color: string | null; percent: number | null };
 export type StrainCloudData = {
@@ -57,7 +58,7 @@ type Props = {
   /** In a list that shrinks as it grows (CloudGrid): how much this cloud shows. */
   size?: CloudSize;
   /** Its shape and size in a list (lib/cloud-look). The opened cloud keeps the roomy round one. */
-  look?: CloudLook;
+  look?: StrainLook;
   /** Varies the drawing, so two clouds of one shape still differ. */
   seed?: number;
   /** A block shown in the opened cloud and at size a, e.g. a suggested dispo. */
@@ -235,8 +236,10 @@ function Section({ full, title, children }: { full: boolean; title: string; chil
   );
 }
 
-/** The cloud itself: the round, fluffy one, or one of the two from JT's sky photos. */
-function CloudOutline({ shape, seed }: { shape?: CloudLook["shape"]; seed?: number }) {
+/** The cloud itself: the round, fluffy one, or one of the three from JT's sky photos. */
+function CloudOutline({ shape, seed }: { shape?: StrainLook["shape"]; seed?: number }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  if (shape === "wisp") return <WispCloud className="sc-outline" id={id} seed={seed} />;
   if (shape === "drift" || shape === "mound") return <PhotoCloud className="sc-outline" shape={shape} seed={(seed ?? 0) % 1000} />;
   return <FluffyCloud className="sc-outline" width={400} height={340} />;
 }

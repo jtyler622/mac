@@ -2,7 +2,7 @@ import Link from "next/link";
 import StrainCloud from "@/components/StrainCloud";
 import JointPointButton from "@/components/JointPointButton";
 import type { CloudSize } from "@/lib/cloud-size";
-import type { CloudLook } from "@/lib/cloud-look";
+import type { StrainLook } from "@/lib/cloud-look";
 import "./cloud-sizes.css";
 import HighBadge from "@/components/HighBadge";
 
@@ -51,7 +51,7 @@ export function Face({ path, name, size }: { path: string | null; name: string; 
 }
 
 /** A strain log as shown in the Feed and My Circle: who logged it, then the strain cloud. */
-export default function LogCard({ log, matching = [], myId, showHigh = false, size, look }: { log: LogCardData; matching?: string[]; myId: string | null; showHigh?: boolean; size?: CloudSize; look?: CloudLook }) {
+export default function LogCard({ log, matching = [], myId, showHigh = false, size, look }: { log: LogCardData; matching?: string[]; myId: string | null; showHigh?: boolean; size?: CloudSize; look?: StrainLook }) {
   const terpenes = log.terpene_details ?? log.terpenes.map((name) => ({ name, color: null, percent: null }));
   return (
     <StrainCloud
