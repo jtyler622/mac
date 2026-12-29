@@ -69,6 +69,13 @@ Connect this GitHub repo in the Amplify console. It detects Next.js and builds w
 The site is hidden from search engines until launch, and public launch waits until the
 marketing campaign starts.
 
+**Watch the monthly compute allowance.** Showing pages and building updates share one allowance
+(on the free Basic plan, 5 CPU-hours a month). When it runs out, every page returns an empty 403
+while files like `/favicon.ico` still load, and new pull requests and merges get no build until the
+1st of the month or an upgrade. Check it under Amplify plan in the Amplify console, and group small
+changes into one pull request, because every push to a pull request and every merge starts a build.
+See [Pricing and spend limits](https://docs.aws.amazon.com/amplify/latest/userguide/pricing.html).
+
 ## Decisions baked into the data
 
 - The terpene map uses words outside the 16 effects. They're matched like this:
