@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export type Upcoming = {
   id: string; title: string; topic_id: number; topic: string; host_username: string; host_avatar: string | null;
-  starts_at: string; is_mine: boolean; is_friend: boolean; interested: number; im_in: boolean;
+  starts_at: string; is_mine: boolean; is_friend: boolean; interested: number; im_in: boolean; is_private?: boolean;
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -68,7 +68,7 @@ export default function Schedule({ items, topics, topicFilter, signedIn = true }
           {items.map((s) => {
             const left = now === null ? undefined : countdown(new Date(s.starts_at).getTime() - now);
             const when = new Date(s.starts_at);
-            const startHref = `/rooms/start?topic=${s.topic_id}&title=${encodeURIComponent(s.title)}`;
+            const startHref = `/rooms/start?topic=${s.topic_id}&title=${encodeURIComponent(s.title)}${s.is_private !== false ? "&private=1" : ""}`;
             return (
               <li key={s.id} className={`rooms-sched-card${s.is_friend ? " friend" : ""}`}>
                 <p className="rooms-sched-count" aria-label={left ? `Starts in ${left}` : "Starting now"}>
@@ -76,7 +76,7 @@ export default function Schedule({ items, topics, topicFilter, signedIn = true }
                 </p>
                 <p className="rooms-sched-title">{s.title}</p>
                 <p className="rooms-sched-meta">
-                  &ldquo;{s.topic}&rdquo; · {s.is_mine ? "you" : s.host_username}{s.is_friend ? " (friend)" : ""}
+                  &ldquo;{s.topic}&rdquo; · {s.is_mine ? "you" : s.host_username}{s.is_friend ? " (friend)" : ""} · {s.is_private !== false ? "🔒 Private" : "🌐 Open"}
                 </p>
                 <p className="rooms-sched-when" suppressHydrationWarning>
                   {when.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
@@ -94,7 +94,7 @@ export default function Schedule({ items, topics, topicFilter, signedIn = true }
                         onClick={() => act(s.id, "toggle_sesh_interest")}>
                         {s.im_in ? "✓ I'm in" : "I'm in"}{s.interested ? ` · ${s.interested}` : ""}
                       </button>
-                      {!s.is_friend ? <span className="rooms-sched-ask">Ask {s.host_username} for an invite</span> : null}
+                      {s.is_private !== false && !s.is_friend ? <span className="rooms-sched-ask">Ask {s.host_username} for an invite</span> : null}
                     </>
                   )}
                 </div>
@@ -114,6 +114,7 @@ function ScheduleForm({ topics, topicFilter, onDone, onCancel }: {
   const [title, setTitle] = useState("");
   const [topic, setTopic] = useState(topicFilter ? String(topicFilter) : "");
   const [when, setWhen] = useState("");
+  const [priv, setPriv] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -122,7 +123,7 @@ function ScheduleForm({ topics, topicFilter, onDone, onCancel }: {
     if (busy) return;
     setBusy(true);
     setErr("");
-    const { error } = await createClient().rpc("schedule_sesh", { title, topic: Number(topic), starts: new Date(when).toISOString() });
+    const { error } = await createClient().rpc("schedule_sesh", { title, topic: Number(topic), starts: new Date(when).toISOString(), make_private: priv });
     setBusy(false);
     if (error) setErr(error.message);
     else onDone();
@@ -139,6 +140,11 @@ function ScheduleForm({ topics, topicFilter, onDone, onCancel }: {
       </select>
       <label htmlFor="sched-when">Starts</label>
       <input id="sched-when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} required />
+      <fieldset className="rooms-sched-privacy">
+        <legend>Who can come</legend>
+        <label><input type="radio" name="sched-privacy" checked={!priv} onChange={() => setPriv(false)} /> 🌐 Open: anyone can watch and chat</label>
+        <label><input type="radio" name="sched-privacy" checked={priv} onChange={() => setPriv(true)} /> 🔒 Private: only people you invite</label>
+      </fieldset>
       <div className="rooms-topic-form-row">
         <button type="submit" className="button-primary" disabled={busy || !title.trim() || !topic || !when}>{busy ? "Saving…" : "Put it on the schedule"}</button>
         <button type="button" className="rooms-topic-cancel" onClick={onCancel}>Cancel</button>

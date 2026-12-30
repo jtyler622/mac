@@ -12,24 +12,25 @@ export type CirclePerson = { user_id: string; username: string; display_name: st
  * JT's start pop-up: title, topic, Private/Public, then "Start Live Chatting!" once everything is filled in.
  * Rooms are private at launch, so the host also picks who to invite from their circle.
  */
-export default function StartRoomForm({ username, topics, circle, lockedOut, initialTopic = null, initialTitle = "" }: {
+export default function StartRoomForm({ username, topics, circle, lockedOut, initialTopic = null, initialTitle = "", initialPrivate = false }: {
   username: string;
   topics: { id: number; name: string }[];
   initialTopic?: number | null;
   initialTitle?: string;
+  initialPrivate?: boolean;
   circle: CirclePerson[];
   lockedOut: boolean;
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(initialTitle);
   const [topic, setTopic] = useState(initialTopic ? String(initialTopic) : "");
-  const [privacy, setPrivacy] = useState<"private" | "">("");
+  const [privacy, setPrivacy] = useState<"private" | "open">(initialPrivate ? "private" : "open");
   const [invited, setInvited] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
-  const ready = title.trim().length >= 3 && topic !== "" && privacy !== "";
+  const ready = title.trim().length >= 3 && topic !== "";
   const shown = useMemo(() => {
     const f = filter.trim().toLowerCase();
     return f ? circle.filter((p) => `${p.username} ${p.display_name}`.toLowerCase().includes(f)) : circle;
@@ -46,7 +47,7 @@ export default function StartRoomForm({ username, topics, circle, lockedOut, ini
     if (!ready || pending) return;
     setError("");
     start(async () => {
-      const res = await startRoom(title, Number(topic), [...invited]);
+      const res = await startRoom(title, Number(topic), [...invited], privacy === "private");
       if ("error" in res) setError(res.error);
       else router.push(`/rooms/${res.id}`);
     });
@@ -86,19 +87,19 @@ export default function StartRoomForm({ username, topics, circle, lockedOut, ini
               </label>
 
               <fieldset className="room-field">
-                <legend className="room-field-label">Private or Public</legend>
+                <legend className="room-field-label">Open or Private</legend>
                 <div className="room-privacy-pick">
+                  <label className={`chip${privacy === "open" ? " selected" : ""}`}>
+                    <input type="radio" name="privacy" value="open" checked={privacy === "open"} onChange={() => setPrivacy("open")} />
+                    🌐 Open
+                  </label>
                   <label className={`chip${privacy === "private" ? " selected" : ""}`}>
                     <input type="radio" name="privacy" value="private" checked={privacy === "private"} onChange={() => setPrivacy("private")} />
-                    🔒 Private Chat
-                  </label>
-                  <label className="chip disabled" title="Public rooms are coming after launch">
-                    <input type="radio" name="privacy" value="public" disabled />
-                    🌎 Public Chat <small>(coming soon)</small>
+                    🔒 Private
                   </label>
                 </div>
                 <span className="room-field-help">
-                  Private rooms are only for people you invite.
+                  {privacy === "open" ? "Anyone can watch and chat. Only people you invite go on camera." : "Only people you invite can come in."}
                 </span>
               </fieldset>
 
@@ -139,7 +140,7 @@ export default function StartRoomForm({ username, topics, circle, lockedOut, ini
               <button type="submit" className="button-primary room-go" disabled={!ready || pending}>
                 {pending ? "Starting…" : "Start Live Chatting!"}
               </button>
-              {!ready ? <p className="muted small room-go-hint">Add a title and topic, and pick Private.</p> : null}
+              {!ready ? <p className="muted small room-go-hint">Add a title and a topic.</p> : null}
               <Link href="/rooms" className="muted small">Cancel</Link>
             </div>
           </form>

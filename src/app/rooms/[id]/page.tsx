@@ -70,6 +70,7 @@ async function Room({ params }: { params: PageProps<"/rooms/[id]">["params"] }) 
     endsAt: room.ends_at,
     startedAt: room.started_at,
     locked: room.locked,
+    isPrivate: room.is_private !== false,
   };
   return (
     <SeshRoom

@@ -22,7 +22,7 @@ async function signedIn() {
 
 // ---------- Starting a room ----------
 
-export async function startRoom(title: string, topicId: number, invitees: string[]): Promise<{ id: string } | Fail> {
+export async function startRoom(title: string, topicId: number, invitees: string[], makePrivate = true): Promise<{ id: string } | Fail> {
   const { supabase, uid } = await signedIn();
   if (!uid) return { error: "Please sign in again." };
   const { data, error } = await supabase.rpc("start_sesh_room", {
@@ -31,6 +31,8 @@ export async function startRoom(title: string, topicId: number, invitees: string
     invitees: invitees.slice(0, 60),
   });
   if (error || !data) return { error: reason(error?.message, "We couldn't start your Sesh Room. Please try again.") };
+  // Open seshes (JT 2026-12-30): any member can come in to watch and chat. Rooms start private, then open up.
+  if (!makePrivate) await supabase.rpc("set_room_privacy", { room: String(data), make_private: false });
   return { id: String(data) };
 }
 
@@ -50,7 +52,7 @@ export async function updateRoom(roomId: string, title: string, topicId: number)
 
 // ---------- Joining ----------
 
-export type JoinPass = { token: string; url: string; onCamera: boolean; role: "host" | "cohost" | "guest"; full: boolean };
+export type JoinPass = { token: string; url: string; onCamera: boolean; role: "host" | "cohost" | "guest" | "viewer"; full: boolean };
 
 const JOIN_REFUSALS: Record<string, string> = {
   not_found: "This Sesh Room doesn't exist.",
@@ -59,7 +61,17 @@ const JOIN_REFUSALS: Record<string, string> = {
   kicked: "The host removed you from this Sesh Room.",
   banned: "You can't join this host's Sesh Rooms.",
   locked_out: "You can't join Sesh Rooms right now because of recent bans.",
+  paused: "This sesh can't take new people right now. We're at this month's free video limit.",
 };
+
+/** Open seshes: at most this many people in one room (the cap keeps the free video minutes safe). */
+const OPEN_ROOM_MAX = 25;
+
+export async function setRoomPrivacy(roomId: string, makePrivate: boolean): Promise<{ ok: true } | Fail> {
+  const { supabase } = await signedIn();
+  const { error } = await supabase.rpc("set_room_privacy", { room: roomId, make_private: makePrivate });
+  return error ? { error: reason(error.message, "We couldn't change that.") } : { ok: true };
+}
 
 /** A pass into the LiveKit room. Asks for a camera spot; you watch instead if 8 are already on. */
 export async function getJoinPass(roomId: string, wantCamera: boolean): Promise<JoinPass | Fail> {
@@ -71,12 +83,15 @@ export async function getJoinPass(roomId: string, wantCamera: boolean): Promise<
   let role = String(check);
   if (!["host", "cohost", "guest", "guest_locked"].includes(role)) return { error: JOIN_REFUSALS[role] ?? "You can't join this room." };
 
-  const [{ data: room }, { data: me }, { data: borderRows }] = await Promise.all([
+  const [{ data: room }, { data: me }, { data: borderRows }, { data: camOk }] = await Promise.all([
     supabase.from("sesh_rooms").select("ends_at").eq("id", roomId).single(),
     supabase.from("profiles").select("username, display_name, avatars(image_path)").eq("id", uid).single(),
     // Your Sesh Room border from Points Place (none until you buy one; ignored if the SQL isn't run yet).
     supabase.rpc("my_sesh_border"),
+    // Open seshes: people who walked in watch and chat until the host invites them on camera.
+    supabase.rpc("room_camera_ok", { room: roomId }),
   ]);
+  const canCam = camOk !== false;
   const border = ((borderRows ?? []) as { style: string | null }[])[0]?.style ?? null;
   const people = await listPeople(roomId);
   if (role === "guest_locked") {
@@ -84,13 +99,16 @@ export async function getJoinPass(roomId: string, wantCamera: boolean): Promise<
     if (!people.some((p) => p.identity === uid)) return { error: "The host locked this Sesh Room, so nobody new can join right now." };
     role = "guest";
   }
+  if (!canCam && people.length >= OPEN_ROOM_MAX && !people.some((p) => p.identity === uid)) {
+    return { error: "This sesh is full right now. Try again in a bit." };
+  }
   if (people.length === 0 && role === "host") {
     // First one in: make the room and close it 5 minutes after the last person leaves.
     await roomService().createRoom({ name: roomId, emptyTimeout: 300, departureTimeout: 60, maxParticipants: 60 }).catch(() => null);
   }
   const camerasTaken = people.filter((p) => p.identity !== uid && isOnCamera(p)).length;
   const full = camerasTaken >= MAX_ON_CAMERA;
-  const onCamera = wantCamera && !full;
+  const onCamera = wantCamera && !full && canCam;
   const avatar = (me?.avatars as { image_path?: string } | null)?.image_path ?? null;
   const secondsLeft = Math.floor((new Date(room?.ends_at ?? Date.now()).getTime() - Date.now()) / 1000);
   const token = await joinToken({
@@ -101,7 +119,7 @@ export async function getJoinPass(roomId: string, wantCamera: boolean): Promise<
     onCamera,
     secondsLeft,
   });
-  return { token, url: livekitUrl(), onCamera, role: role as JoinPass["role"], full };
+  return { token, url: livekitUrl(), onCamera, role: canCam ? (role as JoinPass["role"]) : "viewer", full };
 }
 
 /** Watching -> on camera (if a spot is free), or back to watching. */
@@ -111,6 +129,8 @@ export async function setOnCamera(roomId: string, on: boolean): Promise<{ ok: tr
   const { data: check } = await supabase.rpc("room_join_check", { room: roomId });
   if (!["host", "cohost", "guest", "guest_locked"].includes(String(check))) return { error: "You can't do that in this room." };
   if (on) {
+    const { data: camOk } = await supabase.rpc("room_camera_ok", { room: roomId });
+    if (camOk === false) return { error: "The host invites people on camera. You can keep watching and chatting." };
     const people = await listPeople(roomId);
     if (people.filter((p) => p.identity !== uid && isOnCamera(p)).length >= MAX_ON_CAMERA) {
       return { error: `All ${MAX_ON_CAMERA} camera spots are taken. You can keep watching and commenting.` };
@@ -143,7 +163,7 @@ export async function uninvite(roomId: string, userId: string): Promise<{ ok: tr
   return { ok: true };
 }
 
-export type HostAction = "mute" | "camera_off" | "ask_unmute" | "ask_camera_on" | "kick" | "make_cohost" | "take_back_host";
+export type HostAction = "mute" | "camera_off" | "ask_unmute" | "ask_camera_on" | "kick" | "make_cohost" | "take_back_host" | "invite_on_camera";
 
 export async function hostControl(roomId: string, target: string, action: HostAction): Promise<{ ok: true } | Fail> {
   const { supabase, uid } = await signedIn();
@@ -163,6 +183,12 @@ export async function hostControl(roomId: string, target: string, action: HostAc
       const { error } = await supabase.rpc("kick_from_room", { room: roomId, them: target });
       if (error) return { error: reason(error.message, "We couldn't kick them.") };
       await svc.removeParticipant(roomId, target).catch(() => null);
+    } else if (action === "invite_on_camera") {
+      // Open seshes: the host brings a watcher on camera. They choose whether to go on.
+      const { error } = await supabase.rpc("invite_viewer", { room: roomId, them: target });
+      if (error) return { error: reason(error.message, "We couldn't invite them on camera.") };
+      const msg = new TextEncoder().encode(JSON.stringify({ type: "invited_on_camera", from: uid }));
+      await svc.sendData(roomId, msg, DataPacket_Kind.RELIABLE, { destinationIdentities: [target], topic: "host" });
     } else if (action === "make_cohost" || action === "take_back_host") {
       const { error } = await supabase.rpc("set_room_cohost", { room: roomId, them: action === "make_cohost" ? target : null });
       if (error) return { error: reason(error.message, "We couldn't change the co-host.") };
