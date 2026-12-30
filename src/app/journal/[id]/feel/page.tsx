@@ -8,7 +8,7 @@ import FeelForm from "./FeelForm";
 
 export const metadata: Metadata = { title: "How do you feel? | Let's Sesh" };
 
-/** Where the "How do you feel?" notification lands. Edibles ask "Hit" or "Not yet" first. */
+/** The answer to "How do you feel?" (CheckInPrompt links here). Edibles ask "Hit" or "Not yet" first. */
 export default function FeelPage({ params, searchParams }: PageProps<"/journal/[id]/feel">) {
   return (
     <>

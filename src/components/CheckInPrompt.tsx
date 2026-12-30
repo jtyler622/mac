@@ -10,8 +10,7 @@ type Row = { log_id: number; method: string; ask_at: string; strain_logs: { stra
 const DAY = 86400000;
 
 /**
- * "How do you feel?" on the site itself, for people without notifications (or who missed theirs).
- * A small card at the bottom of any page once a quick log's time is up; it never covers the whole page.
+ * "How do you feel?", asked on the site itself. A small card at the bottom of any page once a quick log's time is up; it never covers the whole page.
  */
 export default function CheckInPrompt() {
   const pathname = usePathname();

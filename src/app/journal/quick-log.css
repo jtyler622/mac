@@ -1,6 +1,8 @@
 /* Quick log, "Smell/taste?" and "How do you feel?" (JT, 2026-12-29). */
-.quick-log, .check-in-form { display: grid; gap: 14px; }
+.log-card:has(.quick-log, .check-in-form) { grid-template-columns: minmax(0, 1fr); }
+.quick-log, .check-in-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .quick-log { text-align: center; }
+.quick-log .pad-label { text-align: left; }
 .quick-log .legal-pad { width: 100%; margin-top: 10px; padding-bottom: 0; }
 .quick-log .pad-row { border-bottom: 0; }
 .quick-methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 760px; width: 100%; margin: 6px auto 0; }
@@ -14,14 +16,15 @@
 .quick-method:hover:not(:disabled) { background: var(--olive-dark); border-color: var(--olive-dark); color: var(--white); }
 .quick-method:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .quick-method:disabled { opacity: 0.6; cursor: default; }
-.quick-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
+.quick-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; }
 .quick-links a { color: var(--mauve); padding: 6px 0; }
 
 .check-in-form h2 { font-size: 1rem; color: var(--olive-dark); margin-top: 6px; }
 .check-in-form .heart-picker { justify-content: flex-start; margin: 0; }
 .check-in-form .heart-picker button.off { color: var(--muted); }
 .feel-chips .chip:disabled { opacity: 0.5; cursor: default; }
-.smell-box { display: grid; gap: 10px; }
+.smell-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.check-in-form .form-actions { flex-wrap: wrap; }
 .smell-box .chips { margin-top: 0; }
 .feel-note { font: inherit; width: 100%; padding: 10px 14px; border: 1.5px solid #8f8763; border-radius: 16px; background: var(--white); color: var(--text); resize: vertical; }
 .feel-note:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }

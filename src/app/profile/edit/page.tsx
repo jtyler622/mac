@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import { usableLooks } from "@/lib/looks";
-import NotifyButton from "@/components/NotifyButton";
 import EditProfileForm from "./EditProfileForm";
 import RoomBans from "./RoomBans";
 import "@/app/rooms/rooms.css";
@@ -22,11 +21,6 @@ export default function EditProfilePage() {
             <EditProfile />
           </Suspense>
         </div>
-        <section className="card narrow" aria-labelledby="notify-title" style={{ marginTop: 24 }}>
-          <h2 id="notify-title">Notifications</h2>
-          <p className="muted small">We ask how you feel 20 minutes after a quick log, or 30 for an edible. They never name a strain.</p>
-          <NotifyButton settings />
-        </section>
         <RoomBans />
       </main>
     </>

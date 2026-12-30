@@ -1,10 +1,8 @@
 -- Quicker strain logging and automatic ratings (JT, 2026-12-29).
 -- 1. Someone logs just a strain name and "Smoked", "Smoking" or "Edible". Later (20 minutes, or 30 for an
---    edible) the site asks how they feel, with a phone notification if they turned those on.
+--    edible) the site asks how they feel. Phone notifications for this are planned for later.
 -- 2. A strain with no hearts gets a rating from "Which Do You Like More?" picks. Hearts given by hand always win.
 -- Safe to run twice.
--- Once the site is live, this file also starts a once-a-minute timer inside Supabase (free). It only
--- contacts the site when somebody's notification is due.
 
 -- ---------------------------------------------------------------------------
 -- 1. Check-ins
@@ -16,10 +14,8 @@ create table if not exists public.check_ins (
   method text not null check (method in ('smoked', 'smoking', 'edible')),
   started_at timestamptz not null default now(),
   ask_at timestamptz not null,
-  sent_at timestamptz,
   done_at timestamptz
 );
-create index if not exists check_ins_due_idx on public.check_ins (ask_at) where done_at is null;
 create index if not exists check_ins_user_idx on public.check_ins (user_id, ask_at) where done_at is null;
 alter table public.check_ins enable row level security;
 drop policy if exists "Users see their own check-ins" on public.check_ins;
@@ -55,7 +51,7 @@ begin
     update public.check_ins set done_at = now() where log_id = log;
     return null;
   end if;
-  update public.check_ins set ask_at = now() + interval '30 minutes', sent_at = null where log_id = log returning * into c;
+  update public.check_ins set ask_at = now() + interval '30 minutes' where log_id = log returning * into c;
   return c.ask_at;
 end $$;
 
@@ -176,151 +172,12 @@ begin
   return h;
 end $$;
 
--- ---------------------------------------------------------------------------
--- 3. Phone and browser notifications
--- ---------------------------------------------------------------------------
-create table if not exists public.push_subscriptions (
-  endpoint text primary key check (char_length(endpoint) <= 1000),
-  user_id uuid not null references public.profiles (id) on delete cascade,
-  p256dh text not null check (char_length(p256dh) <= 200),
-  auth text not null check (char_length(auth) <= 100),
-  created_at timestamptz not null default now(),
-  -- Only the browsers' own notification services, so the site can't be pointed at anything else.
-  constraint push_subscriptions_known_service check (
-    endpoint ~ '^https://([a-z0-9-]+\.)*(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)/'
-  )
-);
-create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
-alter table public.push_subscriptions enable row level security;
-revoke all on public.push_subscriptions from anon, authenticated;
-
--- The site's address, the password the timer uses with it, and the notification keys (the site makes
--- those itself the first time the timer calls). Nobody can read this table through the site.
-create table if not exists public.push_settings (
-  id boolean primary key default true check (id),
-  site_url text not null default 'https://www.connectandsesh.com',
-  secret text not null default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
-  public_key text,
-  private_key text
-);
-alter table public.push_settings enable row level security;
-revoke all on public.push_settings from anon, authenticated;
-insert into public.push_settings (id) values (true) on conflict do nothing;
-
-create or replace function public.push_public_key()
-returns text
-language sql stable security definer set search_path = '' as $$
-  select s.public_key from public.push_settings s;
-$$;
-
--- Remembers this browser for the signed-in person (a shared phone moves to whoever turned it on last).
-create or replace function public.save_push(push_endpoint text, push_p256dh text, push_auth text)
-returns void
-language plpgsql security definer set search_path = '' as $$
-begin
-  if auth.uid() is null then
-    raise exception 'Not signed in';
-  end if;
-  insert into public.push_subscriptions (endpoint, user_id, p256dh, auth) values (push_endpoint, auth.uid(), push_p256dh, push_auth)
-  on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = now();
-  -- Up to 10 devices each; the oldest drop off.
-  delete from public.push_subscriptions s where s.user_id = auth.uid() and s.endpoint not in (
-    select k.endpoint from public.push_subscriptions k where k.user_id = auth.uid() order by k.created_at desc, k.endpoint limit 10);
-end $$;
-
-create or replace function public.remove_push(push_endpoint text)
-returns void
-language sql security definer set search_path = '' as $$
-  delete from public.push_subscriptions where endpoint = push_endpoint and user_id = auth.uid();
-$$;
-
--- The next three are for the site's own server, which proves itself with the timer's password.
-create or replace function public.push_keys(pass text, new_public text default null, new_private text default null)
-returns table (public_key text, private_key text)
-language plpgsql security definer set search_path = '' as $$
-begin
-  if not exists (select 1 from public.push_settings s where s.secret = pass) then
-    raise exception 'Not allowed';
-  end if;
-  update public.push_settings s set public_key = new_public, private_key = new_private
-    where s.public_key is null and new_public is not null and new_private is not null;
-  return query select s.public_key, s.private_key from public.push_settings s;
-end $$;
-
--- Hands over the notifications that are due, once each. Anything over 2 hours late is left for the site to ask.
-create or replace function public.take_due_pushes(pass text)
-returns table (log_id bigint, method text, endpoint text, p256dh text, auth text)
-language plpgsql security definer set search_path = '' as $$
-begin
-  if not exists (select 1 from public.push_settings s where s.secret = pass) then
-    raise exception 'Not allowed';
-  end if;
-  return query
-    with due as (
-      select c.log_id from public.check_ins c
-      where c.done_at is null and c.sent_at is null and c.ask_at <= now() and c.ask_at > now() - interval '2 hours'
-        and exists (select 1 from public.push_subscriptions s where s.user_id = c.user_id)
-      order by c.ask_at limit 100 for update skip locked
-    ), taken as (
-      update public.check_ins c set sent_at = now() from due where c.log_id = due.log_id returning c.log_id, c.user_id, c.method
-    )
-    select t.log_id, t.method, s.endpoint, s.p256dh, s.auth from taken t join public.push_subscriptions s on s.user_id = t.user_id;
-end $$;
-
-create or replace function public.drop_pushes(pass text, gone text[])
-returns void
-language plpgsql security definer set search_path = '' as $$
-begin
-  if not exists (select 1 from public.push_settings s where s.secret = pass) then
-    raise exception 'Not allowed';
-  end if;
-  delete from public.push_subscriptions s where s.endpoint = any(gone);
-end $$;
-
--- Runs every minute. Contacts the site only when a notification is due (or the keys still need making).
-create or replace function public.ping_check_ins()
-returns boolean
-language plpgsql security definer set search_path = '' as $$
-declare
-  s public.push_settings;
-begin
-  select * into s from public.push_settings;
-  if s.public_key is null then
-    if extract(minute from now())::integer % 5 <> 0 then return false; end if;
-  elsif not exists (
-    select 1 from public.check_ins c
-    where c.done_at is null and c.sent_at is null and c.ask_at <= now() and c.ask_at > now() - interval '2 hours'
-      and exists (select 1 from public.push_subscriptions p where p.user_id = c.user_id)
-  ) then
-    return false;
-  end if;
-  execute 'select net.http_post(url := $1, headers := $2, body := ''{}''::jsonb, timeout_milliseconds := 20000)'
-    using s.site_url || '/api/check-ins', jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || s.secret);
-  return true;
-end $$;
-
--- Supabase gives new functions to everyone by default, so each one is closed first, then opened to who needs it.
+-- Supabase gives new functions to everyone by default, so each one is closed first, then opened to members.
 revoke execute on function public.start_check_in(bigint, text), public.snooze_check_in(bigint), public.finish_check_in(bigint),
-  public.save_check_in(bigint, integer[], smallint, text), public.place_log_auto(bigint, bigint, bigint, bigint),
-  public.push_public_key(), public.save_push(text, text, text), public.remove_push(text),
-  public.push_keys(text, text, text), public.take_due_pushes(text), public.drop_pushes(text, text[]), public.ping_check_ins()
+  public.save_check_in(bigint, integer[], smallint, text), public.place_log_auto(bigint, bigint, bigint, bigint)
   from public, anon, authenticated;
 grant execute on function public.start_check_in(bigint, text), public.snooze_check_in(bigint), public.finish_check_in(bigint),
-  public.save_check_in(bigint, integer[], smallint, text), public.place_log_auto(bigint, bigint, bigint, bigint),
-  public.push_public_key(), public.save_push(text, text, text), public.remove_push(text)
+  public.save_check_in(bigint, integer[], smallint, text), public.place_log_auto(bigint, bigint, bigint, bigint)
   to authenticated;
-grant execute on function public.push_keys(text, text, text), public.take_due_pushes(text), public.drop_pushes(text, text[]) to anon, authenticated;
-
--- The timer. Skipped where these extensions don't exist (the test database).
-do $do$
-begin
-  if exists (select 1 from pg_available_extensions where name = 'pg_cron') and exists (select 1 from pg_available_extensions where name = 'pg_net') then
-    create extension if not exists pg_cron;
-    create extension if not exists pg_net;
-    perform cron.schedule('check-ins', '* * * * *', 'select public.ping_check_ins()');
-    -- The timer keeps a diary of every run; keep only the last day of it.
-    perform cron.schedule('check-ins-tidy', '17 9 * * *', $sql$delete from cron.job_run_details where end_time < now() - interval '1 day'$sql$);
-  end if;
-end $do$;
 
 notify pgrst, 'reload schema';

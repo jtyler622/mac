@@ -8,7 +8,6 @@ import SiteHeader from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import RankPopup, { type RankLog } from "./RankPopup";
 import FavoritesEditor, { type EditableFavorite } from "@/components/FavoritesEditor";
-import NotifyButton from "@/components/NotifyButton";
 import RecentStrains from "@/components/RecentStrains";
 import { fetchRecentStrains } from "@/lib/recent";
 import { cloudSizeCookie, readCloudSize } from "@/lib/cloud-size";
@@ -193,15 +192,14 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   );
 }
 
-/** After a quick log: when we'll ask how they feel, and the way to get it as a notification. */
+/** After a quick log: when the site will ask how they feel (CheckInPrompt). */
 async function AskLater({ logId }: { logId: number }) {
   const supabase = await createClient();
   const { data } = await supabase.from("check_ins").select("method").eq("log_id", logId).is("done_at", null).maybeSingle();
   const method = LOG_METHODS.find((m) => m.key === data?.method);
   return (
     <section className="ask-later" aria-label="Check-in">
-      {method && <p>We&apos;ll ask how you feel in <strong>{method.minutes} minutes</strong>.</p>}
-      {method && <NotifyButton />}
+      {method && <p>We&apos;ll ask how you feel in <strong>{method.minutes} minutes</strong>, right here on the site.</p>}
       <p className="small"><Link href={`/journal/${logId}/feel`}>{method ? "Answer now" : "Add how you feel"}</Link></p>
     </section>
   );

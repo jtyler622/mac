@@ -12,6 +12,12 @@ export type CheckInEntry = {
   allSmells: string[];
 };
 
+/** "Clove" and "Cloves" are one quick pick. */
+const noPlurals = (list: string[]) => {
+  const bare = (x: string) => x.toLowerCase().replace(/s$/, "");
+  return list.filter((x, i) => list.findIndex((y) => bare(y) === bare(x)) === i);
+};
+
 /** One of the person's own entries, with what the smell and feeling questions need. Null if it isn't theirs. */
 export async function loadCheckInEntry(supabase: SupabaseClient, logId: number, userId: string): Promise<CheckInEntry | null> {
   const [{ data }, { data: terpenes }] = await Promise.all([
@@ -38,7 +44,7 @@ export async function loadCheckInEntry(supabase: SupabaseClient, logId: number, 
     notes: row.notes ?? "",
     smells: row.smells ?? [],
     effectIds: row.log_tags.flatMap((t) => (t.kind === "effect" && t.effect_id ? [t.effect_id] : [])),
-    likelySmells: [...new Set(row.log_tags.flatMap((t) => (t.kind === "terpene" && t.terpene_id ? smellsOf.get(t.terpene_id) ?? [] : [])))].slice(0, 8),
+    likelySmells: noPlurals([...new Set(row.log_tags.flatMap((t) => (t.kind === "terpene" && t.terpene_id ? smellsOf.get(t.terpene_id) ?? [] : [])))]).slice(0, 8),
     allSmells: [...new Set([...smellsOf.values()].flat())].sort(),
   };
 }

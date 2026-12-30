@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { turnOffPush } from "@/lib/push";
 import FriendsPopup from "./FriendsPopup";
 
 const MEMBER_LINKS = [
@@ -55,14 +54,6 @@ export default function SiteNav() {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // This device stops getting the person's notifications first (waiting 2 seconds at most), then signs out.
-  async function signOut(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    await Promise.race([turnOffPush().catch(() => {}), new Promise((done) => setTimeout(done, 2000))]);
-    form.submit();
-  }
-
   if (signedIn === null) return <nav aria-busy="true" aria-label="Main" className="site-nav" />;
 
   const links = signedIn ? MEMBER_LINKS : VISITOR_LINKS;
@@ -90,7 +81,7 @@ export default function SiteNav() {
           ))}
           {signedIn ? (
             <li>
-              <form action="/auth/sign-out" method="post" onSubmit={signOut}>
+              <form action="/auth/sign-out" method="post">
                 <button type="submit" className="link-button nav-signout">Sign out</button>
               </form>
             </li>

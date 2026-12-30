@@ -104,7 +104,8 @@ export default function RankPopup({ log, others }: { log: RankLog; others: RankL
           <>
           <h2 id="rank-title">Which Do You Like More?</h2>
           <p className="muted small">
-            {auto ? "Your picks give it a rating." : `Both got ${log.hearts} ${log.hearts === 1 ? "heart" : "hearts"}.`} Pick {picks + 1} of up to {maxPicks}.
+            {auto ? "Your picks give it a rating." : `Both got ${log.hearts} ${log.hearts === 1 ? "heart" : "hearts"}.`}
+            {maxPicks > 1 || !auto ? ` Pick ${picks + 1} of up to ${maxPicks}.` : ""}
           </p>
           <div className="rank-pair">
             {card(log, true)}
