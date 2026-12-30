@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -119,7 +119,8 @@ function Dougy({ pathname }: { pathname: string }) {
   const isOpen = open !== null;
   const busy = useRef(false); // someone is reading his bubble, or told him to stay put
 
-  useEffect(() => {
+  // Before the page is painted, so he's never seen anywhere but where he was on the last one.
+  useLayoutEffect(() => {
     const w = new Walker(layer.current!, body.current!, canvas.current!);
     walker.current = w;
     w.start();
