@@ -1970,6 +1970,27 @@ for (const [name, sql] of [["Dougy", "20261230000200_dougy_picture.sql"], ["Shei
   else fail(`${name}'s picture wrong: ${JSON.stringify(got)}`);
 }
 
+// Sheila as a buddy: 420 points, only her owners can have her on their page, and anyone can go back to Dougy.
+{
+  const u = "00000000-0000-0000-0000-0000000093e2";
+  const file = readFileSync(path.join(root, "supabase/migrations/20261230000280_sheila_buddy.sql"), "utf8");
+  await db.exec("reset role; update public.invite_settings set invite_only = false");
+  await db.exec(signUp(u, "sheila_fan", "1990-01-01"));
+  await db.exec("update public.invite_settings set invite_only = true");
+  const item = (await db.query("select id, price, buddy_id from public.shop_items where kind = 'buddy' and name = 'Sheila'")).rows[0];
+  const set = async (b) => { await as(u); return one(`select public.set_buddy(${b}::smallint)`); };
+  const mine = () => one(`select buddy_id from public.profiles where id = '${u}'`);
+  await db.exec(`reset role; insert into public.buddy_gifts (to_user, points) values ('${u}', 420)`);
+  const got = [item.price, await set(item.buddy_id), await set(9999), await mine()];
+  got.push(await one(`select public.buy_shop_item(${item.id}::smallint)`), await set(item.buddy_id), (await mine()) === item.buddy_id);
+  await db.exec(`reset role; update public.shop_items set price = 300 where id = ${item.id}`);
+  await db.exec(file);
+  got.push(await one(`select price from public.shop_items where id = ${item.id}`), await set(null), await mine());
+  await db.exec(`reset role; update public.shop_items set price = 420 where id = ${item.id}; delete from auth.users where id = '${u}'`);
+  if (JSON.stringify(got) === JSON.stringify([420, "locked", "locked", null, "bought", "ok", true, 300, "ok", null])) console.log("ok  Sheila the buddy costs 420 points, and only her owners can put her on their page");
+  else fail(`Sheila the buddy wrong: ${JSON.stringify(got)}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

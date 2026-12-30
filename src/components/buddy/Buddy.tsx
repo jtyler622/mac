@@ -11,7 +11,9 @@ import { addToTry } from "@/app/try/actions";
 import { createClient } from "@/lib/supabase/client";
 import { announceGift, COME, type GiftKind } from "./DougyLike";
 import { controlAt, Walker } from "./motion";
-import { setBuddyHidden, setBuddyStay, useBuddyHidden, useBuddyStay } from "./settings";
+import type { Mover } from "./mover";
+import { BUDDIES, checkBuddy, setBuddyHidden, setBuddyStay, useBuddy, useBuddyHidden, useBuddyStay, type BuddyName } from "./settings";
+import { Swimmer } from "./swim";
 import { everyPageTip, loadGifts, loadTips, type Tip } from "./tips";
 import "./buddy.css";
 
@@ -46,12 +48,15 @@ const markSeen = (userId: string, key: string) => {
  * Dougy, the 8-bit orangutan (JT, 2026-12-30): he lives on the edges of the page, climbs them, and holds on to strain
  * clouds. When he has a tip he shows a "!" and waves; tapping him opens his speech bubble. Every
  * few minutes he likes a post or log on the page; the database decides when and which.
+ * Members who swapped points for Sheila the turtle can have her instead. She does the same things in her own way.
  */
 export default function Buddy() {
   const pathname = usePathname();
   const hidden = useBuddyHidden();
-  if (hidden !== false || AWAY.test(pathname)) return null;
-  return createPortal(<Dougy pathname={pathname} />, document.body);
+  const who = useBuddy();
+  useEffect(() => void checkBuddy(), [pathname]);
+  if (hidden !== false || who === null || AWAY.test(pathname)) return null;
+  return createPortal(<OnPage key={who} who={who} pathname={pathname} />, document.body);
 }
 
 /** Notes the page they're on, and says whether that makes all of them today. Says so once a day. */
@@ -105,12 +110,14 @@ const likeable = () =>
     button,
   }));
 
-function Dougy({ pathname }: { pathname: string }) {
+function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
   const layer = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const ripples = useRef<HTMLCanvasElement>(null); // Sheila's water
   const tap = useRef<HTMLButtonElement>(null);
-  const walker = useRef<Walker | null>(null);
+  const walker = useRef<Mover | null>(null);
+  const { name, animal } = BUDDIES[who];
   const [userId, setUserId] = useState<string | null>(null);
   const [waiting, setWaiting] = useState<Tip | null>(null); // the tip behind the "!"
   const [open, setOpen] = useState<{ tip: Tip | null; left: number; below: boolean } | null>(null);
@@ -121,11 +128,13 @@ function Dougy({ pathname }: { pathname: string }) {
 
   // Before the page is painted, so he's never seen anywhere but where he was on the last one.
   useLayoutEffect(() => {
-    const w = new Walker(layer.current!, body.current!, canvas.current!);
+    const w = who === "sheila"
+      ? new Swimmer(layer.current!, body.current!, canvas.current!, ripples.current!)
+      : new Walker(layer.current!, body.current!, canvas.current!);
     walker.current = w;
     w.start();
     return () => w.stop();
-  }, []);
+  }, [who]);
 
   useEffect(() => {
     createClient().auth.getSession().then(({ data }) => setUserId(data.session?.user.id ?? null), () => {});
@@ -142,8 +151,7 @@ function Dougy({ pathname }: { pathname: string }) {
       const next = all.find((t) => !seen.includes(t.key));
       if (!live || !next) return;
       setWaiting(next);
-      walker.current?.wave();
-      if (next.kind === "strain" && next.strong) walker.current?.hurry(true);
+      walker.current?.news(next.kind === "strain" && next.strong);
     }, Math.max(FIRST_TIP_MS, nextTipAt - Date.now()));
     return () => {
       live = false;
@@ -226,7 +234,9 @@ function Dougy({ pathname }: { pathname: string }) {
     let live = true;
     void createClient().rpc("buddy_every_page").then(({ data }) => {
       const gift = (data as { id: number; points: number }[] | null)?.[0];
-      if (gift && live) setWaiting(everyPageTip(gift.id, gift.points));
+      if (!gift || !live) return;
+      setWaiting(everyPageTip(gift.id, gift.points));
+      walker.current?.news(false);
     }, () => {});
     return () => {
       live = false;
@@ -250,8 +260,8 @@ function Dougy({ pathname }: { pathname: string }) {
   const gifting = open?.tip?.kind === "gift";
   useEffect(() => walker.current?.happy(gifting), [gifting]);
   useEffect(() => {
-    if (waiting?.kind === "gift") Walker.loadHappy();
-  }, [waiting]);
+    if (waiting?.kind === "gift" && who === "dougy") Walker.loadHappy();
+  }, [waiting, who]);
 
   function tapped(e: React.MouseEvent) {
     // A button or link of the site behind him comes first, so he's never in the way. (detail is 0 for the keyboard.)
@@ -262,7 +272,6 @@ function Dougy({ pathname }: { pathname: string }) {
   }
 
   function talk() {
-    walker.current?.touched();
     if (open) return close(true);
     announcePopup("buddy");
     // Keep the bubble inside the window: over his head, or under him when he's up high.
@@ -272,20 +281,19 @@ function Dougy({ pathname }: { pathname: string }) {
     setOpen({ tip: waiting, left: x - box.left, below: box.top < 290 });
     if (waiting && userId) markSeen(userId, waiting.key);
     setWaiting(null);
-    walker.current?.hurry(false);
-    walker.current?.hold(true);
-    walker.current?.wave();
+    walker.current?.talk();
   }
 
   return (
     <div ref={layer} className="buddy-layer" style={{ position: "fixed", bottom: 0 }}>
-      <div ref={body} className="buddy-body">
+      {who === "sheila" && <canvas ref={ripples} className="buddy-water" aria-hidden="true" />}
+      <div ref={body} className={`buddy-body ${who}${stay ? " still" : ""}`}>
         <canvas ref={canvas} width={80} height={80} aria-hidden="true" />
         <button
           ref={tap}
           type="button"
           className="buddy-tap"
-          aria-label={waiting ? "Dougy the orangutan has something for you" : "Dougy the orangutan"}
+          aria-label={waiting ? `${name} the ${animal} has something for you` : `${name} the ${animal}`}
           aria-expanded={isOpen}
           onClick={tapped}
           onPointerEnter={(e) => e.pointerType === "mouse" && hold(true)}
@@ -296,15 +304,16 @@ function Dougy({ pathname }: { pathname: string }) {
         {waiting && !open && <span className="buddy-alert" aria-hidden="true">!</span>}
         {gifting && <Sparkles key={open?.tip?.key} x="50%" y="34%" />}
         {open && (
-          <Bubble key={open.tip?.key ?? "hello"} tip={open.tip} member={userId !== null} left={open.left} below={open.below} stay={stay} onStay={() => setBuddyStay(!stay)} onClose={close} />
+          <Bubble key={open.tip?.key ?? "hello"} who={who} tip={open.tip} member={userId !== null} left={open.left} below={open.below} stay={stay} onStay={() => setBuddyStay(!stay)} onClose={close} />
         )}
       </div>
-      <p className="sr-only" role="status">{waiting ? "Dougy has something for you." : ""}</p>
+      <p className="sr-only" role="status">{waiting ? `${name} has something for you.` : ""}</p>
     </div>
   );
 }
 
-function Bubble({ tip, member, left, below, stay, onStay, onClose }: {
+function Bubble({ who, tip, member, left, below, stay, onStay, onClose }: {
+  who: BuddyName;
   tip: Tip | null;
   member: boolean;
   left: number;
@@ -314,6 +323,7 @@ function Bubble({ tip, member, left, below, stay, onStay, onClose }: {
   onClose: (refocus: boolean) => void;
 }) {
   const box = useRef<HTMLElement>(null);
+  const { name, them } = BUDDIES[who];
   const titleId = useId();
   const [adding, setAdding] = useState<"no" | "busy" | "done">("no");
   const [error, setError] = useState<string | null>(null);
@@ -338,14 +348,14 @@ function Bubble({ tip, member, left, below, stay, onStay, onClose }: {
       style={{ left }}
       onKeyDown={(e) => e.key === "Escape" && onClose(true)}
     >
-      <h2 id={titleId}>Dougy</h2>
-      <button type="button" className="buddy-close" aria-label="Close Dougy's speech bubble" onClick={() => onClose(true)}>×</button>
+      <h2 id={titleId}>{name}</h2>
+      <button type="button" className="buddy-close" aria-label={`Close ${name}'s speech bubble`} onClick={() => onClose(true)}>×</button>
       {tip ? (
         <p>{tip.text}</p>
       ) : member ? (
         <p>Hey! I look for strains and people that fit your Terpene Profile. When you see a <strong>!</strong> over my head, tap me.</p>
       ) : (
-        <p>Hey! I&apos;m Dougy. Make an account and I&apos;ll look for strains that fit you.</p>
+        <p>Hey! I&apos;m {name}. Make an account and I&apos;ll look for strains that fit you.</p>
       )}
       <div className="buddy-actions">
         {tip?.kind === "strain" && (adding === "done" ? (
@@ -366,8 +376,8 @@ function Bubble({ tip, member, left, below, stay, onStay, onClose }: {
       </div>
       {error && <p className="buddy-error" role="alert">{error}</p>}
       <div className="buddy-foot">
-        <button type="button" className="link-button" aria-pressed={stay} onClick={onStay}>{stay ? "Let him move" : "Stay put"}</button>
-        <button type="button" className="link-button" onClick={() => setBuddyHidden(true)}>Hide Dougy</button>
+        <button type="button" className="link-button" aria-pressed={stay} onClick={onStay}>{stay ? `Let ${them} move` : "Stay put"}</button>
+        <button type="button" className="link-button" onClick={() => setBuddyHidden(true)}>Hide {name}</button>
       </div>
       <p className="muted" style={{ fontSize: "0.78rem" }}>You can change this any time at the bottom of the page.</p>
     </section>

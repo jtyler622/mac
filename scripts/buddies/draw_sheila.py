@@ -348,5 +348,7 @@ if __name__ == '__main__':
     for r, a in enumerate(only):
         meta['anims'][a] = {'row': r, 'frames': ANIMS[a][0], 'fps': ANIMS[a][1]}
         for i in range(ANIMS[a][0]): sheet.paste(Image.fromarray(frames[a, i]), (i * N, r * N))
-    sheet.save(f'{out_dir}/sheila.png', optimize=True)
+    a = np.array(sheet); cols, idx = np.unique(a.reshape(-1, 4), axis=0, return_inverse=True)  # few colours, so a small file
+    small = Image.fromarray(idx.reshape(a.shape[:2]).astype(np.uint8), 'P'); small.putpalette(cols[:, :3].tobytes())
+    small.save(f'{out_dir}/sheila.png', optimize=True, transparency=bytes(cols[:, 3].tolist()))
     json.dump(meta, open(f'{out_dir}/sheila.json', 'w'))

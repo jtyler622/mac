@@ -8,6 +8,7 @@
  * His pictures come from scripts/buddies/draw_dougy.py; the numbers below must match it. Everything moves in steps
  * of whole frames, so his planted hands and feet never slide.
  */
+import type { Mover } from "./mover";
 import { keepPlace, lastPlace, type Place } from "./place";
 
 const SHEET = "/buddies/dougy.png";
@@ -108,7 +109,7 @@ export function controlAt(x: number, y: number, him: Element): HTMLElement | nul
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(list: T[]): T | undefined => list[Math.floor(Math.random() * list.length)];
 
-export class Walker {
+export class Walker implements Mover {
   private x = 0; // left edge of his box in the window
   private up = 0; // height above the ground
   private dir: Side = 1;
@@ -227,14 +228,28 @@ export class Walker {
     this.wake();
   }
 
-  wave() {
+  /** A tip: he waves, and runs over when it's a really good one. */
+  news(strong: boolean) {
+    this.wave();
+    if (strong) this.hurry(true);
+  }
+
+  /** They tapped him, and his speech bubble opens. */
+  talk() {
+    this.touched();
+    this.hurry(false);
+    this.hold(true);
+    this.wave();
+  }
+
+  private wave() {
     if (this.frozen || this.where !== "ground") return;
     this.set("wave");
     this.left = 12;
   }
 
   /** They tapped him: he isn't lonely any more. */
-  touched() {
+  private touched() {
     touch();
     if (this.anim === "scratch") this.left = Math.min(this.left, 10);
   }
@@ -260,7 +275,7 @@ export class Walker {
   }
 
   /** He has something good to tell: he comes down and runs back and forth for a while. */
-  hurry(on: boolean) {
+  private hurry(on: boolean) {
     this.hurryUntil = on ? Date.now() + HURRY_MS : 0;
   }
 
