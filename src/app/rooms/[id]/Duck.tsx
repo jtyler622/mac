@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import Sparkles from "./Sparkles";
+import Sparkles from "@/components/Sparkles";
 
 // The flight is the CSS animation sr-duck-fly in rooms.css: 7.8 s across in little 8-bit steps,
 // except the 35-minute duck, which is fast (4.3 s) (JT).

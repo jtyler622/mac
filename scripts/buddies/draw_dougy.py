@@ -9,6 +9,7 @@ from PIL import Image
 N, GROUND, WALL = 80, 77, 62
 STEP = 3  # pixels he travels per frame, so planted hands and feet never slide
 RUN_STEP = 5  # the same when he runs on all fours
+ACROSS_STEP = 10  # and hand over hand under a cloud
 def rgb(h): return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
 INK = rgb('14100f')
 FUR = [rgb(c) for c in ('9c4120', 'bd5a2a', 'dd7434', 'ee9150')]
@@ -111,6 +112,8 @@ def torso(f, cx, cy, belly=True):
         f.a[b] = np.c_[np.array(SKIN, np.uint8)[w[b]], np.full(b.sum(), 255, np.uint8)]
         f.px(cx + 6, cy + 7, SKIN[0])
 
+HAPPY = False  # draws his eyes closed in two happy curves, for when he hands over a Joint Point
+
 def head(f, cx, cy, blink=False, look=0, hat=True, smile=False):
     cx, cy = round(cx), round(cy)
     # hair behind the face
@@ -127,9 +130,12 @@ def head(f, cx, cy, blink=False, look=0, hat=True, smile=False):
     b = (np.abs(X - cx - 2.5) <= edge) & (d >= 0) & (d <= 9)
     f.part(b, np.round(2.3 - d * .1 + (noise(X, np.floor(Y / 2), 3) - .5) * 1.7), FUR, skip=Y < cy + 5)
     for k in range(-2, 4): f.px(cx + 2 + k, cy + 5, INK)
-    if smile: f.px(cx - 1, cy + 4, INK); f.px(cx + 6, cy + 4, INK)
+    if smile or HAPPY: f.px(cx - 1, cy + 4, INK); f.px(cx + 6, cy + 4, INK)
     # eyes and nose
-    for ex in (cx, cx + 5):
+    for ex, lash in ((cx - 2, -1), (cx + 4, 4)) if HAPPY else ():
+        for k, up in ((0, 0), (1, 1), (2, 1), (3, 0)): f.px(ex + k, cy - up, INK)
+        f.px(ex + lash, cy - 1, INK)
+    for ex in () if HAPPY else (cx, cx + 5):
         if blink: f.px(ex, cy, SKIN[0]); f.px(ex + 1, cy, SKIN[0])
         else:
             f.px(ex + look, cy - 1, INK); f.px(ex + look, cy, INK)
@@ -290,6 +296,18 @@ def dangle(i, hat):
     return spread(hip, sh, (f_near[0], f_near[1] + kick * .6), hold, (hip[0] - 9 - kick, min(76, hip[1] + 14)), (hip[0] + 5 - kick, min(76, hip[1] + 15)),
                   (at(27, -8)[0], at(27, -8)[1] - 2), hat, smile=True, blink=i == 6)
 
+def across(i, hat):
+    """Hand over hand along the bottom of a cloud. The hand that holds on stays on y=11, like in dangle."""
+    def hold(p):  # holding for 4 frames while his body passes under it, then reaching ahead
+        p %= 8
+        if p < 4: return WALL - p * ACROSS_STEP, 11
+        q = (p - 3) / 5
+        return 32 + 30 * q, 11 + 9 * math.sin(math.pi * q)
+    a = i / 8 * 2 * math.pi; sw = 3 * math.sin(2 * a); b = abs(math.sin(a)) * 1.5
+    sh = (43, 42 + b); hip = (41 - sw * 1.4, 60 + b)
+    return spread(hip, sh, hold(i), hold(i + 4), (hip[0] - 9 - sw, hip[1] + 14), (hip[0] + 9 - sw, hip[1] + 12),
+                  (sh[0] + 4, sh[1] - 3), hat, smile=True)
+
 def sit(i, hat):
     """A break: sitting with his hands on his feet, breathing slowly, then nodding off."""
     f = Frame(); b = [0, 0, 1, 1, 1, 1, 0, 0][i]
@@ -322,7 +340,7 @@ def scratch(i, hat):
 ANIMS = {
     'idle': (8, 5, lambda i, h: standing([0, 0, 0, 1, 1, 1, 1, 0][i], hat=h, blink=i == 5)),
     'walk': (8, 9, walk), 'climb': (8, 8, climb), 'hang': (8, 4, hang), 'wave': (4, 7, wave), 'leap': (4, 9, leap),
-    'run': (8, 14, run), 'swing': (8, 12, swing), 'dangle': (8, 6, dangle), 'sit': (8, 3, sit), 'scratch': (8, 5, scratch),
+    'run': (8, 14, run), 'swing': (8, 12, swing), 'dangle': (8, 6, dangle), 'sit': (8, 3, sit), 'scratch': (8, 5, scratch), 'across': (8, 5, across),
 }
 
 def portrait():
@@ -345,4 +363,9 @@ if __name__ == '__main__':
             meta['anims'][name] = {'row': r, 'frames': n, 'fps': fps}
             for i in range(n): sheet.paste(Image.fromarray(fn(i, hat)), (i * N, r * N))
         sheet.save(f"{out}/dougy{'' if hat else '-no-hat'}.png", optimize=True)
+    HAPPY = True
+    sheet = Image.new('RGBA', (N * 8, N * len(ANIMS)))
+    for r, (n, fps, fn) in enumerate(ANIMS.values()):
+        for i in range(n): sheet.paste(Image.fromarray(fn(i, True)), (i * N, r * N))
+    sheet.save(f'{out}/dougy-happy.png', optimize=True)
     json.dump(meta, open(f'{out}/dougy.json', 'w'))

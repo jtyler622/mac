@@ -1,6 +1,7 @@
 /**
  * How Dougy the 8-bit orangutan moves (JT, 2026-12-30): he spends most of his time climbing the sides of the window
- * and swinging from cloud to cloud, with breaks in between. On the ground he walks slowly, or runs on all fours when
+ * and travelling from cloud to cloud, one side of the page to the other: he holds their sides, swings hand over hand
+ * along the bottom of them, and stops to hang on the way. On the ground he walks slowly, or runs on all fours when
  * he has a good match to tell someone about or a post to like.
  * On pages with no clouds, with brand-new members, and when nobody has tapped him for 10 minutes, he mostly sits on
  * the floor and scratches his head.
@@ -8,11 +9,13 @@
  * of whole frames, so his planted hands and feet never slide.
  */
 const SHEET = "/buddies/dougy.png";
+const HAPPY_SHEET = "/buddies/dougy-happy.png"; // the same pictures with his eyes closed in happy curves
 const N = 80; // each picture is 80 x 80 pixels
 const FLOOR = 79; // his feet stand on this row
 const WALL = 62; // his hands hold a wall at this column
 const STEP = 3; // pixels per frame
 const RUN_STEP = 5;
+const ACROSS_STEP = 10;
 const ANIMS = {
   idle: { row: 0, frames: 8, fps: 5 },
   walk: { row: 1, frames: 8, fps: 8 },
@@ -25,9 +28,11 @@ const ANIMS = {
   dangle: { row: 8, frames: 8, fps: 7 },
   sit: { row: 9, frames: 8, fps: 3 },
   scratch: { row: 10, frames: 8, fps: 5 },
+  across: { row: 11, frames: 8, fps: 5 },
 } as const;
 type Anim = keyof typeof ANIMS;
 const DANGLE_DROP = 13; // his hand is this much higher in the dangle pictures, so he hangs that much lower
+const HAND = { x: 59, y: 11 }; // the hand that holds on in the dangle pictures
 
 /** The clouds he can hold on to. */
 const CLOUDS = ".cloud-open > .strain-cloud, .picked-cloud, .discover-cloud, .post-card";
@@ -41,13 +46,17 @@ const TOUCHED = "sesh-buddy-touched";
 type Side = 1 | -1;
 type Where = "ground" | "wall" | "air" | "cloud";
 type Spot = { x: number; up: number; rect: DOMRect };
-/** at: how far above the middle of the cloud he holds on. */
-type Grip = { el: Element; side: Side; left: number; at: number };
+/**
+ * side: which side of the cloud he holds, or 0 for its bottom edge.
+ * at: how far from the middle he holds on: up for a side, to the right for the bottom.
+ */
+type Grip = { el: Element; side: Side | 0; left: number; at: number };
 type Target = { grip: Grip } | { wall: Side; up: number } | null; // null: he lets go
 
 /** Kept between pages, so he carries on where he was. */
 let last: { x: number; dir: Side } | null = null;
 let picture: HTMLImageElement | null = null;
+let happyPicture: HTMLImageElement | null = null;
 
 /** When someone last tapped him (or when they came to the site). */
 let touchedAt = 0;
@@ -91,6 +100,7 @@ export class Walker {
   private goal = 0;
   private jump: { from: { x: number; up: number }; to: Target; tick: number; ticks: number } | null = null;
   private grip: Grip | null = null;
+  private heading: Side = -1; // which way across the page he's travelling
   private moves = 0; // things left to do on this cloud
   private hops = 0; // clouds and walls since he last touched the ground
   private recent: Element[] = []; // clouds he was on lately
@@ -98,6 +108,7 @@ export class Walker {
   private hurryUntil = 0;
   private errand: { button: Element; cloud: Element | null; done: () => void } | null = null;
   private isNew = false;
+  private isHappy = false;
   private held = false;
   private still = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -112,7 +123,7 @@ export class Walker {
     this.resize();
     // The first time, he comes in near the right side but clear of the friends button.
     this.x = last?.x ?? this.width() - N * this.scale - 60;
-    this.dir = last?.dir ?? -1;
+    this.dir = this.heading = last?.dir ?? -1;
     this.calmUntil = Date.now() + 3000;
     if (!picture) {
       picture = new Image();
@@ -173,6 +184,21 @@ export class Walker {
   /** A member who hasn't logged, posted or liked anything yet. */
   setNew(isNew: boolean) {
     this.isNew = isNew;
+  }
+
+  /** Gets his happy face ready, so it's there the moment they tap him. */
+  static loadHappy() {
+    if (happyPicture) return;
+    happyPicture = new Image();
+    happyPicture.src = HAPPY_SHEET;
+  }
+
+  /** Closes his eyes in two happy curves while he hands over a Joint Point. */
+  happy(on: boolean) {
+    this.isHappy = on;
+    if (on) Walker.loadHappy();
+    if (on && !happyPicture!.complete) happyPicture!.addEventListener("load", this.draw, { once: true });
+    this.draw();
   }
 
   /** He has something good to tell: he comes down and runs back and forth for a while. */
@@ -266,6 +292,7 @@ export class Walker {
     const running = this.fast();
     if (running !== (this.anim === "run")) this.set(running ? "run" : "walk");
     this.x += (running ? RUN_STEP : STEP) * this.scale * this.dir;
+    this.heading = this.dir;
     const lounging = this.lounging();
     if (lounging && this.frame > 6 && Math.random() < 0.08 && !this.covers(this.x, 0)) return this.pause();
     if (!lounging && !running && Date.now() > this.calmUntil) {
@@ -301,6 +328,7 @@ export class Walker {
 
   private startWall(way: Side) {
     this.where = "wall";
+    this.heading = this.dir > 0 ? -1 : 1; // next, across to the other side
     this.way = way;
     this.goal = way > 0 ? Math.max(this.up, this.wallTop() * (this.lounging() ? between(0.25, 0.5) : between(0.45, 1))) : this.up * between(0, 0.6);
     if (this.goal < 40) this.goal = 0;
@@ -322,8 +350,8 @@ export class Walker {
     }
     if (this.anim === "hang") {
       if (--this.left > 0) return;
-      if (Date.now() > this.calmUntil && this.hops < 8 && !this.lounging()) {
-        const next = pick(this.clouds(REACH).slice(0, 4));
+      if (Date.now() > this.calmUntil && this.hops < 16 && !this.lounging()) {
+        const next = this.nextCloud();
         if (next) return this.go({ grip: next.grip });
       }
       return this.startWall(this.up < this.wallTop() * 0.35 && Math.random() < 0.7 && !this.lounging() ? 1 : -1);
@@ -348,6 +376,17 @@ export class Walker {
   /** Where his box goes when he holds a cloud's side: beside it if there's room, or over its empty rim if not. */
   private spot(grip: Grip): Spot {
     const r = grip.el.getBoundingClientRect();
+    if (grip.side === 0) {
+      // Under it. He faces the way he's going, and his hand is on the edge.
+      const off = Math.min(1, Math.abs(grip.at) / (r.width / 2 || 1));
+      const y = r.bottom - r.height * (0.05 + 0.3 * (1 - Math.sqrt(1 - off * off)));
+      const x = r.left + r.width / 2 + grip.at;
+      return {
+        x: x - (this.heading > 0 ? HAND.x : N - HAND.x) * this.scale,
+        up: window.innerHeight - FLOOR * this.scale - (y - HAND.y * this.scale),
+        rect: r,
+      };
+    }
     // A strain cloud starts a little inside its box, and every cloud is rounder towards the top and bottom.
     const off = Math.min(1, Math.abs(grip.at) / (r.height / 2 || 1));
     const inset = r.width * ((grip.el.matches(".post-card") ? 0 : 0.07) + 0.35 * (1 - Math.sqrt(1 - off * off)));
@@ -362,7 +401,7 @@ export class Walker {
     };
   }
 
-  private fits = (s: Spot) => s.up >= 30 && s.up <= this.ceiling();
+  private fits = (s: Spot) => s.up >= 20 && s.up <= this.ceiling();
 
   /** Clouds he can get to from here with a jump of this many of his pixels, nearest first. */
   private clouds(reach: number): { grip: Grip; spot: Spot }[] {
@@ -371,15 +410,22 @@ export class Walker {
       if (el === this.grip?.el || this.recent.includes(el)) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 130 || r.bottom < 0 || r.top > window.innerHeight) continue;
-      for (const side of [-1, 1] as Side[]) {
-        const grip = { el, side, left: r.left, at: 0 };
+      for (const side of [-1, 1, 0] as const) {
+        const grip: Grip = { el, side, left: r.left, at: side === 0 ? -this.heading * r.width * 0.24 : 0 };
         const spot = this.spot(grip);
         const far = Math.hypot(spot.x - this.x, this.where === "ground" ? 0 : spot.up - this.up);
-        if (far > reach * this.scale || !this.fits(spot) || this.crowded(spot, el) || this.covers(spot.x, spot.up)) continue;
+        if (far > reach * this.scale || !this.fits(spot)) continue;
+        // Hanging under a cloud he may cover a little of the one below (JT); taps on its buttons go through him.
+        if (side !== 0 && (this.crowded(spot, el) || this.covers(spot.x, spot.up))) continue;
         found.push({ grip, spot, far });
       }
     }
     return found.sort((a, b) => a.far - b.far);
+  }
+
+  /** The next cloud on his way across the page: one of the nearest few ahead of him. */
+  private nextCloud() {
+    return pick(this.clouds(REACH).filter((c) => (c.spot.x - this.x) * this.heading > 24 * this.scale).slice(0, 3));
   }
 
   /** True when holding on there would put him over another cloud. */
@@ -411,7 +457,7 @@ export class Walker {
   private onCloud() {
     const g = this.grip!;
     const spot = this.spot(g);
-    const drop = this.anim === "dangle" ? DANGLE_DROP * this.scale : 0;
+    const drop = this.anim === "dangle" && g.side !== 0 ? DANGLE_DROP * this.scale : 0;
     const top = window.innerHeight - FLOOR * this.scale - spot.up;
     // He scrolls with the page, and drops off if the cloud leaves the screen or moves sideways.
     if (!g.el.isConnected || spot.rect.width === 0 || Math.abs(spot.rect.left - g.left) > 6) return this.go(null);
@@ -427,6 +473,7 @@ export class Walker {
       else return this.leave();
     }
     if (!this.held && this.fast()) return this.go(null);
+    if (g.side === 0) return this.under(g, spot);
     if (this.held) {
       if (this.anim !== "hang") this.rest("hang", 4);
       return;
@@ -439,7 +486,9 @@ export class Walker {
     }
     if (--this.left > 0) return;
     if (this.moves-- <= 0) return this.leave();
-    // Something else to do here: swing from one hand, or climb along the side.
+    // Something else to do here: get under the cloud, swing from one hand, or climb along the side.
+    const below: Grip = { el: g.el, side: 0, left: g.left, at: -this.heading * spot.rect.width * 0.24 };
+    if (g.side === -this.heading && Math.random() < 0.6 && this.fits(this.spot(below))) return this.go({ grip: below });
     const at = spot.rect.height * between(0.1, 0.26) * (g.at > 0 ? -1 : 1);
     const there = this.spot({ ...g, at });
     if (Math.random() < 0.5 && this.fits(there) && !this.covers(there.x, there.up)) {
@@ -454,17 +503,41 @@ export class Walker {
     }
   }
 
+  /** Under a cloud: hangs, goes hand over hand to the other end, hangs again, and swings on. */
+  private under(g: Grip, spot: Spot) {
+    if (this.anim === "across" && !this.held) {
+      g.at += ACROSS_STEP * this.scale * this.heading;
+      if ((this.goal - g.at) * this.heading <= 0) this.dangle(1, 3);
+      else if (Math.random() < 0.02) this.dangle(1, 2);
+      return;
+    }
+    if (this.anim !== "dangle") this.dangle(1, 2);
+    if (this.held || --this.left > 0) return;
+    const end = this.heading * spot.rect.width * 0.26;
+    if ((end - g.at) * this.heading <= 2 * ACROSS_STEP * this.scale) return this.leave();
+    this.goal = end;
+    this.set("across");
+  }
+
+  private dangle(from: number, to: number) {
+    this.set("dangle");
+    this.left = 8 * Math.round(between(from, to));
+  }
+
   /** Off to the next cloud, the side of the window or the ground. */
   private leave() {
     const like = this.errand && this.toLike();
     if (like) return this.go({ grip: like });
-    if (this.errand || this.hops >= 8 || this.lounging()) return this.go(null);
-    const next = pick(this.clouds(REACH).slice(0, 4));
-    const side: Side = this.x + (N / 2) * this.scale > this.width() / 2 ? 1 : -1;
+    if (this.errand || this.hops >= 16 || this.lounging()) return this.go(null);
+    const next = this.nextCloud();
+    const side = this.heading;
     const nearWall = Math.abs(this.edge(side) - this.x) <= REACH * this.scale && this.wallTop() >= 60;
-    if (next && (!nearWall || Math.random() < 0.7)) return this.go({ grip: next.grip });
+    if (next) return this.go({ grip: next.grip });
     if (nearWall) return this.go({ wall: side, up: Math.max(40, Math.min(this.wallTop(), this.up + between(-60, 40))) });
-    this.go(null);
+    // Nothing further this way: back the way he came, or down.
+    this.heading = side > 0 ? -1 : 1;
+    const back = this.nextCloud();
+    this.go(back && Math.random() < 0.7 ? { grip: back.grip } : null);
   }
 
   // ---- In the air
@@ -506,6 +579,11 @@ export class Walker {
     }
     const t = Math.min(1, (j.tick - crouch) / j.ticks);
     const to = "grip" in j.to ? this.spot(j.to.grip) : { x: this.edge(j.to.wall), up: j.to.up };
+    if ("grip" in j.to && (!j.to.grip.el.isConnected || to.up < 0 || to.up > window.innerHeight - 60)) {
+      // The page scrolled away from under him, or the cloud is gone: he drops from where he is.
+      if (this.errand?.cloud === j.to.grip.el) this.finish();
+      return this.go(null);
+    }
     this.frame = this.anim === "swing" ? Math.min(7, Math.floor(t * 8)) : 1 + (j.tick % 2);
     // Up and over from the ground; down and through, like on a vine, from anywhere else.
     const curve = crouch ? 26 : -Math.min(30, j.ticks * 1.4);
@@ -518,6 +596,7 @@ export class Walker {
     this.up = to.up;
     if ("wall" in j.to) {
       this.dir = j.to.wall;
+      this.heading = this.dir > 0 ? -1 : 1;
       this.where = "wall";
       this.recent = [];
       return this.rest("hang", between(4, 10));
@@ -525,15 +604,12 @@ export class Walker {
     const { grip } = j.to;
     const { rect } = to as Spot;
     const liking = this.errand?.cloud === grip.el;
-    if (!grip.el.isConnected || rect.bottom < 0 || rect.top > window.innerHeight) {
-      if (liking) this.finish();
-      return this.go(null);
-    }
     this.grip = { ...grip, left: rect.left };
-    this.dir = grip.side < 0 ? 1 : -1;
+    this.dir = grip.side === 0 ? this.heading : grip.side < 0 ? 1 : -1;
     this.where = "cloud";
     this.recent = [grip.el, ...this.recent].slice(0, 2);
-    this.rest("hang", liking ? 16 : between(6, 14));
+    if (grip.side === 0) this.dangle(1, 2);
+    else this.rest("hang", liking ? 16 : between(6, 14));
     this.moves = liking ? 0 : Math.round(between(1, 3));
     if (liking) this.finish();
   }
@@ -589,6 +665,7 @@ export class Walker {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, N, N);
     if (this.dir < 0) g.setTransform(-1, 0, 0, 1, N, 0);
-    g.drawImage(picture, (this.frame % a.frames) * N, a.row * N, N, N, 0, 0, N, N);
+    const face = this.isHappy && happyPicture?.complete && happyPicture.naturalWidth > 0 ? happyPicture : picture;
+    g.drawImage(face, (this.frame % a.frames) * N, a.row * N, N, N, 0, 0, N, N);
   };
 }

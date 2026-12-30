@@ -14,7 +14,7 @@ import Comments from "./Comments";
 import Floaters from "./Floaters";
 import InviteDialog from "./InviteDialog";
 import Duck from "./Duck";
-import Sparkles from "./Sparkles";
+import Sparkles from "@/components/Sparkles";
 import OnlineFriends from "./OnlineFriends";
 import VibeTicker from "./VibeTicker";
 import RoomQuestion from "./RoomQuestion";
