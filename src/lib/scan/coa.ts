@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { embeddedData, pairsIn, type Pair } from "./embedded";
+import { readRetailId } from "./retail-id";
 import { safeFetch, type Fetched } from "./safeFetch";
 
 /**
@@ -315,6 +316,19 @@ async function aiOrNull(input: AiInput) {
 export async function readPackageLink(link: string): Promise<ScanResult> {
   const first = await safeFetch(link);
   let report: Fetched = first;
+  // 1a4.com codes: no need to read the page, its numbers come straight from their own address.
+  const retail = await readRetailId(first.url);
+  if (retail?.length) {
+    const found = readPairs(retail);
+    if (found.terpenes.length || found.brand || found.strain) {
+      return {
+        sourceUrl: first.url, coaUrl: first.url, ...found, method: "text",
+        note: found.terpenes.length
+          ? "Read from the lab report. Double-check the numbers against the report."
+          : "This package's report doesn't list any terpenes.",
+      };
+    }
+  }
   // A web page often just links to the PDF: follow the most likely link.
   if (!isPdf(first) && first.contentType.includes("html")) {
     for (const href of pdfLinks(first.body.toString("utf8"), first.url)) {
