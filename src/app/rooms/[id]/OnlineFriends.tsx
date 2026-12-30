@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import SideDrawer from "@/components/SideDrawer";
+import InviteLink from "@/components/InviteLink";
 import { inviteToRoom } from "../actions";
 
 type Friend = { user_id: string; username: string; display_name: string; avatar_path: string | null; relation: string; online: boolean };
@@ -67,6 +68,7 @@ export default function OnlineFriends({ roomId, isHost }: { roomId: string; isHo
           ))}
         </ul>
       )}
+      <InviteLink />
     </SideDrawer>
   );
 }

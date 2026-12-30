@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import InviteLink from "@/components/InviteLink";
 import { startRoom } from "../actions";
 
 export type CirclePerson = { user_id: string; username: string; display_name: string; avatar_path: string | null; relation: string };
@@ -127,6 +128,7 @@ export default function StartRoomForm({ username, topics, circle, lockedOut, ini
                     </ul>
                   </>
                 )}
+                <InviteLink />
               </fieldset>
 
               <p className="room-clip-note small">✂️ Anyone in the room can clip the last 15 seconds. You choose what gets posted.</p>

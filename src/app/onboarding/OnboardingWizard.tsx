@@ -1,5 +1,6 @@
 "use client";
 
+import InviteLink from "@/components/InviteLink";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -185,7 +186,7 @@ export default function OnboardingWizard({ data }: { data: OnboardingData }) {
 
       {current === "buddy" && <BuddyStep buddies={data.buddies} buddyId={buddyId} setBuddyId={setBuddyId} />}
 
-      {current === "invite" && <InviteStep username={data.username} />}
+      {current === "invite" && <InviteStep />}
 
       {error && <p className="form-error" role="alert">{error}</p>}
 
@@ -478,47 +479,12 @@ function BuddyStep({
   );
 }
 
-function InviteStep({ username }: { username: string }) {
-  const [copied, setCopied] = useState(false);
-  const [link, setLink] = useState("");
-  const [canShare, setCanShare] = useState(false);
-  useEffect(() => {
-    // window and navigator are only available in the browser.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLink(`${window.location.origin}/${username ? `?from=${encodeURIComponent(username)}` : ""}`);
-    setCanShare(typeof navigator.share === "function");
-  }, [username]);
-  const text = "Come log strains with me on Let's Sesh and find your Terpene Profile.";
-
-  async function share() {
-    try {
-      await navigator.share({ title: "Let's Sesh", text, url: link });
-    } catch {
-      /* closed the share sheet */
-    }
-  }
-  async function copy() {
-    await navigator.clipboard.writeText(link);
-    setCopied(true);
-  }
-
+function InviteStep() {
   return (
     <section>
       <h1>Invite your friends</h1>
-      <p className="muted">Sesh is better together. Send your crew a link, and add friends by username anytime from the ☁️ Friends button.</p>
-      <div className="invite-box cloud-search">
-        <span className="invite-link">{link}</span>
-      </div>
-      <div className="chips">
-        {canShare && (
-          <button type="button" className="chip cloud-chip selected" onClick={share}>
-            Share invite
-          </button>
-        )}
-        <button type="button" className="chip cloud-chip" onClick={copy}>
-          {copied ? "Copied!" : "Copy link"}
-        </button>
-      </div>
+      <p className="muted">It&apos;s better together. Your personal link is the way in for new friends, and you can find it anytime from the ☁️ Friends button.</p>
+      <InviteLink open />
     </section>
   );
 }

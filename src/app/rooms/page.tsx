@@ -3,7 +3,6 @@ import { RequestTopic, TopicAsks, type TopicAsk } from "./TopicRequest";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import CloudShape from "@/components/CloudShape";
 import { createClient } from "@/lib/supabase/server";
@@ -55,10 +54,10 @@ export default function RoomsHome({ searchParams }: PageProps<"/rooms">) {
 async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searchParams"] }) {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
-  if (!auth?.claims) redirect("/sign-in?next=/rooms");
   const params = await searchParams;
   const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const topicFilter = Number(pick(params.topic)) || null;
+  if (!auth?.claims) return <VisitorHome topicFilter={topicFilter} />;
   const q = pick(params.q).trim().toLowerCase();
   const sort = pick(params.sort) === "new" ? "new" : "popular";
 
@@ -100,17 +99,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
     <div className="rooms-layout">
       {/* Topics open from a side bar on the left, over the page, so the room clouds never move (JT). */}
       <SideDrawer title="Live Sesh Topics" tabLabel="Topics" storageKey="rooms-topics">
-        <ul className="rooms-topics">
-          <li><Link href="/rooms" aria-current={!topicFilter ? "page" : undefined}>All topics</Link></li>
-          {topics.map((t) => (
-            <li key={t.id}>
-              <Link href={`/rooms?topic=${t.id}`} aria-current={topicFilter === t.id ? "page" : undefined}>
-                {t.name}
-                {liveByTopic.get(t.id) ? <span className="rooms-topic-live">{liveByTopic.get(t.id)} live</span> : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <TopicList topics={topics} topicFilter={topicFilter} liveByTopic={liveByTopic} />
         <RequestTopic />
         <TopicAsks asks={topicAsks} isAdmin={isAdmin} />
       </SideDrawer>
@@ -197,6 +186,79 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
           </ul>
         )}
         <Schedule items={upcoming} topics={topics} topicFilter={topicFilter} />
+      </section>
+    </div>
+  );
+}
+
+function TopicList({ topics, topicFilter, liveByTopic }: { topics: { id: number; name: string }[]; topicFilter: number | null; liveByTopic: Map<number, number> }) {
+  return (
+    <ul className="rooms-topics">
+      <li><Link href="/rooms" aria-current={!topicFilter ? "page" : undefined}>All topics</Link></li>
+      {topics.map((t) => (
+        <li key={t.id}>
+          <Link href={`/rooms?topic=${t.id}`} aria-current={topicFilter === t.id ? "page" : undefined}>
+            {t.name}
+            {liveByTopic.get(t.id) ? <span className="rooms-topic-live">{liveByTopic.get(t.id)} live</span> : null}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Sesh Rooms for someone without an account (JT, 2026-12-30: look, but no video). Rooms are private, so visitors see
+ * each live room's topic and how busy it is, not its name or host. Opening one shows the "Hey there!" pop-up.
+ */
+async function VisitorHome({ topicFilter }: { topicFilter: number | null }) {
+  const supabase = await createClient();
+  const [{ data: liveData }, { data: topicData }, { data: schedData }] = await Promise.all([
+    supabase.rpc("visitor_live_rooms"),
+    supabase.from("room_topics").select("id, name").order("sort"),
+    supabase.rpc("upcoming_seshes", topicFilter ? { topic: topicFilter } : {}),
+  ]);
+  const live = (liveData ?? []) as { topic_id: number; topic: string; on_camera: number; watching: number }[];
+  const topics = (topicData ?? []) as { id: number; name: string }[];
+  const liveByTopic = new Map<number, number>();
+  for (const r of live) liveByTopic.set(r.topic_id, (liveByTopic.get(r.topic_id) ?? 0) + 1);
+  const topicName = topics.find((t) => t.id === topicFilter)?.name;
+  const shown = live.filter((r) => !topicFilter || r.topic_id === topicFilter);
+
+  return (
+    <div className="rooms-layout">
+      <SideDrawer title="Live Sesh Topics" tabLabel="Topics" storageKey="rooms-topics">
+        <TopicList topics={topics} topicFilter={topicFilter} liveByTopic={liveByTopic} />
+        <RequestTopic signedIn={false} />
+      </SideDrawer>
+      <section className="rooms-main" aria-labelledby="rooms-heading">
+        <div className="rooms-head">
+          <h1 id="rooms-heading">Sesh Rooms{topicName ? <span className="rooms-heading-topic"> · {topicName}</span> : null}</h1>
+          <Link href="/rooms/start" className="button-primary rooms-start">+ Start a Sesh Room</Link>
+        </div>
+        <p className="muted rooms-intro">Live video hangouts with friends, up to 8 on camera. Rooms are private, so you&apos;ll see what people are chatting about, not the video.</p>
+        {shown.length === 0 ? (
+          <div className="rooms-empty card"><p>{topicName ? "No live rooms on this topic right now." : "No Sesh Rooms are live right now."}</p></div>
+        ) : (
+          <ul className="rooms-clouds">
+            {shown.map((r, i) => (
+              <li key={i}>
+                <Link href="/rooms/start" className="room-cloud">
+                  <CloudShape />
+                  <span className="room-cloud-body">
+                    <span className="room-cloud-title">{r.topic}</span>
+                    <span className="room-cloud-host">🔒 Private Sesh Room</span>
+                    <span className="room-cloud-stats">
+                      <span>🎥 {r.on_camera}/8 on camera</span>
+                      <span>👀 {r.watching} watching</span>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Schedule items={(schedData ?? []) as Upcoming[]} topics={topics} topicFilter={topicFilter} signedIn={false} />
       </section>
     </div>
   );

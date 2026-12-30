@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { needAccount } from "@/components/popups";
 import { createClient } from "@/lib/supabase/client";
 
 /**
  * ★ / ☆ to add a strain to (or take it off) your Favorite Strains. Up to 3.
  * Without `starred`, it looks up whether the strain is already a favorite.
  * With `inCloud`, it's the bare star in the middle of a strain cloud (JT, 2026-12-28):
- * filled = one of your favorites, empty = not. Visitors get a sign-up link instead.
+ * filled = one of your favorites, empty = not. Visitors get the "Hey there!" pop-up instead.
  */
 export default function FavoriteStar({
   strainId,
@@ -69,9 +69,9 @@ export default function FavoriteStar({
   const look = `fav-star${inCloud ? " in-cloud" : ""}${on ? " on" : ""}`;
   if (!signedIn) {
     return (
-      <Link href="/sign-up" className={look} aria-label={`Sign up to add ${strainName ?? "this strain"} to your favorites`} title="Add to your favorites">
+      <button type="button" onClick={needAccount} className={look} aria-label={`Add ${strainName ?? "this strain"} to your favorites`} title="Add to your favorites">
         ☆
-      </Link>
+      </button>
     );
   }
   return (

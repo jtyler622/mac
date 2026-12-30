@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { needAccount } from "@/components/popups";
 import { createClient } from "@/lib/supabase/client";
 import { POST_BUCKET, postError, type Post } from "@/lib/posts";
 import ReportDialog from "./ReportDialog";
@@ -17,7 +17,6 @@ export default function PostMenu({ post, signedIn, staff = false }: { post: Post
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
-  const router = useRouter();
 
   useEffect(() => {
     if (!open) return;
@@ -34,8 +33,6 @@ export default function PostMenu({ post, signedIn, staff = false }: { post: Post
       document.removeEventListener("pointerdown", onDown);
     };
   }, [open]);
-
-  const needAccount = () => router.push(`/sign-up?next=${encodeURIComponent(`/posts/${post.id}`)}`);
 
   async function save() {
     if (!signedIn) return needAccount();

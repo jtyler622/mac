@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { needAccount } from "@/components/popups";
 import { createClient } from "@/lib/supabase/client";
 import { postError, type PostComment, type TeamAccount } from "@/lib/posts";
 import { PostByline } from "../PostCard";
@@ -62,7 +62,7 @@ export default function Comments({ postId, initial, signedIn, staff, team }: { p
           <button type="submit" className="button-primary" disabled={busy || !text.trim()}>{busy ? "Posting…" : "Comment"}</button>
         </form>
       ) : (
-        <p><Link href={`/sign-up?next=${encodeURIComponent(`/posts/${postId}`)}`}>Make a free account</Link> to comment.</p>
+        <button type="button" className="button-ghost" onClick={needAccount}>Add a comment</button>
       )}
       {error ? <p className="form-error" role="alert">{error}</p> : null}
       {comments.length === 0 ? <p className="muted">No comments yet.</p> : (
