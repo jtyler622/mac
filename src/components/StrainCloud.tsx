@@ -48,7 +48,7 @@ function tint(hex: string) {
   return `color-mix(in srgb, ${hex} 22%, white)`;
 }
 
-/** `short` is for three and four per row. */
+/** `short` is for two per row and up. */
 export type CloudNote = { full: string; short: ReactNode };
 
 type Props = {
@@ -117,6 +117,8 @@ function CloudBody({ data, top, favorite, actions, footer, matching = [], size, 
   // Sizes b, c and d leave out the shop, date, brand and note; c and d leave out the bottom row too.
   const small = !full && size !== "a";
   const tiny = small && size !== "b";
+  // Two per row: other people's hearts share the bottom row with the joint, so the cloud stays round.
+  const beside = size === "b" && small && !!who;
   const where = [data.dispensaryName, [data.city, data.state].filter(Boolean).join(", ")].filter(Boolean);
   const terps = data.terpenes.slice(0, plan.terps);
   const effects = data.effects.slice(0, plan.feelings);
@@ -150,8 +152,8 @@ function CloudBody({ data, top, favorite, actions, footer, matching = [], size, 
         <div className="sc-head">
           {tiny ? whoTiny : who}
           <StrainTitle name={data.strainName} star={star} opens={!full} />
-          {note && <p className="sc-note">{tiny ? note.short : note.full}</p>}
-          {(!small || (who && !tiny)) && data.brand && <p className="sc-brand">by {data.brand}</p>}
+          {note && <p className="sc-note">{small ? note.short : note.full}</p>}
+          {!small && data.brand && <p className="sc-brand">by {data.brand}</p>}
           {(full || size === "a") && data.type && <span className={`type type-${data.type}`}>{TYPE_LABELS[data.type] ?? data.type}</span>}
         </div>
         <div className="sc-main">
@@ -181,19 +183,23 @@ function CloudBody({ data, top, favorite, actions, footer, matching = [], size, 
             </ul>
           </Section>
         )}
-        {smells.length > 0 && (
-          <Section full={full} title="Smells">
-            <ul className="sc-puffs sc-smells" aria-label="Smells">
-              {smells.map((s) => <li key={s} className="sc-puff">👃 {s}</li>)}
-            </ul>
-          </Section>
-        )}
-        {activities.length > 0 && (
-          <Section full={full} title="Activities">
-            <ul className="sc-puffs sc-acts" aria-label="Activities">
-              {activities.map((a) => <li key={a} className="sc-puff">{activityLabel(a)}</li>)}
-            </ul>
-          </Section>
+        {smells.length + activities.length > 0 && (
+          <div className="sc-pair">
+            {smells.length > 0 && (
+              <Section full={full} title="Smells">
+                <ul className="sc-puffs sc-smells" aria-label="Smells">
+                  {smells.map((s) => <li key={s} className="sc-puff">👃 {s}</li>)}
+                </ul>
+              </Section>
+            )}
+            {activities.length > 0 && (
+              <Section full={full} title="Activities">
+                <ul className="sc-puffs sc-acts" aria-label="Activities">
+                  {activities.map((a) => <li key={a} className="sc-puff">{activityLabel(a)}</li>)}
+                </ul>
+              </Section>
+            )}
+          </div>
         )}
         {!small && extra}
         {small && hint && (
@@ -208,13 +214,14 @@ function CloudBody({ data, top, favorite, actions, footer, matching = [], size, 
             <p className="sc-quote">“{withMentions(data.notes)}”</p>
           </Section>
         )}
-        {data.hearts ? <Hearts value={data.hearts} /> : null}
+        {data.hearts && !beside ? <Hearts value={data.hearts} /> : null}
         {full && data.hearts && data.heartsAuto ? <p className="muted small">Set from your picks</p> : null}
         </div>
         {full && actions && <div className="sc-actions">{actions}</div>}
         {(!tiny || ((who || note) && footer)) && (
           <div className="sc-bottom">
             {/* Watermark, so a screenshot of this cloud leads people back to the site (JT). */}
+            {beside && data.hearts ? <Hearts value={data.hearts} /> : null}
             {!tiny && <span className="sc-mark" aria-hidden="true">☁ {SITE_DOMAIN}</span>}
             {/* Joint Point: bottom right of the cloud (JT). */}
             {footer && <div className="sc-jp">{footer}</div>}
@@ -235,11 +242,14 @@ function Section({ full, title, children }: { full: boolean; title: string; chil
   );
 }
 
-/** The cloud itself: heaped puffs like JT's sky photo, in three shapes, or the small icon one. Opened, it's the same kind, bigger. */
+/** The three shapes of a strain cloud: heaps of uneven bumps, wide at the bottom (JT, 2026-12-30). */
+const HEAP = { mound: "heap-a", round: "heap-b", drift: "heap-c" } as const;
+
+/** The cloud itself, or the small icon one. Opened, it's the same kind, bigger. */
 function CloudOutline({ shape, seed, full }: { shape?: StrainLook["shape"]; seed?: number; full: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   if (shape === "icon" && !full) return <IconCloud className="sc-outline" id={id} />;
-  return <PhotoCloud className="sc-outline" shape={shape === "mound" || shape === "round" ? shape : "bank"} seed={(seed ?? 0) % 1000} />;
+  return <PhotoCloud className="sc-outline" shape={HEAP[shape === "mound" || shape === "round" ? shape : "drift"]} seed={(seed ?? 0) % 1000} />;
 }
 
 /** Turns "@username" in a note into a link to that profile. */

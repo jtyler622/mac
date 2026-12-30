@@ -46,7 +46,7 @@
 .posts-c { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .posts-page .cloud-size-picker { margin-bottom: 0; }
 @media (max-width: 1240px) { .posts-c.auto { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .post-grid { gap: 16px 8px; } }
+@media (max-width: 640px) { .post-grid { gap: 14px 6px; width: auto; margin-inline: -9px; } }
 .post-grid > li { position: relative; container-type: inline-size; min-width: 0; }
 .post-grid > li:hover, .post-grid > li:focus-within { z-index: 2; }
 .post-grid > li:has(.post-menu-button[aria-expanded="true"]) { z-index: 5; }
@@ -164,28 +164,55 @@
 .post-grid .post-card-title a::after { content: ""; position: absolute; inset: 0; z-index: 0; }
 .post-grid :is(.post-byline a, .post-menu, .post-topic a, .post-comments-link, .post-actions) { position: relative; z-index: 1; }
 .post-grid .post-menu:has([aria-expanded="true"]) { z-index: 6; }
+/* The words sit in the middle of the cloud, clear of its uneven top (JT, 2026-12-30: round or wide, never tall). */
+.post-grid .post-card-body { padding: 10% 10% 7%; gap: 6px; }
+.post-grid .post-card-head, .post-grid .post-card-foot { justify-content: center; }
+.post-grid .post-actions { margin-left: 0; }
+.post-grid .post-words { text-align: center; line-height: 1.4; -webkit-line-clamp: 5; }
+.post-grid .post-words.short { -webkit-line-clamp: 2; }
+.post-grid .post-still img { aspect-ratio: 16 / 10; }
+.post-grid .post-comments-word { margin-right: 0.3em; }
+.post-grid .post-byline { justify-content: center; gap: 4px 8px; }
+/* Three per row on a computer: shorter, so they stay round. */
+@container (max-width: 345px) {
+  .post-grid .post-card-body { gap: 3px; }
+  .post-grid .post-byline img, .post-grid .post-byline time { display: none; }
+  .post-grid .post-menu-button { width: 30px; height: 30px; }
+  .post-grid .post-words { -webkit-line-clamp: 3; font-size: 0.92rem; }
+  .post-grid .post-words.short { -webkit-line-clamp: 1; }
+  .post-grid .post-still img { aspect-ratio: 16 / 9; }
+  .post-grid .post-card-foot { flex-wrap: nowrap; padding-top: 0; }
+  .post-grid .post-comments-link { font-size: 0.84rem; min-height: 32px; }
+  .post-grid .post-vote { min-height: 32px; min-width: 46px; padding: 2px 9px; }
+  .post-grid .post-actions { flex-wrap: nowrap; }
+}
 /* Small clouds: who, the topic, the title, a peek at the words, and the joint. The rest is one tap away. */
 @container (max-width: 270px) {
-  .post-grid .post-cloud-top { height: 14px; }
-  .post-grid .post-card-body { padding: 2px 13px 20px; gap: 5px; }
-  .post-grid .post-card-head { justify-content: center; }
+  .post-grid .post-card-body { padding: 13% 9% 9%; gap: 2px; }
   .post-grid .post-menu, .post-grid .post-byline img, .post-grid .post-byline time, .post-grid .post-place, .post-grid .post-mark { display: none; }
   .post-grid .post-byline { justify-content: center; gap: 2px 5px; font-size: 0.76rem; max-width: 100%; }
   .post-grid .post-byline a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .post-grid .post-topic { font-size: 0.72rem; line-height: 1.3; }
-  .post-grid .post-card-title { font-size: 0.92rem; line-height: 1.25; overflow-wrap: break-word; }
-  .post-grid .post-words { font-size: 0.8rem; line-height: 1.35; text-align: center; -webkit-line-clamp: 3; }
+  .post-grid .post-card-title { font-size: 0.9rem; line-height: 1.2; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .post-grid .post-words { font-size: 0.78rem; line-height: 1.3; -webkit-line-clamp: 2; }
+  .post-grid .team-tag { font-size: 0.64rem; padding: 1px 6px; }
+  .post-grid .post-byline .high-badge { display: none; }
+  .post-grid .post-topic a { padding: 0; }
+  .post-grid .post-still img { aspect-ratio: 16 / 9; }
   .post-grid .post-still { border-radius: 12px; }
   .post-grid .post-still + .post-words { display: none; }
   .post-grid .post-play { width: 36px; height: 36px; font-size: 0.9rem; }
-  .post-grid .post-card-foot { justify-content: center; gap: 4px 8px; padding-top: 0; }
-  .post-grid .post-comments-link { font-size: 0.74rem; min-height: 28px; }
+  .post-grid .post-card-foot { gap: 4px; padding-top: 2px; flex-wrap: nowrap; }
+  .post-grid .post-comments-link { font-size: 0.78rem; min-height: 28px; padding: 0 3px; text-decoration: none; }
+  .post-grid .post-comments-link::before { content: "💬" / ""; margin-right: 4px; }
+  .post-grid .post-comments-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .post-grid .post-actions { margin: 0; gap: 4px; flex-wrap: nowrap; }
-  .post-grid .post-vote { min-height: 30px; min-width: 42px; padding: 2px 8px; font-size: 0.78rem; }
+  .post-grid .post-vote { min-height: 28px; min-width: 40px; padding: 0 6px; gap: 4px; font-size: 0.76rem; }
 }
 @container (max-width: 150px) {
-  .post-grid .post-card-body { padding: 0 9px 16px; gap: 3px; }
+  .post-grid .post-card-body { padding: 15% 8% 10%; gap: 2px; }
   .post-grid .post-topic, .post-grid .post-words, .post-grid .post-comments-link, .post-grid .team-tag, .post-grid .post-vote:not([data-jp-post]) { display: none; }
   .post-grid .post-byline { font-size: 0.66rem; }
-  .post-grid .post-card-title { font-size: 0.74rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+  .post-grid .post-still img { aspect-ratio: 5 / 2; }
+  .post-grid .post-card-title { font-size: 0.74rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 }

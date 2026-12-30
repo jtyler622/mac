@@ -5,8 +5,12 @@ import PostMenu from "./PostMenu";
 import VoteButtons from "./VoteButtons";
 import UserHigh from "@/components/UserHigh";
 import FluffyCloud from "@/components/FluffyCloud";
+import PhotoCloud from "@/components/PhotoCloud";
 
-/** The cumulus top that every post grows out of. */
+/** The same heaped shapes as the strain clouds (JT, 2026-12-30: round or wide, never tall). */
+const HEAPS = ["heap-a", "heap-b", "heap-c"] as const;
+
+/** The cloud behind an opened post. */
 export function CloudTop() {
   return (
     <>
@@ -58,7 +62,7 @@ export default function PostCard({ post, signedIn }: { post: Post; signedIn: boo
   const still = post.media_kind === "video" ? post.poster_path : post.media_path;
   return (
     <article className="post-card" aria-labelledby={`post-${post.id}`}>
-      <CloudTop />
+      <PhotoCloud className="post-cloud-bg" shape={HEAPS[post.id % 3]} seed={post.id % 1000} />
       <div className="post-card-body">
         <div className="post-card-head">
           <PostByline username={post.username} avatar={post.avatar_path} at={post.created_at} />
@@ -74,7 +78,7 @@ export default function PostCard({ post, signedIn }: { post: Post; signedIn: boo
         ) : null}
         {post.body ? <p className={`post-words${still ? " short" : ""}`}>{post.body}</p> : null}
         <div className="post-card-foot">
-          <Link href={`${href}#comments`} className="post-comments-link">Comments: {post.comments}</Link>
+          <Link href={`${href}#comments`} className="post-comments-link"><span className="post-comments-word">Comments: </span>{post.comments}</Link>
           <div className="post-actions"><VoteButtons post={post} signedIn={signedIn} /></div>
         </div>
         <CloudMark />
