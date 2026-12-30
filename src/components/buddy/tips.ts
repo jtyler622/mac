@@ -1,0 +1,68 @@
+import type { createClient } from "@/lib/supabase/client";
+
+/** Something Dougy can tell a member about. It only uses what they could already see on the site. */
+export type Tip =
+  | { kind: "strain"; key: string; strainId: number; strain: string; text: string }
+  | { kind: "member"; key: string; username: string; name: string; text: string };
+
+type CircleRow = {
+  card: { user_id: string; display_name: string; strain_id: number; strain_name: string; hearts: number | null };
+  matching_terpenes: string[];
+};
+type Pick = { strain_id: number; name: string; terpenes: { name: string; mine: boolean }[]; feelings: string[]; similar_to: string | null };
+type Suggestion = { username: string; display_name: string; shared_terpenes: string[] };
+
+const list = (words: string[]) => (words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`);
+const onProfile = (terpenes: string[]) => `${list(terpenes)}, which ${terpenes.length === 1 ? "is" : "are"} on your Terpene Profile`;
+
+function pickTip(p: Pick): Tip | null {
+  const mine = p.terpenes.filter((t) => t.mine).map((t) => t.name);
+  const why = mine.length
+    ? `It usually has ${onProfile(mine)}.`
+    : p.similar_to ? `It's similar to ${p.similar_to}, which you love.`
+    : p.feelings.length ? `People connect its terpenes with feeling: ${list(p.feelings)}.` : null;
+  if (!why) return null;
+  return { kind: "strain", key: `s${p.strain_id}`, strainId: Number(p.strain_id), strain: p.name, text: `I found a strain that fits you: ${p.name}. ${why}` };
+}
+
+/**
+ * Up to a handful of tips, taking turns: a friend's strain, a strain that fits, then a member with the same terpenes.
+ * Uses the same matching as My Circle, Picked for you and Suggested friends. Anything that fails is just left out.
+ */
+export async function loadTips(supabase: ReturnType<typeof createClient>, userId: string): Promise<Tip[]> {
+  const { data: effects } = await supabase
+    .from("profile_picks").select("effects (name)").eq("user_id", userId).eq("kind", "effect").order("rank");
+  const goals = ((effects ?? []) as unknown as { effects: { name: string } | null }[]).flatMap((e) => (e.effects ? [e.effects.name] : []));
+  const [circle, picked, people] = await Promise.all([
+    supabase.rpc("my_circle"),
+    supabase.rpc("picked_for_you", { goals, max_results: 6 }),
+    supabase.rpc("suggested_friends", { max_results: 10 }),
+  ]);
+
+  const rows = ((circle.data ?? []) as CircleRow[]).filter((r) => r.matching_terpenes?.length > 0 && (r.card.hearts ?? 5) >= 3);
+  const ids = [...new Set(rows.map((r) => r.card.strain_id))];
+  const known = new Set<number>();
+  if (ids.length > 0) {
+    // Leave out strains they've tried, starred or already put on their list.
+    const mine = await Promise.all(
+      (["strain_logs", "try_list", "profile_picks"] as const).map((t) => supabase.from(t).select("strain_id").eq("user_id", userId).in("strain_id", ids)),
+    );
+    // If we can't tell, say nothing about friends' strains.
+    if (mine.some((m) => m.error)) rows.length = 0;
+    mine.forEach((m) => ((m.data ?? []) as { strain_id: number }[]).forEach((r) => known.add(Number(r.strain_id))));
+  }
+
+  const friends: Tip[] = rows.filter((r) => !known.has(Number(r.card.strain_id))).slice(0, 6).map((r) => ({
+    kind: "strain", key: `s${r.card.strain_id}`, strainId: Number(r.card.strain_id), strain: r.card.strain_name,
+    text: `Your friend ${r.card.display_name} logged ${r.card.strain_name}. It has ${onProfile(r.matching_terpenes)}.`,
+  }));
+  const strains = ((picked.data ?? []) as Pick[]).flatMap((p) => pickTip(p) ?? []);
+  const members: Tip[] = ((people.data ?? []) as Suggestion[]).filter((p) => p.shared_terpenes?.length > 0).slice(0, 3).map((p) => ({
+    kind: "member", key: `m${p.username}`, username: p.username, name: p.display_name,
+    text: `${p.display_name} matches your profile! They've been logging strains with ${onProfile(p.shared_terpenes)}.`,
+  }));
+
+  const tips: Tip[] = [];
+  for (let i = 0; i < 6; i++) for (const row of [friends, strains, members]) if (row[i]) tips.push(row[i]);
+  return tips.filter((t, i) => tips.findIndex((o) => o.key === t.key) === i);
+}

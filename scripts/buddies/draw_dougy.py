@@ -214,9 +214,15 @@ def hang(i, hat):
 def wave(i, hat):
     return standing(0, near=[(17, 13), (12, 16), (17, 13), (22, 11)][i % 4], hat=hat, elbow=-1, smile=True)
 
+def leap(i, hat):
+    """0 crouch, 1 and 2 in the air reaching up, 3 falling with his arms out."""
+    if i == 0: return standing(5, near=(22, 71), far=(55, 70), hat=hat)
+    if i == 3: return standing(-1, near=(11, 32), far=(66, 31), nfoot=(31, 74), ffoot=(45, 73), hat=hat, elbow=-1)
+    return standing(-2, near=(20, 12 + i), far=(62, 12 + i), nfoot=(30, 73), ffoot=(41, 71 + i), hat=hat, elbow=-1, smile=True)
+
 ANIMS = {
     'idle': (8, 5, lambda i, h: standing([0, 0, 0, 1, 1, 1, 1, 0][i], hat=h, blink=i == 5)),
-    'walk': (8, 9, walk), 'climb': (8, 8, climb), 'hang': (8, 4, hang), 'wave': (4, 7, wave),
+    'walk': (8, 9, walk), 'climb': (8, 8, climb), 'hang': (8, 4, hang), 'wave': (4, 7, wave), 'leap': (4, 9, leap),
 }
 
 if __name__ == '__main__':
