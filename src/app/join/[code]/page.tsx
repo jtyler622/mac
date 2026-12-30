@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense, cache } from "react";
 import Link from "next/link";
 import { checkInvite, readCode } from "@/lib/invite";
+import { inviteLine } from "@/lib/invite-line";
 import { SITE_DOMAIN } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { acceptInvite } from "../actions";
@@ -13,7 +14,7 @@ const invite = cache(async (code: string) => checkInvite(readCode(code)));
 
 export async function generateMetadata({ params }: PageProps<"/join/[code]">): Promise<Metadata> {
   const { inviter } = await invite((await params).code);
-  const title = inviter ? `${inviter} invited you` : "You're invited";
+  const title = inviter ? inviteLine(inviter) : "You're invited";
   const image = { url: `https://www.${SITE_DOMAIN}/invite-card.png`, width: 1200, height: 630, alt: "A smiling cloud" };
   return {
     title,
@@ -63,7 +64,7 @@ async function Invite({ params }: { params: PageProps<"/join/[code]">["params"] 
   }
   return (
     <>
-      <h1>{inviter} invited you!</h1>
+      <h1>{inviteLine(inviter)}</h1>
       <p className="muted">There&apos;s a spot for you on {SITE_DOMAIN}. For adults 21 and older.</p>
       <form action={acceptInvite} className="actions">
         <input type="hidden" name="code" value={code} />
