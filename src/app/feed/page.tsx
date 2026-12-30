@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import { strainLooks } from "@/lib/cloud-look";
-import LogCard, { type LogCardData } from "@/components/LogCard";
+import CloudSizeArea from "@/components/CloudSizeArea";
+import type { LogCardData } from "@/components/LogCard";
+import LogGrid, { type LogRow } from "@/components/LogGrid";
+import { cloudSizeCookie, readCloudSize } from "@/lib/cloud-size";
 import HowHighCloud from "@/components/HowHighCloud";
 import { activityLabel } from "@/lib/activities";
+import { likelyPhone } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import StrainNotes from "./StrainNotes";
 import SuggestedFeed from "./SuggestedFeed";
@@ -13,7 +17,6 @@ import Discover, { type DiscoverStat, type DiscoverStrain } from "./Discover";
 
 export const metadata: Metadata = { title: "Feed | Let's Sesh" };
 
-type Row = { card: LogCardData; matching_terpenes: string[] };
 type StrainOfWeek = {
   strain_id: number;
   name: string;
@@ -67,10 +70,10 @@ async function Feed() {
   const favorites = ((favData ?? []) as number[]).map(Number);
   const mentions = (mentionData ?? []) as LogCardData[];
   const sotw = ((sotwData ?? []) as StrainOfWeek[])[0] ?? null;
-  const likeYou = (likeData ?? []) as Row[];
-  const suggested = (suggData ?? []) as Row[];
-  const mentionLooks = strainLooks(mentions);
-  const likeLooks = strainLooks(likeYou.map((r) => r.card));
+  const likeYou = (likeData ?? []) as LogRow[];
+  const suggested = (suggData ?? []) as LogRow[];
+  const popular = (popData ?? []) as DiscoverStrain[];
+  const sizeChoice = readCloudSize((await cookies()).get(cloudSizeCookie("feed"))?.value);
 
   return (
     <>
@@ -109,13 +112,12 @@ async function Feed() {
         )}
       </section>
 
+      <CloudSizeArea list="feed" initial={sizeChoice} phone={await likelyPhone()} count={Math.max(mentions.length, likeYou.length, popular.length, suggested.length)}>
       {myId && mentions.length > 0 && (
         <section className="feed-section">
           <h2>Mentioned you</h2>
           <p className="muted small">Friends who tagged you in their logs.</p>
-          <div className="circle-feed cloud-grid size-m">
-            {mentions.map((c, i) => <LogCard key={c.log_id} log={c} matching={[]} myId={myId} favorites={favorites} showHigh look={mentionLooks[i]} />)}
-          </div>
+          <LogGrid rows={mentions.map((card) => ({ card, matching_terpenes: [] }))} label="Logs that mention you" myId={myId} favorites={favorites} showHigh />
         </section>
       )}
 
@@ -125,14 +127,12 @@ async function Feed() {
         {likeYou.length === 0 ? (
           <p className="muted card empty-circle">No matches from friends this week yet.</p>
         ) : (
-          <div className="circle-feed cloud-grid size-m">
-            {likeYou.map((r, i) => <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={myId} favorites={favorites} showHigh look={likeLooks[i]} />)}
-          </div>
+          <LogGrid rows={likeYou} label="Friends' logs like yours" myId={myId} favorites={favorites} showHigh />
         )}
       </section>}
 
       <Discover
-        popular={(popData ?? []) as DiscoverStrain[]}
+        popular={popular}
         circle={myId ? ((circleData ?? []) as DiscoverStrain[]) : null}
         feelings={feelings}
         firstFeeling={firstFeeling}
@@ -147,6 +147,7 @@ async function Feed() {
         <p className="muted small">{myId ? "Recent logs from the community, closest to your Terpene Profile first." : "Recent logs from people on Let's Sesh."}</p>
         <SuggestedFeed initial={suggested} myId={myId} favorites={favorites} />
       </section>
+      </CloudSizeArea>
     </>
   );
 }

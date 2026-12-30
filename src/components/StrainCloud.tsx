@@ -48,24 +48,29 @@ function tint(hex: string) {
   return `color-mix(in srgb, ${hex} 22%, white)`;
 }
 
+/** `short` is for two per row and up. */
+export type CloudNote = { full: string; short: ReactNode };
+
 type Props = {
   data: StrainCloudData;
   /** Who logged it (Feed): their avatar and @, right above the strain name (JT, 2026-12-28). */
   who?: ReactNode;
+  /** The same for three and four per row, where a link would be too small to tap safely. */
+  whoTiny?: ReactNode;
+  /** Why it's in the list, e.g. how many people logged it (Discover). */
+  note?: CloudNote;
   /** Goes in the top left instead of the dispensary, e.g. who recommended a strain to try. */
   top?: ReactNode;
   /** The small star beside the name: is this strain one of the viewer's favorites? Hearts are only the rating. */
   favorite?: { strainId: number; on: boolean; signedIn?: boolean };
-  /** Drawn in the list instead of the usual small cloud; it needs its own [data-open] button. */
-  children?: ReactNode;
   /** Small controls, e.g. Edit. Shown when the cloud is opened. */
   actions?: ReactNode;
   /** The Joint Point button, shown at the cloud's bottom right. */
   footer?: ReactNode;
   /** Terpene names in the viewer's Terpene Profile; these glow. */
   matching?: string[];
-  /** In a list that shrinks as it grows (CloudGrid): how much this cloud shows. */
-  size?: CloudSize;
+  /** How much the cloud shows in its list (CloudGrid). */
+  size: CloudSize;
   /** Its shape and size in a list (lib/cloud-look). The opened cloud keeps the roomy round one. */
   look?: StrainLook;
   /** Varies the drawing, so two clouds of one shape still differ. */
@@ -78,37 +83,22 @@ type Props = {
 
 /**
  * One strain entry drawn as a cloud (JT's sketch). Two views (JT, 2026-12-18):
- * - compact: a fixed-size cloud for the Feed and Journal. The more that's filled
- *   in, the smaller things get and the less is shown: smells go first, then
- *   activities, so feelings, terpenes and the notes stay.
+ * - list: one of four sizes, from everything (one per row) to just the name and hearts (four per row).
  * - full: click (or press the strain name) to open the cloud over the whole
  *   screen with everything in it.
  */
 export default function StrainCloud(props: Props) {
   return (
     <CloudOpener label={props.data.strainName} full={<CloudBody {...props} view="full" />}>
-      {props.children ?? <CloudBody {...props} view="compact" />}
+      <CloudBody {...props} view="list" />
     </CloudOpener>
   );
-}
-
-/** How much to show in the compact cloud, so it never grows past its fixed size. */
-function compactPlan(d: StrainCloudData) {
-  const notes = d.notes?.trim().length ?? 0;
-  const terps = Math.min(d.terpenes.length, 3);
-  // Rough "lines of stuff" in the cloud: notes count most, then feelings.
-  const load = terps / 3 + Math.min(d.effects.length, 6) / 3 + Math.min(notes, 200) / 70 + (d.brand ? 0.3 : 0);
-  const feelings = notes > 90 ? 3 : notes > 0 ? 4 : 6;
-  const roomLeft = 3.4 - load;
-  const smells = roomLeft > 1.2 ? 3 : roomLeft > 0.6 ? 2 : 0;
-  const activities = smells > 0 && roomLeft > 1.6 ? 2 : 0;
-  return { terps, feelings, smells, activities, dense: load > 2.6 };
 }
 
 /** What each list size shows (JT's sketch): a everything, b terpenes and feelings, c terpenes, d just the name and hearts. */
 function sizePlan(d: StrainCloudData, size: CloudSize) {
   if (size === "a") return everything(d);
-  return { terps: size === "b" ? 3 : size === "c" ? 2 : 0, feelings: size === "b" ? 3 : 0, smells: 0, activities: 0, dense: false };
+  return { terps: size === "b" ? 3 : size === "c" ? 2 : 0, feelings: size === "b" ? 3 : 0, smells: 0, activities: 0 };
 }
 
 /** "Beta-Caryophyllene" becomes "β-Caryophyllene", so it fits a small cloud. */
@@ -119,23 +109,21 @@ const everything = (d: StrainCloudData) => ({
   feelings: d.effects.length,
   smells: d.smells.length,
   activities: d.activities.length,
-  dense: false,
 });
 
-function CloudBody({ data, who, top, favorite, actions, footer, matching = [], size, look, seed, extra, hint, view }: Props & { view: "compact" | "full" }) {
+function CloudBody({ data, top, favorite, actions, footer, matching = [], size, look, seed, extra, hint, who, whoTiny, note, view }: Props & { view: "list" | "full" }) {
   const full = view === "full";
-  const plan = full ? everything(data) : size ? sizePlan(data, size) : compactPlan(data);
+  const plan = full ? everything(data) : sizePlan(data, size);
   // Sizes b, c and d leave out the shop, date, brand and note; c and d leave out the bottom row too.
-  const small = !full && size !== undefined && size !== "a";
+  const small = !full && size !== "a";
   const tiny = small && size !== "b";
+  // Two per row: other people's hearts share the bottom row with the joint, so the cloud stays round.
+  const beside = size === "b" && small && !!who;
   const where = [data.dispensaryName, [data.city, data.state].filter(Boolean).join(", ")].filter(Boolean);
   const terps = data.terpenes.slice(0, plan.terps);
   const effects = data.effects.slice(0, plan.feelings);
   const smells = data.smells.slice(0, plan.smells);
   const activities = data.activities.slice(0, plan.activities);
-  const hidden =
-    data.terpenes.length - terps.length + data.effects.length - effects.length + data.smells.length - smells.length +
-    data.activities.length - activities.length;
   const dateText = showLooseDate(data.loggedOn, data.loggedWhen);
 
   // Small, right after the strain name (JT, 2026-12-28). In the two smallest sizes it's too small to
@@ -149,7 +137,7 @@ function CloudBody({ data, who, top, favorite, actions, footer, matching = [], s
   ));
 
   return (
-    <article className={`strain-cloud ${!full && size ? `sc-sized sc-size-${size}` : `sc-${view}`}${plan.dense ? " dense" : ""}${!full && look ? ` look-${look.shape} fit-${look.size}` : ""}`}>
+    <article className={`strain-cloud ${full ? "sc-full" : `sc-sized sc-size-${size}`}${who ? " sc-people" : ""}${!full && look ? ` look-${look.shape} fit-${look.size}` : ""}`}>
       <CloudOutline shape={look?.shape} seed={seed} full={full} />
       <div className="sc-body">
         {!small && (
@@ -162,8 +150,9 @@ function CloudBody({ data, who, top, favorite, actions, footer, matching = [], s
           </div>
         )}
         <div className="sc-head">
-          {who}
+          {tiny ? whoTiny : who}
           <StrainTitle name={data.strainName} star={star} opens={!full} />
+          {note && <p className="sc-note">{small ? note.short : note.full}</p>}
           {!small && data.brand && <p className="sc-brand">by {data.brand}</p>}
           {(full || size === "a") && data.type && <span className={`type type-${data.type}`}>{TYPE_LABELS[data.type] ?? data.type}</span>}
         </div>
@@ -194,19 +183,23 @@ function CloudBody({ data, who, top, favorite, actions, footer, matching = [], s
             </ul>
           </Section>
         )}
-        {smells.length > 0 && (
-          <Section full={full} title="Smells">
-            <ul className="sc-puffs sc-smells" aria-label="Smells">
-              {smells.map((s) => <li key={s} className="sc-puff">👃 {s}</li>)}
-            </ul>
-          </Section>
-        )}
-        {activities.length > 0 && (
-          <Section full={full} title="Activities">
-            <ul className="sc-puffs sc-acts" aria-label="Activities">
-              {activities.map((a) => <li key={a} className="sc-puff">{activityLabel(a)}</li>)}
-            </ul>
-          </Section>
+        {smells.length + activities.length > 0 && (
+          <div className="sc-pair">
+            {smells.length > 0 && (
+              <Section full={full} title="Smells">
+                <ul className="sc-puffs sc-smells" aria-label="Smells">
+                  {smells.map((s) => <li key={s} className="sc-puff">👃 {s}</li>)}
+                </ul>
+              </Section>
+            )}
+            {activities.length > 0 && (
+              <Section full={full} title="Activities">
+                <ul className="sc-puffs sc-acts" aria-label="Activities">
+                  {activities.map((a) => <li key={a} className="sc-puff">{activityLabel(a)}</li>)}
+                </ul>
+              </Section>
+            )}
+          </div>
         )}
         {!small && extra}
         {small && hint && (
@@ -214,20 +207,22 @@ function CloudBody({ data, who, top, favorite, actions, footer, matching = [], s
             <span aria-hidden="true">📍</span> <span className={tiny ? "sr-only" : undefined}>{hint}</span>
           </p>
         )}
+        {/* The start of the note; phones only (strain-cloud.css). The rest is in the opened cloud. */}
+        {small && !tiny && who && data.notes && <p className="sc-quote sc-peek">“{withMentions(data.notes)}”</p>}
         {!small && data.notes && (
           <Section full={full} title="Notes">
             <p className="sc-quote">“{withMentions(data.notes)}”</p>
           </Section>
         )}
-        {data.hearts ? <Hearts value={data.hearts} /> : null}
+        {data.hearts && !beside ? <Hearts value={data.hearts} /> : null}
         {full && data.hearts && data.heartsAuto ? <p className="muted small">Set from your picks</p> : null}
-        {!full && !size && hidden > 0 && <p className="sc-more-hint">+{hidden} more inside</p>}
         </div>
         {full && actions && <div className="sc-actions">{actions}</div>}
-        {!tiny && (
+        {(!tiny || ((who || note) && footer)) && (
           <div className="sc-bottom">
             {/* Watermark, so a screenshot of this cloud leads people back to the site (JT). */}
-            <span className="sc-mark" aria-hidden="true">☁ {SITE_DOMAIN}</span>
+            {beside && data.hearts ? <Hearts value={data.hearts} /> : null}
+            {!tiny && <span className="sc-mark" aria-hidden="true">☁ {SITE_DOMAIN}</span>}
             {/* Joint Point: bottom right of the cloud (JT). */}
             {footer && <div className="sc-jp">{footer}</div>}
           </div>
@@ -247,11 +242,14 @@ function Section({ full, title, children }: { full: boolean; title: string; chil
   );
 }
 
-/** The cloud itself: heaped puffs like JT's sky photo, in three shapes, or the small icon one. Opened, it's the same kind, bigger. */
+/** The three shapes of a strain cloud: heaps of uneven bumps, wide at the bottom (JT, 2026-12-30). */
+const HEAP = { mound: "heap-a", round: "heap-b", drift: "heap-c" } as const;
+
+/** The cloud itself, or the small icon one. Opened, it's the same kind, bigger. */
 function CloudOutline({ shape, seed, full }: { shape?: StrainLook["shape"]; seed?: number; full: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   if (shape === "icon" && !full) return <IconCloud className="sc-outline" id={id} />;
-  return <PhotoCloud className="sc-outline" shape={shape === "mound" || shape === "round" ? shape : "bank"} seed={(seed ?? 0) % 1000} />;
+  return <PhotoCloud className="sc-outline" shape={HEAP[shape === "mound" || shape === "round" ? shape : "drift"]} seed={(seed ?? 0) % 1000} />;
 }
 
 /** Turns "@username" in a note into a link to that profile. */

@@ -5,10 +5,18 @@
 .clouds-b { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 860px; }
 .clouds-c { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 20px; max-width: 960px; }
 .clouds-d { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; }
+/* Phones: clouds use the page's side margins too, so they can be wide instead of tall. */
+@media (max-width: 560px) {
+  .clouds { margin-inline: -9px; }
+  .clouds-b { gap: 14px 6px; }
+  .clouds-c, .clouds-d { gap: 10px 5px; }
+}
 /* Words scale with their own cloud, so a cloud reads the same on a phone and a desktop. */
 .clouds > li { position: relative; container-type: inline-size; min-width: 0; }
 .clouds > li:hover, .clouds > li:focus-within { z-index: 2; }
 .clouds-mark { margin-top: 18px; text-align: center; font-size: 0.75rem; font-weight: 600; color: #6f6a5c; }
+.clouds-mark.phones { display: none; }
+@media (max-width: 620px) { .clouds-mark.phones { display: block; } }
 
 .cloud-open > .sc-sized { transition: transform 0.2s ease; }
 .cloud-open:hover > .sc-sized { transform: scale(1.03); }
@@ -54,6 +62,7 @@
 }
 
 .cloud-size-picker { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 auto 18px; }
+.card + .cloud-size-picker, .muted + .cloud-size-picker { margin-top: 20px; }
 .cloud-size-picker > span { margin-right: 4px; }
 .cloud-size-picker button {
   min-width: 40px; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #8f8866; background: var(--white);

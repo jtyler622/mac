@@ -443,7 +443,6 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 
 /* Friends page */
 .friends-page { text-align: left; }
-.circle-feed { display: grid; gap: 14px; margin-top: 14px; }
 .circle-log { display: grid; gap: 6px; }
 .circle-who { display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none; margin-bottom: 4px; }
 .circle-who > span { display: grid; }
@@ -472,6 +471,7 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 .sotw-notes li { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid #f1ebdf; }
 .note-who { display: flex; gap: 8px; align-items: center; color: inherit; text-decoration: none; }
 .feed-section { margin-top: 28px; }
+.feed-section .clouds, .discover .clouds { margin-top: 14px; }
 .feed-more { text-align: center; padding: 12px; min-height: 20px; }
 .card-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
 .jp {
@@ -758,9 +758,6 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 
 /* Strain clouds in rows: 2-3 across, a bit bigger while the journal is short,
    smaller as it fills up, so hundreds of strains can scroll down the page. */
-.cloud-grid { display: grid; gap: 10px 56px; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 24px; }
-.cloud-grid.size-l { max-width: 1040px; }
-@media (max-width: 760px) { .cloud-grid { grid-template-columns: 1fr; padding: 0 18px; } }
 
 /* Joint Point = a joint icon, at each cloud's bottom right (tucked in from the edge). */
 .jp-icon { width: 1.6em; height: 1.6em; flex: none; display: inline-block; vertical-align: -0.4em; overflow: visible; stroke-linejoin: round; stroke-linecap: round; }
@@ -892,14 +889,12 @@ body:has(.pkg-scan-camera) .friends-fab, body:has(.pkg-scan-camera) .chat-fab, b
 }
 
 /* ---------- Phones: everything centered, nothing wider than the screen ---------- */
-.cloud-grid { margin-inline: auto; }
 /* Favorites and recent strains sit centered over the clouds (JT: clouds front and center). */
 .recent-strains, .fav-editor { text-align: center; }
 .fav-editor-head { justify-content: center; }
 .recent-row, .fav-editor-row { justify-content: safe center; }
 @media (min-width: 761px) {
   /* An odd last cloud sits in the middle instead of hanging off to the left. */
-  .cloud-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 20px); }
 }
 @media (max-width: 760px) {
   /* Cloud puffs draw an invisible box past the card; clip it so the page can't scroll sideways. */
@@ -1078,7 +1073,6 @@ body:has(.pkg-scan-camera) .friends-fab, body:has(.pkg-scan-camera) .chat-fab, b
 .sc-brand { font-size: 0.78rem; color: #6f6a5c; font-style: italic; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-from { font-style: normal; }
 .sc-quote { margin-top: 8px; font-style: italic; color: var(--olive-dark); font-size: 0.9rem; line-height: 1.35; }
-.sc-more-hint { margin-top: 6px; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
 .sc-bottom { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; padding-top: 6px; }
 .sc-mark { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; color: #6f6a5c; pointer-events: none; user-select: none; white-space: nowrap; }
 .sc-jp .jp { padding: 5px 12px; box-shadow: 0 2px 0 #eadfca; }
@@ -1088,12 +1082,6 @@ body:has(.pkg-scan-camera) .friends-fab, body:has(.pkg-scan-camera) .chat-fab, b
 
 /* Grows a little on hover (Feed + Journal), hinting that it opens. */
 .cloud-open { cursor: pointer; }
-.cloud-open > .sc-compact { transition: transform 0.2s ease; }
-.cloud-open:hover > .sc-compact, .cloud-open:focus-within > .sc-compact { transform: scale(1.04); z-index: 2; }
-@media (prefers-reduced-motion: reduce) {
-  .cloud-open > .sc-compact { transition: none; }
-  .cloud-open:hover > .sc-compact, .cloud-open:focus-within > .sc-compact { transform: none; }
-}
 
 /* Full: the cloud fills the screen; nothing is shrunk or cut. */
 .cloud-dialog { border: 0; padding: 0; background: transparent; width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; overflow: hidden auto; cursor: default; }
@@ -1109,9 +1097,6 @@ body:has(.pkg-scan-camera) .friends-fab, body:has(.pkg-scan-camera) .chat-fab, b
 .cloud-dialog-close:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
 
 /* The grid: 2 across, 1 on phones. Clouds keep their fixed shape. */
-.cloud-grid { gap: 22px 20px; max-width: 860px; }
-.cloud-grid.size-l { max-width: 1040px; }
-.cloud-grid.size-s .sc-name { font-size: 1.3rem; }
 .top-empty { max-width: 560px; margin: 8px auto 18px; text-align: center; padding: 16px 22px; border-radius: 28px; background: var(--white); border: 1.5px dashed #a59c78; }
 .top-empty strong { display: block; color: var(--olive-dark); font-size: 1.05rem; }
 .top-empty p { margin-top: 4px; color: var(--muted); }
@@ -1261,14 +1246,9 @@ body:has(.pkg-scan-camera) .friends-fab, body:has(.pkg-scan-camera) .chat-fab, b
 .discover-list > li { flex: none; scroll-snap-align: start; }
 .discover-cloud { position: relative; width: 230px; min-height: 180px; }
 .discover-cloud.stat { min-height: 150px; }
+@media (max-width: 600px) { .discover-cloud { width: 158px; } .discover-cloud.stat { min-height: 120px; } .discover-cloud .discover-stat-value { font-size: 1.05rem; } .discover-cloud .discover-cloud-body { padding: 14px 16px 18px; } }
 .discover-cloud-body { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 22px 22px; text-align: center; }
-.discover-cloud-top { align-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.discover-shop { display: grid; min-width: 0; margin: 0; font-size: 0.74rem; line-height: 1.25; color: var(--muted); text-align: left; }
-.discover-shop strong { color: var(--olive-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.discover-cloud .hearts { font-size: 0.95rem; line-height: 1.1; }
 .discover-cloud .muted.small { margin: 0; }
-.discover-terps { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 2px 0 0; }
-.discover-terps .tag { text-decoration: none; }
 .discover-stat-label { margin: 6px 0 0; font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .discover-stat-value { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--olive-dark); overflow-wrap: anywhere; }
 .to-try-button { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--olive); background: #fff; color: var(--olive-dark); cursor: pointer; text-decoration: none; }

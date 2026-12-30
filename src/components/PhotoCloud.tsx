@@ -12,19 +12,18 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
  * A color lights the underside and edges, like a sunset; the middle stays white for the words.
  */
 export type PhotoCloudShape = "drift" | "mound" | "round";
-/** "bank": the wide one built from puffs like the mound, for strain clouds (JT, 2026-12-28). */
-type Shape = PhotoCloudShape | "bank";
+/**
+ * Strain clouds (JT, 2026-12-30): several uneven bumps on a wide, flat base, however tall the box is.
+ * Never one dome on straight sides.
+ */
+export type HeapShape = "heap-a" | "heap-b" | "heap-c";
+type Shape = PhotoCloudShape | HeapShape;
 
 type Point = [number, number];
 type Puff = { x: number; y: number; r: number };
 
 /** Outlines as fractions of the box, clockwise from the left. */
-const OUTLINES: Record<Shape, Point[]> = {
-  bank: [
-    [0.03, 0.62], [0.05, 0.47], [0.11, 0.36], [0.17, 0.28], [0.22, 0.17], [0.32, 0.09], [0.43, 0.06], [0.53, 0.1], [0.62, 0.11],
-    [0.71, 0.08], [0.81, 0.15], [0.87, 0.28], [0.94, 0.4], [0.97, 0.56], [0.95, 0.74], [0.88, 0.86], [0.73, 0.92], [0.5, 0.95],
-    [0.28, 0.93], [0.12, 0.87], [0.05, 0.77],
-  ],
+const OUTLINES: Record<PhotoCloudShape, Point[]> = {
   drift: [
     [0.03, 0.47], [0.08, 0.33], [0.17, 0.22], [0.29, 0.13], [0.41, 0.05], [0.54, 0.04], [0.62, 0.1], [0.72, 0.07],
     [0.82, 0.14], [0.89, 0.28], [0.95, 0.42], [0.97, 0.57], [0.93, 0.71], [0.84, 0.8], [0.76, 0.91], [0.62, 0.93],
@@ -40,6 +39,13 @@ const OUTLINES: Record<Shape, Point[]> = {
     [0.9, 0.26], [0.96, 0.41], [0.97, 0.57], [0.92, 0.72], [0.83, 0.84], [0.7, 0.92], [0.54, 0.96], [0.38, 0.95],
     [0.23, 0.89], [0.11, 0.79], [0.05, 0.66],
   ],
+};
+
+/** The bumps along the top of a heap: center across, size, and how far below the top they start. */
+const HEAPS: Record<HeapShape, [number, number, number][]> = {
+  "heap-a": [[0.13, 0.125, 0.3], [0.35, 0.17, 0.08], [0.65, 0.19, 0], [0.88, 0.115, 0.27]],
+  "heap-b": [[0.12, 0.115, 0.34], [0.36, 0.21, 0], [0.68, 0.15, 0.12], [0.87, 0.125, 0.32]],
+  "heap-c": [[0.12, 0.115, 0.3], [0.32, 0.18, 0.03], [0.57, 0.15, 0.01], [0.76, 0.14, 0.13], [0.9, 0.095, 0.35]],
 };
 
 export default function PhotoCloud({
@@ -78,6 +84,7 @@ export default function PhotoCloud({
   const { outline, puffs } = useMemo(() => drawCloud(shape, w, h, seed), [shape, w, h, seed]);
   const base = Math.min(w, h);
   const heaped = shape !== "drift";
+  const lumpy = shape in HEAPS;
   const lit = (gray: string, percent: number) => (color ? `color-mix(in srgb, ${color} ${percent}%, ${gray})` : gray);
 
   return (
@@ -98,7 +105,7 @@ export default function PhotoCloud({
         {/* never higher than the last row or two, so large text stays off the darkest colors */}
         <linearGradient id={`${id}-under`} gradientUnits="userSpaceOnUse" x1="0" y1={h - (color ? Math.min(h * 0.34, 135) : Math.min(h * 0.24, 70))} x2="0" y2={h * 0.97}>
           <stop offset="0" style={{ stopColor: lit(color ? "#8494a6" : "#b4c3d3", 85) }} stopOpacity="0" />
-          <stop offset="1" style={{ stopColor: lit(color ? "#8494a6" : "#b4c3d3", 85) }} stopOpacity="0.9" />
+          <stop offset="1" style={{ stopColor: lit(color ? "#8494a6" : "#b4c3d3", 85) }} stopOpacity={lumpy ? 0.6 : 0.9} />
         </linearGradient>
         <path id={`${id}-outline`} d={outline} />
         <clipPath id={`${id}-clip`}>
@@ -168,7 +175,7 @@ export default function PhotoCloud({
 const round = (n: number) => Math.round(n * 10) / 10;
 
 function drawCloud(shape: Shape, w: number, h: number, seed: number) {
-  let s = ({ drift: 977, mound: 4211, round: 7919, bank: 2503 }[shape]) + seed * 613;
+  let s = { drift: 977, mound: 4211, round: 7919, "heap-a": 2503, "heap-b": 3301, "heap-c": 5147 }[shape] + seed * 613;
   const rand = () => {
     s = (s * 9301 + 49297) % 233280;
     return s / 233280;
@@ -177,9 +184,13 @@ function drawCloud(shape: Shape, w: number, h: number, seed: number) {
   const unit = Math.min(w, h, 420);
   // A box much taller than it is wide keeps the cloud's own top and bottom, with longer sides between.
   const tall = Math.min(h, w);
-  const box = OUTLINES[shape].map(([x, y]): Point => [x * w, y < 0.5 ? y * tall : h - (1 - y) * tall]);
+  const lumpy = shape in HEAPS;
+  const box = lumpy
+    ? heap(HEAPS[shape as HeapShape], w, h, rand)
+    : OUTLINES[shape as PhotoCloudShape].map(([x, y]): Point => [x * w, y < 0.5 ? y * tall : h - (1 - y) * tall]);
   // Mirrored points are reversed too, so they still run clockwise (see the path below).
-  const pts = smooth(seed % 2 ? box.map(([x, y]): Point => [w - x, y]).reverse() : box);
+  const turned = seed % 2 ? box.map(([x, y]): Point => [w - x, y]).reverse() : box;
+  const pts = lumpy ? turned : smooth(turned);
 
   // Puffs along the outline, pulled in by most of their radius so they stay in the box.
   const edge: Puff[] = [];
@@ -191,7 +202,7 @@ function drawCloud(shape: Shape, w: number, h: number, seed: number) {
     walked += Math.hypot(x - px, y - py);
     if (walked < next) continue;
     const low = y > h * 0.8;
-    const r = unit * (heaped ? (low ? 0.05 + rand() * 0.03 : 0.07 + rand() * 0.065) : low ? 0.03 + rand() * 0.04 : 0.04 + rand() * 0.09);
+    const r = unit * (lumpy ? (low ? 0.04 + rand() * 0.025 : 0.05 + rand() * 0.045) : heaped ? (low ? 0.05 + rand() * 0.03 : 0.07 + rand() * 0.065) : low ? 0.03 + rand() * 0.04 : 0.04 + rand() * 0.09);
     const dx = w / 2 - x;
     const dy = h / 2 - y;
     const d = Math.hypot(dx, dy) || 1;
@@ -222,6 +233,35 @@ function drawCloud(shape: Shape, w: number, h: number, seed: number) {
     `M${pts.map(([x, y]) => `${round(x)} ${round(y)}`).join("L")}Z` +
     puffs.map(({ x, y, r }) => `M${round(x - r)} ${y}a${r} ${r} 0 1 1 ${round(2 * r)} 0a${r} ${r} 0 1 1 ${round(-2 * r)} 0Z`).join("");
   return { outline, puffs };
+}
+
+/** The edge of a heap: its top bumps, smaller ones down each side, and a flat row underneath, traced from the middle. */
+function heap(top: [number, number, number][], w: number, h: number, rand: () => number): Point[] {
+  const v = Math.min(w, h / 0.7); // how tall a bump as wide as the cloud would be
+  const lobes = top.map(([x, r, y]) => ({ x: x * w, y: (y + r) * v, rx: r * w, ry: r * v }));
+  for (const side of [0, 1]) {
+    for (let y = 0.6 * v + rand() * 0.06 * v; y < h - 0.24 * v; y += (0.24 + rand() * 0.08) * v) {
+      const r = 0.12 + rand() * 0.05;
+      const x = r + 0.005 + rand() * 0.04;
+      lobes.push({ x: (side ? 1 - x : x) * w, y, rx: r * w, ry: r * v });
+    }
+  }
+  for (const [x, r] of [[0.14, 0.135], [0.32, 0.13], [0.5, 0.14], [0.68, 0.13], [0.86, 0.135]]) {
+    const ry = r * 0.95 * v;
+    lobes.push({ x: x * w, y: h * 0.985 - ry - rand() * 0.012 * v, rx: r * w, ry });
+  }
+  const middle = { l: 0.17 * w, r: 0.83 * w, t: 0.27 * v, b: h - 0.08 * v };
+  const inside = (x: number, y: number) =>
+    (x > middle.l && x < middle.r && y > middle.t && y < middle.b) || lobes.some((o) => ((x - o.x) / o.rx) ** 2 + ((y - o.y) / o.ry) ** 2 < 1);
+  const [cx, cy] = [w / 2, h * 0.55];
+  const far = Math.hypot(w, h) / 2 + 10;
+  const steps = 200;
+  return Array.from({ length: steps }, (_, i): Point => {
+    const a = Math.PI + (i / steps) * 2 * Math.PI; // clockwise from the left
+    let d = far;
+    while (d > 0 && !inside(cx + Math.cos(a) * d, cy + Math.sin(a) * d)) d -= 1.5;
+    return [round(cx + Math.cos(a) * d), round(cy + Math.sin(a) * d)];
+  });
 }
 
 /** A closed curve through the points (Catmull-Rom). */
