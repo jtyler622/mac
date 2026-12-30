@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { setBuddyHidden, useBuddyHidden } from "./buddy/settings";
 
 // Sits at the very bottom of every page but invites, on desktop and phone.
 export default function SiteFooter() {
@@ -10,6 +11,7 @@ export default function SiteFooter() {
 }
 
 function Footer() {
+  const buddyHidden = useBuddyHidden();
   // Personal invite pages say nothing about cannabis, even in the page source (JT, 2026-12-30).
   if (usePathname().startsWith("/join/")) return null;
   return (
@@ -19,6 +21,7 @@ function Footer() {
         <Link href="/disclaimer">Disclaimer</Link>
       </nav>
       <p>For adults 21+. Let&apos;s Sesh doesn&apos;t sell cannabis.</p>
+      {buddyHidden && <p><button type="button" className="link-button" onClick={() => setBuddyHidden(false)}>Bring Dougy back</button></p>}
     </footer>
   );
 }

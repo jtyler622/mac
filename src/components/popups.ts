@@ -1,6 +1,6 @@
-/** The chat and friends popups overlap on phones, so opening one closes the other. */
+/** The chat, friends and buddy popups overlap on phones, so opening one closes the others. */
 const EVENT = "sesh-popup-open";
-type Popup = "chat" | "friends";
+type Popup = "chat" | "friends" | "buddy";
 
 export const announcePopup = (who: Popup) => window.dispatchEvent(new CustomEvent<Popup>(EVENT, { detail: who }));
 
