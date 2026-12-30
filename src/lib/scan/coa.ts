@@ -1,4 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { embeddedData, pairsIn, type Pair } from "./embedded";
+import { readRetailId } from "./retail-id";
 import { safeFetch, type Fetched } from "./safeFetch";
 
 /**
@@ -72,8 +74,21 @@ export function percentFromLine(rest: string): number | null {
   return Math.max(...plausible);
 }
 
-export function terpenesFromText(text: string): ScannedTerpene[] {
-  const lines = text.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+const GREEK: Record<string, string> = { "α": "alpha", "β": "beta", "ß": "beta", "γ": "gamma", "δ": "delta", "Δ": "delta" };
+/** "α-Pinene" -> "alpha-Pinene": Greek letters don't count as letters to the patterns above. */
+const plainGreek = (s: string) => s.replace(/[αβßγδΔ]/g, (c) => GREEK[c]);
+
+/** A line that is only a result, like "0.91%", "9.1 mg/g" or "ND". */
+const ONLY_VALUE = /^(?:[<>]?\s*(?:\d{1,3}(?:\.\d+)?|\.\d+)\s*(?:%|mg\s*\/\s*g)?|nd|<\s*lo[qd]|bql|not detected)$/i;
+
+export function terpenesFromText(raw: string): ScannedTerpene[] {
+  const split = plainGreek(raw).split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  // Web pages often put the name and its number on separate lines: join them back into one row.
+  const lines: string[] = [];
+  for (const l of split) {
+    if (ONLY_VALUE.test(l) && lines.length) lines[lines.length - 1] += ` ${l}`;
+    else lines.push(l);
+  }
   const found = new Map<string, number | null>();
   for (const line of lines) {
     if (/\btotal\b/i.test(line) && !/caryophyllene|myrcene|limonene/i.test(line)) continue;
@@ -114,17 +129,62 @@ export function dateNear(text: string): string | null {
 }
 
 function field(text: string, labels: string): string | null {
-  const m = new RegExp(`(?:^|\\n)\\s*(?:${labels})\\s*(?:#|no\\.?|id|name)?\\s*[:\\-]\\s*([^\\n]{2,60})`, "i").exec(text);
-  return m ? m[1].trim().replace(/\s{2,}.*$/, "") : null;
+  const label = `(?:^|\\n)[ \\t]*(?:${labels})(?:[ \\t]*(?:#|no\\.?|id|number|name))?[ \\t]*`;
+  const m =
+    new RegExp(`${label}[:\\-][ \\t]*([^\\n]{2,80})`, "i").exec(text) ??
+    // The label on a line of its own, and the answer on the next one.
+    new RegExp(`${label}:?[ \\t]*\\n\\s*([^\\n]{2,80})`, "i").exec(text);
+  return m ? m[1].trim().replace(/\s{2,}.*$/, "") || null : null;
 }
 
-export function readText(text: string): Omit<ScanResult, "sourceUrl" | "coaUrl" | "method" | "note"> {
-  return {
+/** The type and size at the end of a product name, e.g. "3.5g Flower". */
+const SIZE_OR_TYPE = /\b(?:\d+(?:\.\d+)?\s*(?:g|mg|oz|pk|pack)|flower|pre-?rolls?|vapes?|cart(?:ridge)?s?|eighth|smalls|gumm(?:y|ies)|rosin|resin|edibles?)\b/i;
+
+/** Packages name products "Brand - Strain - 3.5g Flower" (also with | between). Null when it isn't written that way. */
+export function splitProduct(name: string): { brand: string; strain: string } | null {
+  const parts = name.split(/\s+[-–—|]\s+|\s*\|\s*/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 3 || SIZE_OR_TYPE.test(parts[0]) || SIZE_OR_TYPE.test(parts[1])) return null;
+  if (!parts.slice(2).some((p) => SIZE_OR_TYPE.test(p))) return null;
+  return { brand: parts[0].slice(0, 80), strain: parts[1].slice(0, 80) };
+}
+
+type Details = Omit<ScanResult, "sourceUrl" | "coaUrl" | "method" | "note">;
+
+/** Splits the brand out of the product's name when the report has no separate brand. */
+function tidy(d: Details): Details {
+  const split = d.strain ? splitProduct(d.strain) : null;
+  return split ? { ...d, strain: split.strain, brand: d.brand ?? split.brand } : d;
+}
+
+export function readText(text: string): Details {
+  return tidy({
     strain: field(text, "sample|product|strain|item"),
     brand: field(text, "brand|producer|processor|manufacturer|client|licensee"),
     testedOn: dateNear(text),
     batch: field(text, "batch|lot")?.split(/\s/)[0] ?? null,
     terpenes: terpenesFromText(text),
+  });
+}
+
+/** Reads the data a page carries for its own scripts, for pages that draw the report in the browser. */
+export function readPairs(pairs: Pair[]): Details {
+  const pick = (re: RegExp, ok: (v: string) => boolean = () => true) =>
+    pairs.find((p) => re.test(p.label.replace(/[\s_-]/g, "")) && p.value.trim().length >= 2 && p.value.length <= 100 && !/^https?:/.test(p.value) && ok(p.value))?.value.trim() ?? null;
+  const day = /^\d{4}-\d{2}-\d{2}/;
+  return tidy({
+    strain: pick(/^(strain(name)?)$/i, (v) => /[a-z]/i.test(v)) ?? pick(/^(product|item|sample)(name)?$/i, (v) => /[a-z]{2}/i.test(v)),
+    brand: pick(/^(brand|producer|manufacturer)(name)?$/i, (v) => /[a-z]/i.test(v)),
+    testedOn: dateNear(pick(/^(test(ed|ing)?(on|at|date)|labtest(ed)?date|date(tested|completed))$/i, (v) => day.test(v)) ?? ""),
+    batch: pick(/^((production)?batch|lot)(number|no|id)?$/i, (v) => /\d/.test(v)),
+    terpenes: terpenesFromText(pairs.map((p) => `${p.label} ${p.value}`).join("\n")),
+  });
+}
+
+/** Takes each detail from the first reading that has it. */
+function merge(a: Details, b: Details): Details {
+  return {
+    strain: a.strain ?? b.strain, brand: a.brand ?? b.brand, testedOn: a.testedOn ?? b.testedOn, batch: a.batch ?? b.batch,
+    terpenes: a.terpenes.length >= b.terpenes.length ? a.terpenes : b.terpenes,
   };
 }
 
@@ -136,7 +196,9 @@ function htmlToText(html: string) {
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&(alpha|beta|gamma|delta);/gi, "$1")
+    .replace(/&#x([0-9a-f]{1,6});/gi, (_, n) => String.fromCodePoint(Math.min(parseInt(n, 16), 0x10ffff)))
+    .replace(/&#(\d{1,7});/g, (_, n) => String.fromCodePoint(Math.min(Number(n), 0x10ffff)))
     .replace(/[ \t]+/g, " ");
 }
 
@@ -254,6 +316,19 @@ async function aiOrNull(input: AiInput) {
 export async function readPackageLink(link: string): Promise<ScanResult> {
   const first = await safeFetch(link);
   let report: Fetched = first;
+  // 1a4.com codes: no need to read the page, its numbers come straight from their own address.
+  const retail = await readRetailId(first.url);
+  if (retail?.length) {
+    const found = readPairs(retail);
+    if (found.terpenes.length || found.brand || found.strain) {
+      return {
+        sourceUrl: first.url, coaUrl: first.url, ...found, method: "text",
+        note: found.terpenes.length
+          ? "Read from the lab report. Double-check the numbers against the report."
+          : "This package's report doesn't list any terpenes.",
+      };
+    }
+  }
   // A web page often just links to the PDF: follow the most likely link.
   if (!isPdf(first) && first.contentType.includes("html")) {
     for (const href of pdfLinks(first.body.toString("utf8"), first.url)) {
@@ -278,7 +353,15 @@ export async function readPackageLink(link: string): Promise<ScanResult> {
   );
   if (ai && (ai.terpenes.length || ai.strain || ai.brand)) return { ...base, ...ai, method: "ai", note: null };
 
-  const parsed = readText(text);
+  const page = readText(text);
+  const raw = isPdf(report) ? "" : report.body.toString("utf8");
+  let data: unknown[] = [];
+  if (report.contentType.includes("json")) {
+    try {
+      data = [JSON.parse(raw)];
+    } catch {}
+  } else if (report.contentType.includes("html")) data = embeddedData(raw);
+  const parsed = data.length ? merge(readPairs(pairsIn(data)), page) : page;
   if (parsed.terpenes.length) {
     return { ...base, ...parsed, method: "text", note: "Read from the lab report. Double-check the numbers against the report." };
   }

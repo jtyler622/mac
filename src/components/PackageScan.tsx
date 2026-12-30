@@ -1,27 +1,32 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import jsQR from "jsqr";
 import type { ScanResult } from "@/lib/scan/coa";
+import { cut, readQr, readQrInPhoto, warmUpQr } from "@/lib/scan/qr";
 import { scanFeatures, scanLabelPhoto, scanPackageLink } from "@/app/journal/scan-actions";
 
 type Status = { kind: "idle" } | { kind: "camera" } | { kind: "reading"; what: string } | { kind: "error"; message: string };
 
 /** Shrinks a photo to at most 1600px wide or tall, as a JPEG, so it uploads fast. */
-async function shrink(file: File): Promise<{ blob: Blob; image: ImageData }> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+async function shrink(bitmap: ImageBitmap): Promise<Blob> {
   const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext("2d")!;
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("photo"))), "image/jpeg", 0.85));
-  return { blob, image };
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("photo"))), "image/jpeg", 0.85));
 }
 
-export default function PackageScan({ onResult }: { onResult: (r: ScanResult) => void }) {
+/** Zooms in 2x and keeps focusing, where the phone allows it: codes on jars are tiny. */
+async function sharpen(track: MediaStreamTrack | undefined) {
+  const can = track?.getCapabilities?.() as { zoom?: { min: number; max: number }; focusMode?: string[] } | undefined;
+  const wants: Record<string, unknown>[] = [];
+  if (can?.zoom && can.zoom.max >= 1.5) wants.push({ zoom: Math.max(can.zoom.min, Math.min(2, can.zoom.max)) });
+  if (can?.focusMode?.includes("continuous")) wants.push({ focusMode: "continuous" });
+  for (const w of wants) await track!.applyConstraints({ advanced: [w as MediaTrackConstraintSet] }).catch(() => {});
+}
+
+export default function PackageScan({ onResult, onStart }: { onResult: (r: ScanResult) => void; onStart?: () => void }) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [labelPhotos, setLabelPhotos] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -58,17 +63,21 @@ export default function PackageScan({ onResult }: { onResult: (r: ScanResult) =>
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const canvas = document.createElement("canvas");
-    const Detector = (globalThis as unknown as { BarcodeDetector?: new (o: object) => { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> } }).BarcodeDetector;
-    const detector = Detector ? new Detector({ formats: ["qr_code"] }) : null;
+    let turn = 0;
+    warmUpQr();
 
     (async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false,
+        });
         if (stopped) return stream.getTracks().forEach((t) => t.stop());
         streamRef.current = stream;
         const video = videoRef.current!;
         video.srcObject = stream;
         await video.play();
+        await sharpen(stream.getVideoTracks()[0]);
       } catch {
         if (!stopped) setStatus({ kind: "error", message: "We couldn't open your camera. Allow camera access, or use a photo instead." });
         return;
@@ -77,26 +86,22 @@ export default function PackageScan({ onResult }: { onResult: (r: ScanResult) =>
         if (stopped) return;
         const video = videoRef.current;
         if (video && video.videoWidth) {
-          let found: string | null = null;
-          if (detector) {
-            const codes = await detector.detect(video).catch(() => []);
-            found = codes[0]?.rawValue ?? null;
-          } else {
-            const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
-            canvas.width = Math.round(video.videoWidth * scale);
-            canvas.height = Math.round(video.videoHeight * scale);
-            const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            found = jsQR(img.data, img.width, img.height)?.data ?? null;
-          }
+          // Mostly the middle of the picture at full sharpness (where the dashed frame is), then the whole picture.
+          const w = video.videoWidth;
+          const h = video.videoHeight;
+          const side = Math.min(w, h) * (turn % 3 === 1 ? 0.5 : 0.8);
+          const image = turn++ % 3 === 2
+            ? cut(video, 0, 0, w, h, 1920, canvas)
+            : cut(video, (w - side) / 2, (h - side) / 2, side, side, 1000, canvas);
+          const found = await readQr(image);
+          if (stopped) return;
           if (found) {
             stopped = true;
             readLink(found);
             return;
           }
         }
-        timer = setTimeout(tick, 250);
+        timer = setTimeout(tick, 120);
       };
       tick();
     })();
@@ -110,18 +115,19 @@ export default function PackageScan({ onResult }: { onResult: (r: ScanResult) =>
 
   async function fromPhoto(file: File | undefined) {
     if (!file) return;
+    onStart?.();
     setStatus({ kind: "reading", what: "Looking at your photo…" });
     try {
-      const { blob, image } = await shrink(file);
-      const qr = jsQR(image.data, image.width, image.height)?.data;
+      const bitmap = await createImageBitmap(file);
+      const qr = await readQrInPhoto(bitmap, bitmap.width, bitmap.height);
       if (qr) return readLink(qr);
       if (!labelPhotos) {
-        setStatus({ kind: "error", message: "We couldn't find a QR code in that photo. Get closer so the code fills more of the picture." });
+        setStatus({ kind: "error", message: "We couldn't find a QR code in that photo. Hold it flat to the camera in good light, with the code in focus." });
         return;
       }
       setStatus({ kind: "reading", what: "Reading the label…" });
       const form = new FormData();
-      form.append("photo", new File([blob], "label.jpg", { type: "image/jpeg" }));
+      form.append("photo", new File([await shrink(bitmap)], "label.jpg", { type: "image/jpeg" }));
       const answer = await scanLabelPhoto(form);
       if (answer.result) {
         setStatus({ kind: "idle" });
@@ -140,12 +146,12 @@ export default function PackageScan({ onResult }: { onResult: (r: ScanResult) =>
         <div className="pkg-scan-camera">
           <video ref={videoRef} playsInline muted aria-label="Camera" />
           <span className="pkg-scan-frame" aria-hidden="true" />
-          <p className="small">Point at the QR code on the package (the one for lab results).</p>
+          <p className="small">Point at the QR code on the package (the one for lab results). Fill the dashed box, about a hand away.</p>
           <button type="button" className="button-ghost" onClick={() => { stopCamera(); setStatus({ kind: "idle" }); }}>Cancel</button>
         </div>
       ) : (
         <div className="pkg-scan-buttons">
-          <button type="button" className="chip cloud-chip pkg-scan-btn" onClick={() => setStatus({ kind: "camera" })} disabled={status.kind === "reading"}>
+          <button type="button" className="chip cloud-chip pkg-scan-btn" onClick={() => { onStart?.(); setStatus({ kind: "camera" }); }} disabled={status.kind === "reading"}>
             📷 Scan package
           </button>
           <button type="button" className="chip cloud-chip pkg-scan-btn" onClick={() => photoRef.current?.click()} disabled={status.kind === "reading"}>
