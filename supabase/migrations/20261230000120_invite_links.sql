@@ -4,7 +4,8 @@
 -- Run AFTER the code is live and after supabase-m10-sesh-schedule.sql. Safe to run twice.
 -- Changing it later (Table Editor -> invite_settings): points = Joint Points per friend, invite_only = false lets
 -- anyone make an account again.
--- Re-running supabase-m9-comment-points-v2.sql or supabase-m10-sesh-schedule.sql undoes parts of this: run this again after.
+-- Works before or after supabase-m10-open-seshes.sql. Re-running supabase-m9-comment-points-v2.sql takes invite points
+-- back out of the count: run this again after that one.
 
 create table if not exists public.invite_settings (
   id boolean primary key default true check (id),
@@ -235,11 +236,15 @@ revoke execute on function public.points_earned(uuid) from public, anon, authent
 
 -- ---------- Visitors on the Live Sesh page ----------
 
--- Rooms are private, so visitors see the topic and how busy it is, never the name, the host or the video.
-create or replace function public.visitor_live_rooms()
-returns table (topic_id smallint, topic text, on_camera integer, watching integer)
+-- Visitors have their own two functions, so this file and supabase-m10-open-seshes.sql can run in either order.
+-- to_jsonb reads is_private if the open seshes file has added it; until then every room is private.
+
+-- Visitors see each live room's topic and how busy it is, never the name, the host or the video.
+drop function if exists public.visitor_live_rooms();
+create function public.visitor_live_rooms()
+returns table (topic_id smallint, topic text, on_camera integer, watching integer, is_private boolean)
 language sql stable security definer set search_path = '' as $$
-  select r.topic_id, t.name, r.on_camera, r.watching
+  select r.topic_id, t.name, r.on_camera, r.watching, coalesce((to_jsonb(r) ->> 'is_private')::boolean, true)
   from public.sesh_rooms r join public.room_topics t on t.id = r.topic_id
   where r.status = 'live' and r.ends_at > now() and r.heartbeat_at > now() - interval '2 minutes'
   order by (r.on_camera * 2 + r.watching) desc, r.started_at desc
@@ -248,29 +253,28 @@ $$;
 revoke execute on function public.visitor_live_rooms() from public;
 grant execute on function public.visitor_live_rooms() to anon, authenticated;
 
--- Same schedule as before, now for visitors too.
-create or replace function public.upcoming_seshes(topic smallint default null)
+-- The schedule, for visitors. Members keep using upcoming_seshes.
+drop function if exists public.visitor_upcoming_seshes(smallint);
+create function public.visitor_upcoming_seshes(topic smallint default null)
 returns table (
   id uuid, title text, topic_id smallint, topic text, host_username text, host_avatar text,
-  starts_at timestamptz, is_mine boolean, is_friend boolean, interested integer, im_in boolean
+  starts_at timestamptz, is_mine boolean, is_friend boolean, interested integer, im_in boolean, is_private boolean
 )
 language sql stable security definer set search_path = '' as $$
-  select s.id, s.title, s.topic_id, t.name, p.username, a.image_path, s.starts_at,
-         coalesce(s.host_id = auth.uid(), false),
-         public.are_friends(auth.uid(), s.host_id),
-         (select count(*) from public.sesh_schedule_interest i where i.schedule_id = s.id)::integer,
-         exists (select 1 from public.sesh_schedule_interest i where i.schedule_id = s.id and i.user_id = auth.uid())
+  select s.id, s.title, s.topic_id, t.name, p.username, a.image_path, s.starts_at, false, false,
+         (select count(*) from public.sesh_schedule_interest i where i.schedule_id = s.id)::integer, false,
+         coalesce((to_jsonb(s) ->> 'is_private')::boolean, true)
   from public.sesh_schedule s
   join public.room_topics t on t.id = s.topic_id
   join public.profiles p on p.id = s.host_id
   left join public.avatars a on a.id = p.avatar_id
   where s.canceled_at is null
     and s.starts_at > now() - interval '1 hour' and s.starts_at < now() + interval '30 days'
-    and (topic is null or s.topic_id = topic)
-  order by s.starts_at, public.are_friends(auth.uid(), s.host_id) desc
+    and (visitor_upcoming_seshes.topic is null or s.topic_id = visitor_upcoming_seshes.topic)
+  order by s.starts_at
   limit 60;
 $$;
-revoke execute on function public.upcoming_seshes(smallint) from public;
-grant execute on function public.upcoming_seshes(smallint) to anon, authenticated;
+revoke execute on function public.visitor_upcoming_seshes(smallint) from public;
+grant execute on function public.visitor_upcoming_seshes(smallint) to anon, authenticated;
 
 notify pgrst, 'reload schema';

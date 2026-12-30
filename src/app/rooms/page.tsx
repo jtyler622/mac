@@ -208,7 +208,7 @@ function TopicList({ topics, topicFilter, liveByTopic }: { topics: { id: number;
 }
 
 /**
- * Sesh Rooms for someone without an account (JT, 2026-12-30: look, but no video). Rooms are private, so visitors see
+ * Sesh Rooms for someone without an account (JT, 2026-12-30: look, but no video). Visitors see
  * each live room's topic and how busy it is, not its name or host. Opening one shows the "Hey there!" pop-up.
  */
 async function VisitorHome({ topicFilter }: { topicFilter: number | null }) {
@@ -216,9 +216,9 @@ async function VisitorHome({ topicFilter }: { topicFilter: number | null }) {
   const [{ data: liveData }, { data: topicData }, { data: schedData }] = await Promise.all([
     supabase.rpc("visitor_live_rooms"),
     supabase.from("room_topics").select("id, name").order("sort"),
-    supabase.rpc("upcoming_seshes", topicFilter ? { topic: topicFilter } : {}),
+    supabase.rpc("visitor_upcoming_seshes", topicFilter ? { topic: topicFilter } : {}),
   ]);
-  const live = (liveData ?? []) as { topic_id: number; topic: string; on_camera: number; watching: number }[];
+  const live = (liveData ?? []) as { topic_id: number; topic: string; on_camera: number; watching: number; is_private: boolean }[];
   const topics = (topicData ?? []) as { id: number; name: string }[];
   const liveByTopic = new Map<number, number>();
   for (const r of live) liveByTopic.set(r.topic_id, (liveByTopic.get(r.topic_id) ?? 0) + 1);
@@ -236,7 +236,7 @@ async function VisitorHome({ topicFilter }: { topicFilter: number | null }) {
           <h1 id="rooms-heading">Sesh Rooms{topicName ? <span className="rooms-heading-topic"> · {topicName}</span> : null}</h1>
           <Link href="/rooms/start" className="button-primary rooms-start">+ Start a Sesh Room</Link>
         </div>
-        <p className="muted rooms-intro">Live video hangouts with friends, up to 8 on camera. Rooms are private, so you&apos;ll see what people are chatting about, not the video.</p>
+        <p className="muted rooms-intro">Live video hangouts, up to 8 on camera. Here&apos;s what people are chatting about right now. You&apos;ll need an account to go in.</p>
         {shown.length === 0 ? (
           <div className="rooms-empty card"><p>{topicName ? "No live rooms on this topic right now." : "No Sesh Rooms are live right now."}</p></div>
         ) : (
@@ -247,7 +247,7 @@ async function VisitorHome({ topicFilter }: { topicFilter: number | null }) {
                   <CloudShape />
                   <span className="room-cloud-body">
                     <span className="room-cloud-title">{r.topic}</span>
-                    <span className="room-cloud-host">🔒 Private Sesh Room</span>
+                    <span className="room-cloud-host">{r.is_private ? "🔒 Private" : "🌐 Open"} Sesh Room</span>
                     <span className="room-cloud-stats">
                       <span>🎥 {r.on_camera}/8 on camera</span>
                       <span>👀 {r.watching} watching</span>

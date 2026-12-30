@@ -94,7 +94,7 @@ export default function Schedule({ items, topics, topicFilter, signedIn = true }
                         onClick={() => act(s.id, "toggle_sesh_interest")}>
                         {s.im_in ? "✓ I'm in" : "I'm in"}{s.interested ? ` · ${s.interested}` : ""}
                       </button>
-                      {signedIn && !s.is_friend ? <span className="rooms-sched-ask">Ask {s.host_username} for an invite</span> : null}
+                      {!s.is_friend ? <span className="rooms-sched-ask">Ask {s.host_username} for an invite</span> : null}
                     </>
                   )}
                 </div>
