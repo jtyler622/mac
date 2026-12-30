@@ -1,6 +1,6 @@
 /**
  * How Dougy the 8-bit orangutan moves: he walks along the bottom of the window, climbs its sides, and jumps up
- * to hold the edge of a strain cloud. His pictures come from scripts/buddies/draw_dougy.py; the numbers below
+ * to hold the edge of a strain cloud. When he likes a post, he hurries over to it. His pictures come from scripts/buddies/draw_dougy.py; the numbers below
  * must match it. Everything moves in steps of whole frames, so his planted hands and feet never slide.
  */
 const SHEET = "/buddies/dougy.png";
@@ -20,6 +20,8 @@ type Anim = keyof typeof ANIMS;
 
 /** The clouds he can hold on to. */
 const CLOUDS = ".cloud-open > .strain-cloud, .picked-cloud, .discover-cloud";
+/** What he holds while he leaves a Joint Point. */
+const LIKED = `${CLOUDS}, .post-card`;
 const TOP_ROOM = 170; // stays below the top bar and the chatbot's cloud
 const JUMP_TICKS = 11;
 const CLING_TICKS = 40; // about 10 seconds
@@ -45,6 +47,7 @@ export class Walker {
   private jump: { from: { x: number; up: number }; grip: Grip | null; tick: number } | null = null;
   private grip: Grip | null = null;
   private calmUntil = 0; // no new cloud before this time
+  private errand: { button: Element; cloud: Element | null; done: () => void } | null = null;
   private held = false;
   private still = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -75,6 +78,7 @@ export class Walker {
 
   stop() {
     clearTimeout(this.timer);
+    this.finish();
     last = { x: this.x, dir: this.dir };
     window.removeEventListener("resize", this.resize);
     document.removeEventListener("visibilitychange", this.wake);
@@ -95,6 +99,7 @@ export class Walker {
   setStill(still: boolean) {
     this.still = still;
     if (still) {
+      this.finish();
       this.land();
       this.set("idle");
       this.draw();
@@ -108,13 +113,26 @@ export class Walker {
     this.left = 12;
   }
 
+  /** Goes over to a like button and calls done when he's there (or straight away if he can't go). */
+  visit(button: Element, done: () => void) {
+    this.finish();
+    this.errand = { button, cloud: button.closest(LIKED), done };
+    if (this.still) this.finish();
+  }
+
+  private finish() {
+    const e = this.errand;
+    this.errand = null;
+    e?.done();
+  }
+
   private wake = () => {
     clearTimeout(this.timer);
     if (this.still || document.hidden) return;
     this.timer = setTimeout(() => {
       this.tick();
       this.wake();
-    }, 1000 / ANIMS[this.anim].fps);
+    }, 1000 / (ANIMS[this.anim].fps * (this.errand && this.anim !== "leap" ? 2 : 1)));
   };
 
   private width = () => document.documentElement.clientWidth;
@@ -154,7 +172,13 @@ export class Walker {
     else if (this.held) {
       if (this.where === "wall" && this.anim !== "hang") this.set("hang");
       if (this.anim === "wave" && --this.left <= 0) this.set("idle");
-    } else if (this.where === "wall") {
+    } else if (this.where === "ground" && this.errand) this.hurry();
+    else if (this.where === "wall") {
+      if (this.errand) {
+        // Down first.
+        if (this.anim !== "climb") this.set("climb");
+        this.way = -1;
+      }
       if (this.anim === "hang") {
         if (--this.left <= 0) {
           this.set("climb");
@@ -192,11 +216,45 @@ export class Walker {
     this.draw();
   }
 
+  /** On the ground with a post to like: runs until he can jump to it, or until he's right under it. */
+  private hurry() {
+    const { button, cloud } = this.errand!;
+    const b = button.getBoundingClientRect();
+    if (!button.isConnected || b.width === 0 || b.bottom < 0 || b.top > window.innerHeight) return this.finish();
+    const under = this.clamp(b.left + b.width / 2 - (N / 2) * this.scale);
+    let to = under;
+    let grip: Grip | null = null;
+    if (cloud) {
+      const r = cloud.getBoundingClientRect();
+      const highest = window.innerHeight - TOP_ROOM - N * this.scale * 0.8;
+      // The nearer side that's low enough to reach and still on the screen.
+      const sides = ([-1, 1] as Side[])
+        .map((side) => ({ grip: { el: cloud, side, left: r.left } as Grip, spot: this.gripSpot({ el: cloud, side, left: r.left }) }))
+        .filter(({ spot }) => spot.up > 0 && spot.up < highest)
+        .sort((p, q) => Math.abs(p.spot.x - this.x) - Math.abs(q.spot.x - this.x));
+      if (sides[0]) {
+        grip = sides[0].grip;
+        to = sides[0].spot.x;
+      }
+    }
+    const far = to - this.x;
+    if (Math.abs(far) <= (grip ? 150 : STEP) * this.scale) {
+      if (far !== 0) this.dir = far > 0 ? 1 : -1;
+      if (grip) return this.leapTo(grip);
+      this.finish();
+      return this.wave();
+    }
+    if (this.anim !== "walk") this.set("walk");
+    this.dir = far > 0 ? 1 : -1;
+    this.x = this.clamp(this.x + STEP * this.scale * this.dir);
+  }
+
   /** Where his box goes when he holds a cloud's side: beside it if there's room, or over its empty rim if not. */
   private gripSpot(grip: Grip) {
     const r = grip.el.getBoundingClientRect();
-    // The drawn cloud starts a little inside its box.
-    const rim = grip.side < 0 ? r.left + r.width * 0.07 : r.right - r.width * 0.07;
+    // The drawn cloud starts a little inside its box; a post is a plain box.
+    const inset = grip.el.matches(CLOUDS) ? r.width * 0.07 : 0;
+    const rim = grip.side < 0 ? r.left + inset : r.right - inset;
     const x = grip.side < 0 ? rim - WALL * this.scale : rim - (N - WALL) * this.scale;
     const top = r.top + r.height * 0.5 - N * 0.6 * this.scale;
     const margin = 20 * this.scale; // empty space beside him in his box
@@ -272,7 +330,10 @@ export class Walker {
     this.x = j.from.x + (to.x - j.from.x) * t;
     this.up = j.from.up + (to.up - j.from.up) * t + Math.sin(Math.PI * t) * 26 * this.scale;
     if (t < 1) return;
-    if (!j.grip.el.isConnected || to.rect.bottom < 0 || to.rect.top > window.innerHeight) return this.leapTo(null);
+    if (!j.grip.el.isConnected || to.rect.bottom < 0 || to.rect.top > window.innerHeight) {
+      this.finish();
+      return this.leapTo(null);
+    }
     this.grip = { ...j.grip, left: to.rect.left };
     this.dir = j.grip.side < 0 ? 1 : -1;
     this.x = to.x;
@@ -281,11 +342,17 @@ export class Walker {
     this.jump = null;
     this.set("hang");
     this.left = CLING_TICKS;
+    if (this.errand?.cloud === j.grip.el) {
+      this.finish();
+      this.left = CLING_TICKS / 2; // he may be over some of the words on a phone
+    }
   }
 
   /** Holding a cloud: he scrolls with the page, and drops off if it leaves the screen or moves sideways. */
   private cling() {
     const g = this.grip!;
+    if (this.errand?.cloud === g.el) this.finish();
+    else if (this.errand) this.left = 0; // lets go to visit another one
     const spot = this.gripSpot(g);
     const gone = !g.el.isConnected || spot.rect.width === 0 || Math.abs(spot.rect.left - g.left) > 6;
     const top = window.innerHeight - FLOOR * this.scale - spot.up;

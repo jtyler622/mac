@@ -860,7 +860,10 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const res = {};
   await db.exec("reset role");
   // The file can be run twice.
+  // Dougy's points added a column to posts_page, so the first version can only go back in once that one is out.
+  await db.exec("drop function public.posts_page(text, text, text, bigint, text, text, integer, integer)");
   await db.exec(readFileSync(path.join(root, "supabase/migrations/20261227000040_posts.sql"), "utf8"));
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261230000180_dougy_points.sql"), "utf8"));
   const [brands, dispos, movies] = [await topic("brands"), await topic("dispos"), await topic("movies")];
   await as(hal);
   res.noTopic = await refused(`select public.create_post(null, 'No topic here', 'hello')`);
@@ -1778,6 +1781,96 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
     call: [{ url: "https://www.connectandsesh.com/api/check-ins", auth: `Bearer ${pass}` }], snoozed: [0, true], late: 0, left: 1, finished: [false, 0] });
   if (got === want) console.log("ok  notifications: once each when due, again after \"Not yet\", none once answered, and private");
   else fail(`notifications wrong: ${got}`);
+}
+
+// Dougy's Joint Points: only on others' things, once each, inside every limit, and never in a member's name.
+{
+  await db.exec("reset role");
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261230000180_dougy_points.sql"), "utf8")); // safe to run twice
+  const [host, writer, other, fresh] = ["c1", "c2", "c3", "c4"].map((n) => `00000000-0000-0000-0000-0000000093${n}`);
+  await db.exec("update public.invite_settings set invite_only = false");
+  for (const [id, name] of [[host, "dougy_host"], [writer, "dougy_writer"], [other, "dougy_other"], [fresh, "dougy_fresh"]]) await db.exec(signUp(id, name, "1990-01-01"));
+  await db.exec("update public.invite_settings set invite_only = true");
+  await db.exec(`update public.profiles set created_at = now() - interval '9 days' where id in ('${host}', '${writer}', '${other}')`);
+  const strain = await one("select id from public.strains order by id limit 1");
+  const addLog = (who) => one(`insert into public.strain_logs (user_id, strain_id) values ('${who}', ${strain}) returning id`);
+  const w = [];
+  for (let i = 0; i < 6; i++) w.push(await addLog(writer));
+  const mine = await addLog(host);
+  const topic = await one("select id from public.post_topics order by id limit 1");
+  const addPost = (who) => one(`insert into public.posts (user_id, topic_id, title, body) values ('${who}', ${topic}, 'Dougy test post', 'hi') returning id`);
+  const post = await addPost(other);
+  const hiddenPost = await addPost(other);
+  await db.exec(`update public.posts set hidden_at = now() where id = ${hiddenPost}`);
+  const points = async (who) => { await db.exec("reset role"); return Number(await one(`select public.points_earned('${who}')`)); };
+  const before = [await points(writer), await points(other), await points(host)];
+  const give = async (who, logs, posts = []) => {
+    await as(who);
+    const r = (await db.query(`select * from public.buddy_give('{${logs}}', '{${posts}}')`)).rows[0];
+    await db.exec("reset role");
+    return r ? `${r.kind}${r.id}` : "-";
+  };
+  const later = () => db.exec("update public.buddy_gifts set created_at = created_at - interval '11 minutes'");
+  const tomorrow = () => db.exec("update public.buddy_gifts set created_at = created_at - interval '25 hours'");
+  const seen = {};
+  seen.ownOrHidden = await give(host, [mine], [hiddenPost]);
+  seen.newAccount = await give(fresh, [w[0]]);
+  seen.first = (await give(host, [w[0]])) === `log${w[0]}`;
+  seen.tooSoon = await give(host, [], [post]);
+  await later();
+  seen.sameLog = await give(writer, [w[0]]);
+  seen.sameWriter = await give(host, [w[1]]);
+  seen.post = (await give(host, [w[1]], [post])) === `post${post}`;
+  await as(host);
+  seen.shown = [await one(`select joint_points || ' ' || dougy from public.log_cards where log_id = ${w[0]}`), await one(`select likes || ' ' || dougy from public.posts_page(null, null, 'new', null, 'all', null, 0, 50) where id = ${post}`)];
+  await expectError("select with_user from public.buddy_gifts", "seeing whose Dougy left a Joint Point");
+  await expectError(`insert into public.buddy_gifts (to_user, points) values ('${host}', 500)`, "giving yourself points from Dougy");
+  await expectError("select * from public.buddy_settings", "a member reading Dougy's limits");
+  // Three a day for one writer, however many people Dougy is with.
+  await db.exec("reset role");
+  const crowd = [];
+  for (let i = 0; i < 4; i++) crowd.push(`00000000-0000-0000-0000-0000000093d${i}`);
+  await db.exec("update public.invite_settings set invite_only = false");
+  for (const [i, id] of crowd.entries()) await db.exec(signUp(id, `dougy_crowd_${i}`, "1990-01-01"));
+  await db.exec("update public.invite_settings set invite_only = true");
+  await db.exec(`update public.profiles set created_at = now() - interval '9 days' where username like 'dougy_crowd%'`);
+  seen.crowd = [];
+  for (const id of crowd) seen.crowd.push((await give(id, w)) !== "-");
+  seen.points = [(await points(writer)) - before[0], (await points(other)) - before[1], (await points(host)) - before[2]];
+  // The next day he can again, unless his person is giving points themselves.
+  await tomorrow();
+  await as(host);
+  await db.exec(`insert into public.joint_points (giver_id, log_id) values ('${host}', ${w[1]})`);
+  await db.exec("reset role");
+  const left = [];
+  for (const l of w) if (!(await one(`select exists (select 1 from public.buddy_gifts where log_id = ${l})`))) left.push(l);
+  seen.hostGives = await give(host, left);
+  await db.exec(`update public.joint_points set created_at = now() - interval '2 hours' where giver_id = '${host}'`);
+  seen.nextDay = (await give(host, left)) !== "-";
+  await later();
+  await db.exec("update public.buddy_settings set gives_points = false");
+  seen.off = await give(crowd[0], left);
+  await db.exec("update public.buddy_settings set gives_points = true");
+  // A surprise: on about one day in three, and never twice.
+  const surprise = async (who) => { await as(who); const n = Number(await one("select public.buddy_surprise()")); await db.exec("reset role"); return n; };
+  await db.exec("update public.buddy_settings set surprise_every_days = 1");
+  const p = await points(host);
+  seen.surprise = [await surprise(host), await surprise(host), (await points(host)) - p, await surprise(fresh)];
+  await as(writer);
+  seen.privateSurprise = Number(await one("select count(*) from public.buddy_gifts where log_id is null and post_id is null"));
+  await db.exec("reset role; update public.buddy_settings set surprise_every_days = 3");
+  await db.exec("set role anon");
+  await expectError("select * from public.buddy_give('{}', '{}')", "a visitor using Dougy");
+  await db.exec("reset role");
+  const days = Number(await one("select count(*) from generate_series(1, 3000) d where mod(abs(hashtextextended('x' || d, 180) % 1000000), 3) = 0"));
+  seen.oneInThree = days > 850 && days < 1150;
+  await db.exec(`delete from auth.users where id in (${[host, writer, other, fresh, ...crowd].map((id) => `'${id}'`).join()})`);
+  const got = JSON.stringify(seen);
+  const want = JSON.stringify({ ownOrHidden: "-", newAccount: "-", first: true, tooSoon: "-", sameLog: "-", sameWriter: "-", post: true,
+    shown: ["1 true", "1 true"], crowd: [true, true, false, false], points: [3, 1, 0], hostGives: "-", nextDay: true, off: "-",
+    surprise: [2, 0, 2, 0], privateSurprise: 0, oneInThree: true });
+  if (got === want) console.log("ok  Dougy's Joint Points: others' things only, once each, inside the daily limits, and only when his person isn't giving");
+  else fail(`Dougy's Joint Points wrong: ${got}`);
 }
 
 await db.close();

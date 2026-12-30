@@ -95,7 +95,11 @@ See [Pricing and spend limits](https://docs.aws.amazon.com/amplify/latest/usergu
 
 - `src/components/buddy/` draws him on every page with the top bar, except forms and live rooms. `motion.ts` is how he
   walks, climbs and grabs clouds; `tips.ts` picks what he says, using the same matching as My Circle, Picked for you and
-  Suggested friends. No SQL or AI is involved, and he never mentions how anyone consumes.
+  Suggested friends. No AI is involved, and he never mentions how anyone consumes.
+- He gives Joint Points of his own (`buddy_gifts`, in `20261230000180_dougy_points.sql`): `buddy_give` likes one of the
+  posts or logs on the screen when the person he's with hasn't given any in the last hour, and `buddy_surprise` gives
+  that person a couple now and then. Every limit is checked in the database. Change them, or untick `gives_points` to
+  stop him, in Supabase > Table Editor > `buddy_settings`.
 - His pictures come from `python3 scripts/buddies/draw_dougy.py OUT_DIR` (needs Pillow and NumPy); copy `dougy.png` to
   `public/buddies/`. The frame numbers in `motion.ts` must match the script.
 - He stands still for people who have motion turned off.

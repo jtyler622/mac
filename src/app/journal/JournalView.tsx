@@ -19,6 +19,8 @@ export type JournalEntry = {
   starred: boolean;
   coaUrl: string | null;
   jointPoints: number;
+  /** Dougy liked it (counted in jointPoints). */
+  dougy: boolean;
   cloud: StrainCloudData;
 };
 
@@ -165,7 +167,7 @@ export default function JournalView({ entries, sort, sizeChoice, children }: { e
                   seed={e.id}
                   data={e.cloud}
                   favorite={e.strainId !== null ? { strainId: e.strainId, on: e.starred } : undefined}
-                  footer={<JointPointButton logId={e.id} count={e.jointPoints} given={false} own />}
+                  footer={<JointPointButton logId={e.id} count={e.jointPoints} given={false} own dougy={e.dougy} />}
                   actions={
                     <>
                       {e.coaUrl && (

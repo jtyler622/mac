@@ -3,15 +3,20 @@
 import { useEffect, useState } from "react";
 import { needAccount } from "@/components/popups";
 import JointIcon from "@/components/JointIcon";
+import DougyLike, { useDougyGift } from "@/components/buddy/DougyLike";
 import { createClient } from "@/lib/supabase/client";
 
 // Whether the signed-in person is an admin or moderator; asked once per page.
 let staffCheck: Promise<boolean> | null = null;
 const amStaff = () => (staffCheck ??= Promise.resolve(createClient().rpc("is_staff")).then(({ data }) => data === true, () => false));
 
-/** Give (or take back) a Joint Point on someone else's log. Admins and moderators can on their own too. */
-export default function JointPointButton({ logId, count, given, own }: { logId: number; count: number; given: boolean; own: boolean }) {
+/** Give (or take back) a Joint Point on someone else's log. Admins and moderators can on their own too. dougy: Dougy liked it. */
+export default function JointPointButton({ logId, count, given, own, dougy = false }: { logId: number; count: number; given: boolean; own: boolean; dougy?: boolean }) {
   const [state, setState] = useState({ count, given });
+  const fresh = useDougyGift("log", logId);
+  const [counted] = useState(dougy); // whether the count we started from has his in it
+  const total = state.count + (fresh && !counted ? 1 : 0);
+  const his = (dougy || fresh) && <DougyLike fresh={fresh} />;
   const [busy, setBusy] = useState(false);
   const [staff, setStaff] = useState(false);
 
@@ -27,7 +32,7 @@ export default function JointPointButton({ logId, count, given, own }: { logId: 
   if (own && !staff) {
     return (
       <span className="jp jp-own" title="Joint Points on your log">
-        <JointIcon /> {state.count}
+        <JointIcon /> {total} {his}
       </span>
     );
   }
@@ -52,17 +57,19 @@ export default function JointPointButton({ logId, count, given, own }: { logId: 
     setBusy(false);
   }
 
+  const from = his ? ", one from Dougy" : "";
   return (
     <button
       type="button"
+      data-jp-log={logId}
       className={`jp ${state.given ? "given" : ""}`}
       onClick={toggle}
       disabled={busy}
       aria-pressed={state.given}
       title={state.given ? "Take back your Joint Point" : "Give a Joint Point"}
-      aria-label={state.given ? `Joint Point given (${state.count})` : `Give a Joint Point (${state.count})`}
+      aria-label={state.given ? `Joint Point given (${total}${from})` : `Give a Joint Point (${total}${from})`}
     >
-      <JointIcon lit={state.given} /> <span className="jp-count">{state.count}</span>
+      <JointIcon lit={state.given} /> <span className="jp-count">{total}</span> {his}
     </button>
   );
 }

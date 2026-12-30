@@ -8,6 +8,7 @@ import AddFriendButton from "@/components/AddFriendButton";
 import { announcePopup, onOtherPopup } from "@/components/popups";
 import { addToTry } from "@/app/try/actions";
 import { createClient } from "@/lib/supabase/client";
+import { announceGift, type GiftKind } from "./DougyLike";
 import { Walker } from "./motion";
 import { setBuddyHidden, useBuddyHidden } from "./settings";
 import { loadTips, type Tip } from "./tips";
@@ -17,11 +18,14 @@ import "./buddy.css";
 const AWAY = /^\/(journal\/(new|\d+)|rooms\/(?!clips)[^/]+|posts\/new|onboarding|reports)/;
 const FIRST_TIP_MS = 8000;
 const NEXT_TIP_MS = 60_000;
+const FIRST_GIFT_MS = 20_000;
+const NEXT_GIFT_MS = 4 * 60_000;
 const SEEN = "sesh-buddy-seen-";
 
 // Loaded once per visit, not on every page.
 let tips: { userId: string; load: Promise<Tip[]> } | null = null;
 let nextTipAt = 0;
+let nextGiftAt = 0; // Infinity once the database says it can't
 
 const seenBefore = (userId: string): string[] => {
   try {
@@ -39,16 +43,27 @@ const markSeen = (userId: string, key: string) => {
 
 /**
  * Dougy, the 8-bit orangutan (JT, 2026-12-30): he lives on the edges of the page, climbs them, and holds on to strain
- * clouds. When he has a tip he shows a "!" and waves; tapping him opens his speech bubble. He isn't a chatbot yet.
+ * clouds. When he has a tip he shows a "!" and waves; tapping him opens his speech bubble. When they
+ * aren't giving Joint Points themselves, he likes a post or log on the page; the database decides if and which.
  */
 export default function Buddy() {
   const pathname = usePathname();
   const hidden = useBuddyHidden();
   if (hidden !== false || AWAY.test(pathname)) return null;
-  return createPortal(<Dougy />, document.body);
+  return createPortal(<Dougy pathname={pathname} />, document.body);
 }
 
-function Dougy() {
+/** The like buttons on the screen right now. People's own logs and posts have none. */
+function likeable() {
+  return [...document.querySelectorAll<HTMLElement>("[data-jp-log], [data-jp-post]")].flatMap((button) => {
+    const r = button.getBoundingClientRect();
+    if (r.width === 0 || r.top < 80 || r.bottom > window.innerHeight) return [];
+    const kind: GiftKind = button.dataset.jpLog ? "log" : "post";
+    return [{ kind, id: Number(button.dataset.jpLog ?? button.dataset.jpPost), button }];
+  });
+}
+
+function Dougy({ pathname }: { pathname: string }) {
   const layer = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -96,6 +111,37 @@ function Dougy() {
     };
   }, [userId, waiting, isOpen]);
 
+  // Likes something on the screen, if it's his turn. The point is saved before he sets off, so it counts either way.
+  useEffect(() => {
+    if (!userId || isOpen || stay) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = (first: number) => {
+      timer = setTimeout(go, Math.max(first, nextGiftAt - Date.now()));
+    };
+    const go = async () => {
+      const seen = document.hidden ? [] : likeable();
+      if (seen.length === 0) return wait(FIRST_GIFT_MS);
+      nextGiftAt = Date.now() + NEXT_GIFT_MS;
+      const ids = (kind: GiftKind) => seen.filter((s) => s.kind === kind).map((s) => s.id);
+      const { data, error } = await createClient().rpc("buddy_give", { logs: ids("log"), posts: ids("post") });
+      if (error) nextGiftAt = Infinity;
+      const gift = (data as { kind: GiftKind; id: number }[] | null)?.[0];
+      if (gift) {
+        const show = () => announceGift(gift.kind, Number(gift.id));
+        const button = seen.find((s) => s.kind === gift.kind && s.id === Number(gift.id))?.button;
+        if (live && button && walker.current) walker.current.visit(button, show);
+        else show();
+      }
+      if (live && !error) wait(FIRST_GIFT_MS);
+    };
+    if (nextGiftAt !== Infinity) wait(FIRST_GIFT_MS);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [userId, isOpen, stay, pathname]);
+
   const hold = (on: boolean) => walker.current?.hold(on || isOpen || stay);
 
   const close = useCallback((refocus: boolean) => {
@@ -128,7 +174,7 @@ function Dougy() {
           ref={tap}
           type="button"
           className="buddy-tap"
-          aria-label={waiting ? "Dougy the orangutan has a tip for you" : "Dougy the orangutan"}
+          aria-label={waiting ? "Dougy the orangutan has something for you" : "Dougy the orangutan"}
           aria-expanded={isOpen}
           onClick={talk}
           onPointerEnter={(e) => e.pointerType === "mouse" && hold(true)}
@@ -141,7 +187,7 @@ function Dougy() {
           <Bubble key={open.tip?.key ?? "hello"} tip={open.tip} member={userId !== null} left={open.left} below={open.below} stay={stay} onStay={() => setStay(!stay)} onClose={close} />
         )}
       </div>
-      <p className="sr-only" role="status">{waiting ? "Dougy has a tip for you." : ""}</p>
+      <p className="sr-only" role="status">{waiting ? "Dougy has something for you." : ""}</p>
     </div>
   );
 }
@@ -203,6 +249,7 @@ function Bubble({ tip, member, left, below, stay, onStay, onClose }: {
             <Link href={`/u/${tip.username}`}>See profile</Link>
           </>
         )}
+        {tip?.kind === "gift" && tip.href && <Link href={tip.href}>See it</Link>}
         {!member && <Link href="/sign-up" className="button-primary">Sign up</Link>}
       </div>
       {error && <p className="buddy-error" role="alert">{error}</p>}

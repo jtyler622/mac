@@ -23,6 +23,8 @@ export type Post = {
   mine: boolean;
   saved: boolean;
   hidden: boolean;
+  /** Dougy liked it (counted in likes). Missing until supabase-m23 has run. */
+  dougy?: boolean;
 };
 export type PostTopic = { id: number; slug: string; name: string; detail: string | null; kind: "topic" | "brand" | "dispensary"; posts: number; following: string[]; subtopics: string[] };
 export type PostComment = { id: number; body: string; created_at: string; username: string; avatar_path: string | null; mine: boolean };

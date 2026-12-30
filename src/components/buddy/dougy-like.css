@@ -1,0 +1,13 @@
+/* Dougy's face from his picture sheet (rows of 80px pictures, shown at two thirds), next to a like he gave. */
+.dougy-like { position: relative; display: inline-flex; vertical-align: middle; }
+.dougy-face { width: 20px; height: 25px; margin: -4px 0; background: url("/buddies/dougy.png") -20px -6px / 427px 320px no-repeat; }
+.dougy-plus { position: absolute; left: 50%; bottom: 100%; padding: 1px 7px; background: #fff; color: #a32a48; border: 2px solid #14100f; font-weight: 700; font-size: 0.95rem; line-height: 1.3; pointer-events: none; animation: dougy-plus 2.6s ease-out forwards; }
+@keyframes dougy-plus {
+  0% { transform: translate(-50%, 8px); opacity: 0; }
+  15%, 70% { opacity: 1; }
+  100% { transform: translate(-50%, -26px); opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dougy-plus { animation: dougy-plus-still 2.6s steps(1) forwards; transform: translate(-50%, -8px); }
+}
+@keyframes dougy-plus-still { to { visibility: hidden; } }
