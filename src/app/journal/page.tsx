@@ -16,6 +16,7 @@ import { feelingsFromLogs, matchTerpenes, type ProfileLog } from "@/lib/terpene-
 import { LOG_METHODS } from "@/lib/check-in";
 import type { LibraryTerpene } from "@/lib/terpenes";
 import JournalView, { type JournalEntry } from "./JournalView";
+import PickedForYou from "./PickedForYou";
 import TerpeneProfile from "./TerpeneProfile";
 
 export const metadata: Metadata = { title: "Strain Journal | Let's Sesh" };
@@ -122,12 +123,15 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
     />
   );
 
+  const picked = <Suspense fallback={null}><PickedForYou userId={auth.claims.sub} goals={goals} /></Suspense>;
+
   const sizeChoice = readCloudSize((await cookies()).get(cloudSizeCookie("journal"))?.value);
 
   if (entries.length === 0) {
     return (
       <JournalView entries={[]} sort="new" sizeChoice={sizeChoice}>
         {terpeneProfile}
+        {picked}
         {top3}
         <div className="card empty">
           <p>Your journal is empty.</p>
@@ -180,6 +184,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
         )}
         {posted && Number.isInteger(askId) && askId > 0 && <AskLater logId={askId} />}
         {terpeneProfile}
+        {picked}
         {top3}
         <RecentStrains items={recent} />
         {top && !entries.some((e) => e.hearts) && (

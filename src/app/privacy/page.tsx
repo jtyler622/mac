@@ -48,7 +48,8 @@ export default function PrivacyPage() {
       <h2>How we use it</h2>
       <ul>
         <li>To run your account and show your journal, profile and Terpene Profile.</li>
-        <li>To suggest strains, friends and posts that match your terpenes.</li>
+        <li>To suggest strains, friends and posts that match your terpenes. Strain suggestions also use your feelings,
+          ratings and how you like to consume. Other members only ever see totals, like &ldquo;loved by 3 members who consume like you&rdquo;.</li>
         <li>To build anonymous terpene statistics per strain, brand and shop, which help everyone&apos;s suggestions.</li>
         <li>To keep the site safe, stop spam and bots, and enforce our Terms.</li>
         <li>To send account emails, like confirming your email or resetting your password.</li>
