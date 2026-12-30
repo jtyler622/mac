@@ -922,6 +922,9 @@ body:has(.pkg-scan-camera) .friends-fab, body:has(.pkg-scan-camera) .chat-fab, b
 /* Footer at the very bottom of every page, desktop and phone */
 .site-footer { padding: 18px 20px 28px; text-align: center; font-size: 0.85rem; color: var(--muted); }
 .site-footer a { color: inherit; display: inline-block; padding: 6px 4px; }
+.footer-buddy { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; }
+.footer-buddy.stays { padding-bottom: 150px; } /* he may be standing there */
+.footer-buddy button { min-height: 44px; font-size: inherit; }
 
 /* Desktop ad slot: bottom-left of the page, above the footer. */
 .ad-rail { display: none; }

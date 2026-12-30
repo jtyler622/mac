@@ -11,7 +11,7 @@ import { addToTry } from "@/app/try/actions";
 import { createClient } from "@/lib/supabase/client";
 import { announceGift, COME, type GiftKind } from "./DougyLike";
 import { controlAt, Walker } from "./motion";
-import { setBuddyHidden, useBuddyHidden } from "./settings";
+import { setBuddyHidden, setBuddyStay, useBuddyHidden, useBuddyStay } from "./settings";
 import { everyPageTip, loadGifts, loadTips, type Tip } from "./tips";
 import "./buddy.css";
 
@@ -115,21 +115,15 @@ function Dougy({ pathname }: { pathname: string }) {
   const [waiting, setWaiting] = useState<Tip | null>(null); // the tip behind the "!"
   const [open, setOpen] = useState<{ tip: Tip | null; left: number; below: boolean } | null>(null);
   const [news, setNews] = useState(0); // goes up when he has liked something of theirs
-  const [stay, setStay] = useState(false);
+  const stay = useBuddyStay() === true;
   const isOpen = open !== null;
   const busy = useRef(false); // someone is reading his bubble, or told him to stay put
 
   useEffect(() => {
     const w = new Walker(layer.current!, body.current!, canvas.current!);
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const changed = () => w.setStill(motion.matches);
     walker.current = w;
-    w.start(motion.matches);
-    motion.addEventListener("change", changed);
-    return () => {
-      motion.removeEventListener("change", changed);
-      w.stop();
-    };
+    w.start();
+    return () => w.stop();
   }, []);
 
   useEffect(() => {
@@ -249,6 +243,8 @@ function Dougy({ pathname }: { pathname: string }) {
   useEffect(() => {
     busy.current = isOpen || stay;
     walker.current?.hold(isOpen || stay);
+    // He moves for everyone, with Reduce Motion on too (JT, 2026-12-30). There, Stay put stops him completely.
+    walker.current?.freeze(stay && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, [isOpen, stay]);
   const gifting = open?.tip?.kind === "gift";
   useEffect(() => walker.current?.happy(gifting), [gifting]);
@@ -299,7 +295,7 @@ function Dougy({ pathname }: { pathname: string }) {
         {waiting && !open && <span className="buddy-alert" aria-hidden="true">!</span>}
         {gifting && <Sparkles key={open?.tip?.key} x="50%" y="34%" />}
         {open && (
-          <Bubble key={open.tip?.key ?? "hello"} tip={open.tip} member={userId !== null} left={open.left} below={open.below} stay={stay} onStay={() => setStay(!stay)} onClose={close} />
+          <Bubble key={open.tip?.key ?? "hello"} tip={open.tip} member={userId !== null} left={open.left} below={open.below} stay={stay} onStay={() => setBuddyStay(!stay)} onClose={close} />
         )}
       </div>
       <p className="sr-only" role="status">{waiting ? "Dougy has something for you." : ""}</p>
@@ -369,10 +365,10 @@ function Bubble({ tip, member, left, below, stay, onStay, onClose }: {
       </div>
       {error && <p className="buddy-error" role="alert">{error}</p>}
       <div className="buddy-foot">
-        <button type="button" className="link-button" aria-pressed={stay} onClick={onStay}>{stay ? "Let him walk" : "Stay put"}</button>
+        <button type="button" className="link-button" aria-pressed={stay} onClick={onStay}>{stay ? "Let him move" : "Stay put"}</button>
         <button type="button" className="link-button" onClick={() => setBuddyHidden(true)}>Hide Dougy</button>
       </div>
-      <p className="muted" style={{ fontSize: "0.78rem" }}>Bring him back any time at the bottom of the page.</p>
+      <p className="muted" style={{ fontSize: "0.78rem" }}>You can change this any time at the bottom of the page.</p>
     </section>
   );
 }

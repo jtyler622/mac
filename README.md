@@ -106,7 +106,8 @@ See [Pricing and spend limits](https://docs.aws.amazon.com/amplify/latest/usergu
   `dougy-happy.png` to `public/buddies/`. The frame numbers in `motion.ts` must match the script.
 - `motion.ts` also has his moods: he runs when he has a strong match, and sits scratching his head on pages with no
   clouds, with brand-new members and after 10 minutes without a tap. Taps on a button or link behind him go to it.
-- He stands still for people who have motion turned off.
+- He moves for everyone, with Reduce Motion on too (JT's call); the rest of the site still follows that setting. **Stay put**
+  and **Hide Dougy** are in his bubble and at the bottom of every page, and are remembered on the device (`settings.ts`).
 
 ## Quick logging and automatic ratings
 

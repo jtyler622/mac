@@ -42,6 +42,8 @@ const REACH = 330; // how far he can jump or swing, in his own pixels
 const HURRY_MS = 20_000;
 const LONELY_MS = 10 * 60_000; // this long without a tap and he sits down
 const TOUCHED = "sesh-buddy-touched";
+const AWAY = "sesh-buddy-away";
+const SMALLEST = 76; // the narrowest cloud he holds: four across on a phone
 
 type Side = 1 | -1;
 type Where = "ground" | "wall" | "air" | "cloud";
@@ -58,22 +60,37 @@ let last: { x: number; dir: Side } | null = null;
 let picture: HTMLImageElement | null = null;
 let happyPicture: HTMLImageElement | null = null;
 
-/** When someone last tapped him (or when they came to the site). */
+/** When someone last tapped him (or when they came to the site), leaving out any time the site was out of sight. */
 let touchedAt = 0;
+const save = (key: string, value: number) => {
+  try {
+    sessionStorage.setItem(key, String(value));
+  } catch {}
+};
 const lastTouch = () => {
   if (!touchedAt) {
     try {
       touchedAt = Number(sessionStorage.getItem(TOUCHED)) || 0;
     } catch {}
-    if (!touchedAt) touch();
+    if (touchedAt) back();
+    else touch();
   }
   return touchedAt;
 };
 const touch = () => {
   touchedAt = Date.now();
+  save(TOUCHED, touchedAt);
+};
+/** They're looking at the site again: a phone keeps a tab for days, and that shouldn't leave him sitting. */
+const back = () => {
+  let away = 0;
   try {
-    sessionStorage.setItem(TOUCHED, String(touchedAt));
+    away = Number(sessionStorage.getItem(AWAY)) || 0;
   } catch {}
+  if (!away) return;
+  touchedAt = Math.min(Date.now(), touchedAt + Date.now() - away);
+  save(TOUCHED, touchedAt);
+  save(AWAY, 0);
 };
 
 /** The site's own button, link or box at this point of the window, behind him. */
@@ -110,15 +127,14 @@ export class Walker {
   private isNew = false;
   private isHappy = false;
   private held = false;
-  private still = false;
+  private frozen = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private scale = 2;
 
   /** layer: a zero-height strip as wide as the page. body: his box inside it. */
   constructor(private layer: HTMLElement, private body: HTMLElement, private canvas: HTMLCanvasElement) {}
 
-  start(still: boolean) {
-    this.still = still;
+  start() {
     lastTouch();
     this.resize();
     // The first time, he comes in near the right side but clear of the friends button.
@@ -131,8 +147,8 @@ export class Walker {
     }
     if (!picture.complete) picture.addEventListener("load", this.draw, { once: true });
     window.addEventListener("resize", this.resize);
-    document.addEventListener("visibilitychange", this.wake);
-    this.set(still ? "idle" : "walk");
+    document.addEventListener("visibilitychange", this.seen);
+    this.set("walk");
     this.draw();
     this.wake();
   }
@@ -142,7 +158,7 @@ export class Walker {
     this.finish();
     last = { x: this.x, dir: this.dir };
     window.removeEventListener("resize", this.resize);
-    document.removeEventListener("visibilitychange", this.wake);
+    document.removeEventListener("visibilitychange", this.seen);
     picture?.removeEventListener("load", this.draw);
   }
 
@@ -157,20 +173,16 @@ export class Walker {
     }
   }
 
-  /** Motion is off: he stands still. */
-  setStill(still: boolean) {
-    this.still = still;
-    if (still) {
-      this.finish();
-      this.land();
-      this.set("idle");
-      this.draw();
-    }
+  /** Told to stay put by someone with Reduce Motion on: not even his breathing moves. */
+  freeze(on: boolean) {
+    if (this.frozen === on) return;
+    this.frozen = on;
+    this.draw();
     this.wake();
   }
 
   wave() {
-    if (this.still || this.where !== "ground") return;
+    if (this.frozen || this.where !== "ground") return;
     this.set("wave");
     this.left = 12;
   }
@@ -210,7 +222,6 @@ export class Walker {
   visit(button: Element, done: () => void) {
     this.finish();
     this.errand = { button, cloud: button.closest(CLOUDS), done };
-    if (this.still) this.finish();
   }
 
   private finish() {
@@ -224,11 +235,17 @@ export class Walker {
   /** Time to sit on the floor: nothing to climb here, a brand-new member, or nobody has tapped him in a while. */
   private lounging = () =>
     !this.fast() &&
-    (this.isNew || Date.now() - lastTouch() > LONELY_MS || ![...document.querySelectorAll(CLOUDS)].some((el) => el.getBoundingClientRect().width >= 130));
+    (this.isNew || Date.now() - lastTouch() > LONELY_MS || ![...document.querySelectorAll(CLOUDS)].some((el) => el.getBoundingClientRect().width >= SMALLEST));
+
+  private seen = () => {
+    if (document.hidden) save(AWAY, Date.now());
+    else back();
+    this.wake();
+  };
 
   private wake = () => {
     clearTimeout(this.timer);
-    if (this.still || document.hidden) return;
+    if (document.hidden || (this.frozen && this.where !== "air")) return;
     const quick = this.anim === "climb" && this.fast() && !this.held ? 1.8 : 1;
     this.timer = setTimeout(() => {
       this.tick();
@@ -409,7 +426,7 @@ export class Walker {
     for (const el of document.querySelectorAll(CLOUDS)) {
       if (el === this.grip?.el || this.recent.includes(el)) continue;
       const r = el.getBoundingClientRect();
-      if (r.width < 130 || r.bottom < 0 || r.top > window.innerHeight) continue;
+      if (r.width < SMALLEST || r.bottom < 0 || r.top > window.innerHeight) continue;
       for (const side of [-1, 1, 0] as const) {
         const grip: Grip = { el, side, left: r.left, at: side === 0 ? -this.heading * r.width * 0.24 : 0 };
         const spot = this.spot(grip);
