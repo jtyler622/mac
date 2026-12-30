@@ -1,7 +1,17 @@
-import Link from "next/link";
+"use client";
 
-// Sits at the very bottom of every page, on desktop and phone.
+import { Suspense } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+// Sits at the very bottom of every page but invites, on desktop and phone.
 export default function SiteFooter() {
+  return <Suspense fallback={null}><Footer /></Suspense>;
+}
+
+function Footer() {
+  // Personal invite pages say nothing about cannabis, even in the page source (JT, 2026-12-30).
+  if (usePathname().startsWith("/join/")) return null;
   return (
     <footer className="site-footer">
       <nav aria-label="Legal">

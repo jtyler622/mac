@@ -21,3 +21,12 @@ export function onAskChat(answer: (question: string) => void) {
   window.addEventListener(ASK, listen);
   return () => window.removeEventListener(ASK, listen);
 }
+
+/** A visitor tried to do something that needs an account: shows the "Hey there!" pop-up (JoinPrompt). */
+const NEED_ACCOUNT = "sesh-need-account";
+export const needAccount = () => { window.dispatchEvent(new Event(NEED_ACCOUNT)); };
+
+export function onNeedAccount(show: () => void) {
+  window.addEventListener(NEED_ACCOUNT, show);
+  return () => window.removeEventListener(NEED_ACCOUNT, show);
+}

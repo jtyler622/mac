@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { BIRTHDAY_COOKIE, MIN_AGE, ageOn, safeNextPath } from "@/lib/age";
 import { type FormState, text } from "@/lib/forms";
+import { savedInvite } from "@/lib/invite";
 import { createClient } from "@/lib/supabase/server";
 import { USERNAME_PATTERN, isoDate } from "@/lib/validation";
 
@@ -34,11 +35,13 @@ export async function finishSignUp(_prev: FormState, form: FormData): Promise<Fo
   }
 
   const birthday = isoDate(year, month, day);
-  const { data: outcome, error } = await supabase.rpc("finish_sign_up", {
-    name: values.displayName,
-    handle: values.username,
-    born: birthday,
-  });
+  const answers = { name: values.displayName, handle: values.username, born: birthday };
+  let { data: outcome, error } = await supabase.rpc("finish_sign_up", { ...answers, invite: await savedInvite() });
+  // PGRST202: the invite SQL hasn't been run yet, so there's no invite to send.
+  if (error?.code === "PGRST202") ({ data: outcome, error } = await supabase.rpc("finish_sign_up", answers));
+  if (error?.message === "invite_needed") {
+    return { error: "You need a friend's invite to make an account. Open their link again, then come back here.", values };
+  }
   if (error) {
     console.error("finish_sign_up failed", error);
     return { error: `We couldn't finish your account. Please try again. (${error.message})`, values };

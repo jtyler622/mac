@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { needAccount } from "@/components/popups";
 import JointIcon from "@/components/JointIcon";
 import { createClient } from "@/lib/supabase/client";
 
@@ -14,7 +14,6 @@ export default function JointPointButton({ logId, count, given, own }: { logId: 
   const [state, setState] = useState({ count, given });
   const [busy, setBusy] = useState(false);
   const [staff, setStaff] = useState(false);
-  const router = useRouter();
 
   useEffect(() => {
     if (!own) return;
@@ -40,7 +39,8 @@ export default function JointPointButton({ logId, count, given, own }: { logId: 
     const me = data?.claims?.sub as string | undefined;
     if (!me) {
       // Visitors make an account to give Joint Points.
-      router.push(`/sign-up?next=${encodeURIComponent(window.location.pathname)}`);
+      setBusy(false);
+      needAccount();
       return;
     }
     const next = !state.given;

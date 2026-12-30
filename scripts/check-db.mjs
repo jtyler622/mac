@@ -10,9 +10,9 @@ const db = new PGlite();
 
 // Minimal stand-ins for what Supabase provides.
 await db.exec(`
-  create role anon; create role authenticated;
+  create role anon; create role authenticated; create role supabase_auth_admin;
   create schema auth;
-  create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}');
+  create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}', email_confirmed_at timestamptz);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema public, auth to anon, authenticated;
@@ -26,6 +26,8 @@ for (const file of migrations) {
   await db.exec(readFileSync(path.join(root, "supabase/migrations", file), "utf8"));
   console.log(`ok  ${file}`);
 }
+// The older checks below make accounts freely; the invite checks at the end switch this back on.
+await db.exec(`update public.invite_settings set invite_only = false`);
 await db.exec(readFileSync(path.join(root, "supabase/seed.sql"), "utf8"));
 // The seed must be safe to run twice.
 await db.exec(readFileSync(path.join(root, "supabase/seed.sql"), "utf8"));
@@ -1319,6 +1321,71 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const got = [...mine, ...theirs, off].map((r) => `${r.status}:${r.questions_left}`).join(" ");
   if (got === "ok:1 ok:0 daily_limit:0 ok:1 monthly_limit:0 off:0" && mine[0].model === "claude-opus-5-6") console.log("ok  chatbot limits: per person per day, whole site per month, and an off switch");
   else fail(`chatbot limits wrong: ${got}`);
+}
+
+// Invite links: new accounts need one, and the inviter earns 42 Joint Points once the account is confirmed.
+{
+  await db.exec("reset role; update public.invite_settings set invite_only = true");
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261230000120_invite_links.sql"), "utf8")); // safe to run twice
+  await db.exec("grant usage on schema auth to supabase_auth_admin; grant all on auth.users to supabase_auth_admin");
+  const id = (n) => `00000000-0000-0000-0000-0000000091${n}`;
+  const earned = () => one(`select public.points_earned('${a}')`);
+  // What Supabase Auth does when someone signs up with email, and later opens the link in the email.
+  const authJoin = (n, name, code, born = "1990-01-01") => `insert into auth.users (id, raw_user_meta_data) values ('${id(n)}',
+    '{"username": "${name}", "display_name": "${name}", "birthday": "${born}"${code === null ? "" : `, "invite_code": "${code}"`}}')`;
+  await as(a);
+  const before = await one(`select code is null and points = 42 and joined = 0 from public.my_invite()`);
+  await expectError(`select public.save_my_invite('win at www.spam.com')`, "a web address as the invite name");
+  await expectError(`select public.save_my_invite('')`, "an invite with no name");
+  await expectError(`select * from public.invite_links`, "reading everyone's invite codes");
+  await expectError(`select public.settle_invite('${b}')`, "a member settling an invite themselves");
+  await expectError(`select public.use_invite('${a}', 'x')`, "a member using an invite themselves");
+  const code = await one(`select public.save_my_invite('  Jordan   Tyler ')`);
+  const sameCode = await one(`select public.save_my_invite('Jordan Tyler')`);
+  await db.exec("reset role; set role anon");
+  await db.exec("select set_config('request.jwt.claim.sub', '', false)");
+  const shown = await one(`select inviter_name from public.check_invite('${code.toLowerCase()}')`);
+  const wrong = await one(`select needed and inviter_name is null from public.check_invite('NOPE')`);
+  await one(`select count(*) from public.visitor_live_rooms()`);
+  await one(`select count(*) from public.upcoming_seshes()`);
+  await expectError(`select public.save_my_invite('Visitor')`, "visitor making an invite");
+  const roomsShown = await one(`select count(*)::int from public.sesh_rooms`);
+  await db.exec("reset role");
+  const start = await earned();
+  await db.exec("set session authorization supabase_auth_admin");
+  await expectError(authJoin("01", "no_invite", null), "sign-up without an invite");
+  await expectError(authJoin("01", "bad_invite", "NOPE"), "sign-up with a made-up invite");
+  await db.exec(authJoin("01", "invited_one", code));
+  await db.exec("set session authorization postgres");
+  const waiting = await earned();
+  await db.exec("set session authorization supabase_auth_admin");
+  await db.exec(`update auth.users set email_confirmed_at = now() where id = '${id("01")}'`);
+  await db.exec(`update auth.users set email_confirmed_at = now() where id = '${id("01")}'`);
+  await db.exec(`insert into auth.users (id, email_confirmed_at) values ('${id("02")}', now())`); // Google: no profile yet
+  await db.exec("set session authorization postgres");
+  const joined = await earned();
+  const request = await one(`select status::text from public.friendships where requester_id = '${id("01")}' and addressee_id = '${a}'`);
+  const notice = await one(`select title from public.user_notices where user_id = '${a}' and kind = 'invite_joined'`);
+  await as(id("02"));
+  await expectError(`select public.finish_sign_up('Gee', 'google_one', '1990-01-01')`, "Google sign-up without an invite");
+  const noProfile = await one(`select count(*)::int from public.profiles where id = '${id("02")}'`);
+  const google = await one(`select public.finish_sign_up('Gee', 'google_one', '1990-01-01', '${code}')`);
+  const again = await one(`select public.finish_sign_up('Gee', 'google_two', '1990-01-01', '${code}')`);
+  await db.exec("reset role");
+  const both = await earned();
+  // An invited person leaving doesn't take the points back.
+  await db.exec(`delete from auth.users where id = '${id("02")}'`);
+  const kept = await earned();
+  await db.exec(`update public.invite_settings set invite_only = false; set session authorization supabase_auth_admin`);
+  await db.exec(authJoin("03", "open_door", null));
+  await db.exec("set session authorization postgres; update public.invite_settings set invite_only = true");
+  await as(a);
+  const mine = (await db.query("select * from public.my_invite()")).rows[0];
+  await db.exec(`reset role; delete from auth.users where id in ('${id("01")}', '${id("03")}')`);
+  const got = { before, okCode: /^[2-9B-Z]{8}$/.test(code) && code === sameCode, shown, wrong, roomsShown, waiting: waiting - start, joined: joined - start, request, notice, noProfile, google, again, both: both - start, kept: kept - start, count: mine.joined, name: mine.real_name };
+  const want = { before: true, okCode: true, shown: "Jordan Tyler", wrong: true, roomsShown: 0, waiting: 0, joined: 42, request: "pending", notice: "invited_one joined with your invite!", noProfile: 0, google: "ok", again: "exists", both: 84, kept: 84, count: 2, name: "Jordan Tyler" };
+  if (JSON.stringify(got) === JSON.stringify(want)) console.log("ok  invite links: needed for email and Google sign-ups, 42 points once confirmed, friend request, off switch");
+  else fail(`invite links wrong: ${JSON.stringify(got)}`);
 }
 
 await db.close();

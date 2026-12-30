@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import Hearts from "@/components/Hearts";
+import InviteLink from "./InviteLink";
 import AddFriendButton from "./AddFriendButton";
 import { announcePopup, onOtherPopup } from "./popups";
 import { acceptFriend, removeFriendship, requestMessage, sendFriendRequest } from "./FriendButtons";
@@ -217,6 +218,7 @@ export default function FriendsPopup() {
               <div className="popup-head">
                 <strong>Friends In My Circle</strong>
               </div>
+              <InviteLink />
               <div className="popup-tabs" role="tablist">
                 {(["friends", "requests", "suggested", "add"] as const).map((t) => (
                   <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => { setTab(t); setNote(null); if (t === "suggested") void loadSuggestions(); }}>
@@ -227,7 +229,7 @@ export default function FriendsPopup() {
 
               {tab === "friends" && (
                 friends.length === 0 ? (
-                  <p className="muted small popup-empty">No friends yet. Add one by username, or see the Suggested tab.</p>
+                  <p className="muted small popup-empty">No friends yet. Invite one, add one by username, or see the Suggested tab.</p>
                 ) : (
                   <ul className="friend-list">
                     {friends.map((p) => (

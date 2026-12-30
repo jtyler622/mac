@@ -129,7 +129,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/posts">["sear
         <div className="posts-head">
           <h1 id="posts-heading">{here ? here.name : { all: "Posts", mine: "My feed", saved: "Saved posts" }[show]}{filter.about ? <span className="posts-heading-about"> · {filter.about}</span> : null}</h1>
           <div className="posts-head-actions">
-            {here ? <FollowButton key={`${here.id}-${filter.about}`} topicId={here.id} name={filter.about ?? here.name} slug={here.slug} about={filter.about} following={here.following.includes((filter.about ?? "").toLowerCase())} signedIn={signedIn} /> : null}
+            {here ? <FollowButton key={`${here.id}-${filter.about}`} topicId={here.id} name={filter.about ?? here.name} about={filter.about} following={here.following.includes((filter.about ?? "").toLowerCase())} signedIn={signedIn} /> : null}
             <Link href={newHref} className="button-primary">+ New post</Link>
           </div>
         </div>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { needAccount } from "@/components/popups";
 import { addToTry } from "@/app/try/actions";
 
 /** The "+≡" icon from JT's sketch: a plus beside a short list. */
@@ -19,7 +20,7 @@ function ToTryIcon({ done }: { done: boolean }) {
 }
 
 /**
- * Circled "+≡": adds a strain to the viewer's List To Try. Visitors get a sign-up link instead.
+ * Circled "+≡": adds a strain to the viewer's List To Try. Visitors get the "Hey there!" pop-up instead.
  */
 export default function ToTryButton({ strainId, strainName, onList, signedIn }: { strainId: number; strainName: string; onList: boolean; signedIn: boolean }) {
   const [added, setAdded] = useState(onList);
@@ -28,9 +29,9 @@ export default function ToTryButton({ strainId, strainName, onList, signedIn }: 
 
   if (!signedIn) {
     return (
-      <Link href="/sign-up?next=/feed" className="to-try-button" aria-label={`Sign up to add ${strainName} to your List To Try`} title="Add to your List To Try">
+      <button type="button" onClick={needAccount} className="to-try-button" aria-label={`Add ${strainName} to your List To Try`} title="Add to your List To Try">
         <ToTryIcon done={false} />
-      </Link>
+      </button>
     );
   }
   if (added) {

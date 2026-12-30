@@ -51,3 +51,4 @@
   .pc-in { padding-inline: 28px; }
   .pc-nav button { padding-inline: 14px; }
 }
+.pc .invite-buttons { justify-content: center; }
