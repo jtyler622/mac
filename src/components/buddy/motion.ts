@@ -8,6 +8,8 @@
  * His pictures come from scripts/buddies/draw_dougy.py; the numbers below must match it. Everything moves in steps
  * of whole frames, so his planted hands and feet never slide.
  */
+import { keepPlace, lastPlace, type Place } from "./place";
+
 const SHEET = "/buddies/dougy.png";
 const HAPPY_SHEET = "/buddies/dougy-happy.png"; // the same pictures with his eyes closed in happy curves
 const N = 80; // each picture is 80 x 80 pixels
@@ -55,8 +57,9 @@ type Spot = { x: number; up: number; rect: DOMRect };
 type Grip = { el: Element; side: Side | 0; left: number; at: number };
 type Target = { grip: Grip } | { wall: Side; up: number } | null; // null: he lets go
 
-/** Kept between pages, so he carries on where he was. */
-let last: { x: number; dir: Side } | null = null;
+/** What he needs to carry on with on the next page. */
+type Last = Place & { where: Where; anim: Anim; dir: Side; heading: Side; way: Side; goal: number; left: number };
+
 let picture: HTMLImageElement | null = null;
 let happyPicture: HTMLImageElement | null = null;
 
@@ -128,6 +131,8 @@ export class Walker {
   private isHappy = false;
   private held = false;
   private frozen = false;
+  private looking = 0; // ticks left to find something to hold near where he was on the page before
+  private forget = () => {};
   private timer: ReturnType<typeof setTimeout> | undefined;
   private scale = 2;
 
@@ -137,9 +142,11 @@ export class Walker {
   start() {
     lastTouch();
     this.resize();
-    // The first time, he comes in near the right side but clear of the friends button.
-    this.x = last?.x ?? this.width() - N * this.scale - 60;
-    this.dir = this.heading = last?.dir ?? -1;
+    this.arrive(lastPlace<Last>("dougy"));
+    this.forget = keepPlace<Last>("dougy", () => {
+      const { x, up, where, anim, dir, heading, way, goal, left } = this;
+      return { x, up, where, anim, dir, heading, way, goal, left };
+    });
     this.calmUntil = Date.now() + 3000;
     if (!picture) {
       picture = new Image();
@@ -148,15 +155,54 @@ export class Walker {
     if (!picture.complete) picture.addEventListener("load", this.draw, { once: true });
     window.addEventListener("resize", this.resize);
     document.addEventListener("visibilitychange", this.seen);
-    this.set("walk");
     this.draw();
     this.wake();
+  }
+
+  /** Begins where he was on the page before. The first time, near the right side but clear of the friends button. */
+  private arrive(last: Last | null) {
+    this.set("walk");
+    if (!last) {
+      this.x = this.clamp(this.width() - N * this.scale - 60);
+      this.dir = this.heading = -1;
+      return;
+    }
+    this.x = last.x;
+    this.dir = last.dir;
+    this.heading = last.heading;
+    this.up = Math.max(0, Math.min(this.ceiling(), last.up));
+    if (last.where === "ground" || this.up < 20) {
+      this.land();
+      if (last.anim === "idle" || last.anim === "sit" || last.anim === "scratch") this.rest(last.anim, last.left);
+    } else if (last.where === "wall") {
+      this.where = "wall";
+      this.x = this.edge(this.dir);
+      this.up = Math.min(this.up, Math.max(20, this.wallTop()));
+      this.way = last.way;
+      this.goal = Math.min(last.goal, Math.max(0, this.wallTop()));
+      if (last.anim === "climb") this.set("climb");
+      else this.rest("hang", last.left);
+    } else {
+      // He was on a cloud, or on his way to one, and it isn't here. He hangs on right there and looks for another.
+      this.where = "air";
+      this.looking = 10;
+      this.set("dangle");
+    }
+  }
+
+  /** On a new page: swings to the closest cloud once the page has some, or else to the closest side of the window. */
+  private look() {
+    const near = this.clouds(REACH)[0];
+    if (near) return this.go({ grip: near.grip });
+    if (--this.looking > 0) return;
+    const side: Side = this.x + (N / 2) * this.scale > this.width() / 2 ? 1 : -1;
+    this.go(this.wallTop() >= 60 ? { wall: side, up: Math.max(40, Math.min(this.wallTop(), this.up)) } : null);
   }
 
   stop() {
     clearTimeout(this.timer);
     this.finish();
-    last = { x: this.x, dir: this.dir };
+    this.forget();
     window.removeEventListener("resize", this.resize);
     document.removeEventListener("visibilitychange", this.seen);
     picture?.removeEventListener("load", this.draw);
@@ -286,7 +332,8 @@ export class Walker {
 
   private tick() {
     this.frame++;
-    if (this.where === "air") this.fly();
+    if (this.looking > 0) this.look();
+    else if (this.where === "air") this.fly();
     else if (this.where === "cloud") this.onCloud();
     else if (this.where === "wall") this.onWall();
     else if (this.held) {
@@ -560,6 +607,7 @@ export class Walker {
   // ---- In the air
 
   private go(to: Target) {
+    this.looking = 0;
     let far = 0;
     if (to) {
       const p = "grip" in to ? this.spot(to.grip) : { x: this.edge(to.wall), up: to.up };
