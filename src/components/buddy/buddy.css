@@ -7,6 +7,9 @@
 /* In the air he passes over things, so taps go through him. */
 .buddy-body[data-where="air"] .buddy-tap { pointer-events: none; }
 .buddy-tap:focus-visible { outline: 3px solid var(--mauve); outline-offset: 2px; }
+/* The purple burst when he hands over a Joint Point: as big as he is, and none at all with motion turned off. */
+.buddy-body .sr-sparkles { scale: 2.1; }
+@media (prefers-reduced-motion: reduce) { .buddy-body .sr-sparkles { display: none; } }
 /* His notification: a small square-cornered bubble with "!" in it. */
 .buddy-alert {
   position: absolute; left: 50%; top: -6%; width: 24px; height: 26px; margin-left: 14px; display: grid; place-items: center;

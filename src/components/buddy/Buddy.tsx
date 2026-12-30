@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AddFriendButton from "@/components/AddFriendButton";
+import Sparkles from "@/components/Sparkles";
 import { announcePopup, onOtherPopup } from "@/components/popups";
 import { addToTry } from "@/app/try/actions";
 import { createClient } from "@/lib/supabase/client";
@@ -249,6 +250,11 @@ function Dougy({ pathname }: { pathname: string }) {
     busy.current = isOpen || stay;
     walker.current?.hold(isOpen || stay);
   }, [isOpen, stay]);
+  const gifting = open?.tip?.kind === "gift";
+  useEffect(() => walker.current?.happy(gifting), [gifting]);
+  useEffect(() => {
+    if (waiting?.kind === "gift") Walker.loadHappy();
+  }, [waiting]);
 
   function tapped(e: React.MouseEvent) {
     // A button or link of the site behind him comes first, so he's never in the way. (detail is 0 for the keyboard.)
@@ -291,6 +297,7 @@ function Dougy({ pathname }: { pathname: string }) {
           onBlur={() => hold(false)}
         />
         {waiting && !open && <span className="buddy-alert" aria-hidden="true">!</span>}
+        {gifting && <Sparkles key={open?.tip?.key} x="50%" y="34%" />}
         {open && (
           <Bubble key={open.tip?.key ?? "hello"} tip={open.tip} member={userId !== null} left={open.left} below={open.below} stay={stay} onStay={() => setStay(!stay)} onClose={close} />
         )}

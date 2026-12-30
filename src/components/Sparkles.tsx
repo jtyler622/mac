@@ -1,7 +1,9 @@
-/** A burst of pixel sparkles at (x, y) inside the stage. Purple for ducks, green for extra time. */
+import "./sparkles.css";
+
+/** A burst of pixel sparkles at (x, y) inside its box. Purple for ducks and Dougy's Joint Points, green for extra room time. */
 export default function Sparkles({ x, y, drift = 0, color = "purple" }: {
-  x: number;
-  y: number;
+  x: number | string;
+  y: number | string;
   drift?: number;
   color?: "purple" | "green";
 }) {
