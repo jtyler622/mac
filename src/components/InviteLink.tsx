@@ -4,7 +4,31 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import "./invite-link.css";
 
-type Mine = { code: string | null; real_name: string; joined: number; points: number };
+type Mine = {
+  code: string | null; real_name: string; joined: number; points: number;
+  /** Missing until the invite bonus SQL has run: then there's no tracker. */
+  bonus_points?: number; bonus_friends?: number; bonus_earned?: boolean;
+};
+
+/** "Invite 3 friends": one spot fills in for each friend who joins, and the last one pays a bonus, once. */
+function InviteTracker({ mine }: { mine: Mine }) {
+  const { bonus_points: bonus, bonus_friends: goal, bonus_earned: earned } = mine;
+  if (!bonus || !goal) return null;
+  const done = earned ? goal : Math.min(mine.joined, goal);
+  return (
+    <div className="invite-tracker">
+      <p className="invite-tracker-title">Invite {goal} {goal === 1 ? "friend" : "friends"}</p>
+      <div className="invite-spots" aria-hidden="true">
+        {Array.from({ length: goal }, (_, n) => <span key={n} className={n < done ? "invite-spot filled" : "invite-spot"}>{n < done ? "✓" : n + 1}</span>)}
+      </div>
+      <p className="small">
+        {earned
+          ? `All ${goal} joined! You earned ${bonus} bonus Joint Points.`
+          : `${done} of ${goal} joined. Get ${bonus} bonus Joint Points when all ${goal} make an account.`}
+      </p>
+    </div>
+  );
+}
 
 /**
  * Your personal invite for a friend who isn't on the site yet (JT, 2026-12-30): your real name and a link, with nothing
@@ -52,6 +76,7 @@ export default function InviteLink({ open: startOpen = false }: { open?: boolean
   if (!mine.code || editing) {
     return (
       <div className="invite-mine">
+        <InviteTracker mine={mine} />
         <label className="invite-name">
           <span>Your real name, so your friend knows it&apos;s you</span>
           <input
@@ -90,6 +115,7 @@ export default function InviteLink({ open: startOpen = false }: { open?: boolean
 
   return (
     <div className="invite-mine">
+      <InviteTracker mine={mine} />
       <p className="invite-message"><span>{text}</span> <span className="invite-url">{url}</span></p>
       <div className="invite-buttons">
         {canShare ? <button type="button" className="button-primary small" onClick={() => void navigator.share({ text, url }).catch(() => {})}>Send invite</button> : null}

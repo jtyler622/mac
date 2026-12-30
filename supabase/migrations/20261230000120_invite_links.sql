@@ -56,7 +56,8 @@ revoke execute on function public.check_invite(text) from public;
 grant execute on function public.check_invite(text) to anon, authenticated;
 
 -- Your own link. code is null until you've said which name to put on it.
-create or replace function public.my_invite()
+drop function if exists public.my_invite(); -- the invite bonus file gives it more columns
+create function public.my_invite()
 returns table (code text, real_name text, joined integer, points integer)
 language sql stable security definer set search_path = '' as $$
   select l.code, coalesce(l.real_name, p.display_name),
