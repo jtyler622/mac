@@ -513,6 +513,11 @@
       "name": "Night sky cloud",
       "image": "/avatars/premium-night.svg",
       "price": 15
+    },
+    {
+      "name": "Dougy",
+      "image": "/avatars/premium-dougy.png",
+      "price": 420
     }
   ],
   "removedTerpenes": [
