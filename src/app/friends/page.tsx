@@ -6,6 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import CloudSizeArea from "@/components/CloudSizeArea";
 import LogGrid, { type LogRow } from "@/components/LogGrid";
 import { cloudSizeCookie, readCloudSize } from "@/lib/cloud-size";
+import { likelyPhone } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Friends | Let's Sesh" };
@@ -42,7 +43,7 @@ async function Friends() {
           Nothing from friends in the last 2 weeks yet. Tap the cloud button in the corner to add friends or see Suggested Friends.
         </p>
       ) : (
-        <CloudSizeArea list="friends" initial={sizeChoice} count={circle.length}>
+        <CloudSizeArea list="friends" initial={sizeChoice} phone={await likelyPhone()} count={circle.length}>
           <LogGrid rows={circle} label="Your friends' logs" myId={auth.claims.sub} favorites={favorites} />
         </CloudSizeArea>
       )}

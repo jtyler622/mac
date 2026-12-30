@@ -9,6 +9,7 @@ import LogGrid, { type LogRow } from "@/components/LogGrid";
 import { cloudSizeCookie, readCloudSize } from "@/lib/cloud-size";
 import HowHighCloud from "@/components/HowHighCloud";
 import { activityLabel } from "@/lib/activities";
+import { likelyPhone } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import StrainNotes from "./StrainNotes";
 import SuggestedFeed from "./SuggestedFeed";
@@ -111,7 +112,7 @@ async function Feed() {
         )}
       </section>
 
-      <CloudSizeArea list="feed" initial={sizeChoice} count={Math.max(mentions.length, likeYou.length, popular.length, suggested.length)}>
+      <CloudSizeArea list="feed" initial={sizeChoice} phone={await likelyPhone()} count={Math.max(mentions.length, likeYou.length, popular.length, suggested.length)}>
       {myId && mentions.length > 0 && (
         <section className="feed-section">
           <h2>Mentioned you</h2>

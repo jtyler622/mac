@@ -151,7 +151,7 @@ function CloudBody({ data, top, favorite, actions, footer, matching = [], size, 
           {tiny ? whoTiny : who}
           <StrainTitle name={data.strainName} star={star} opens={!full} />
           {note && <p className="sc-note">{tiny ? note.short : note.full}</p>}
-          {!small && data.brand && <p className="sc-brand">by {data.brand}</p>}
+          {(!small || (who && !tiny)) && data.brand && <p className="sc-brand">by {data.brand}</p>}
           {(full || size === "a") && data.type && <span className={`type type-${data.type}`}>{TYPE_LABELS[data.type] ?? data.type}</span>}
         </div>
         <div className="sc-main">
@@ -201,6 +201,8 @@ function CloudBody({ data, top, favorite, actions, footer, matching = [], size, 
             <span aria-hidden="true">📍</span> <span className={tiny ? "sr-only" : undefined}>{hint}</span>
           </p>
         )}
+        {/* The start of the note; phones only (strain-cloud.css). The rest is in the opened cloud. */}
+        {small && !tiny && who && data.notes && <p className="sc-quote sc-peek">“{withMentions(data.notes)}”</p>}
         {!small && data.notes && (
           <Section full={full} title="Notes">
             <p className="sc-quote">“{withMentions(data.notes)}”</p>
