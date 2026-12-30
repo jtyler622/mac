@@ -1946,19 +1946,19 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`Dougy's Joint Points wrong: ${got}`);
 }
 
-// Dougy's picture: 420 points, nobody can wear it without buying it, and a changed price survives running the file again.
-{
+// Dougy's and Sheila's pictures: 420 points, nobody can wear one without buying it, and a changed price survives running the file again.
+for (const [name, sql] of [["Dougy", "20261230000200_dougy_picture.sql"], ["Sheila", "20261230000270_sheila_picture.sql"]]) {
   const u = "00000000-0000-0000-0000-0000000093e1";
-  const file = readFileSync(path.join(root, "supabase/migrations/20261230000200_dougy_picture.sql"), "utf8");
+  const file = readFileSync(path.join(root, "supabase/migrations", sql), "utf8");
   await db.exec("reset role; update public.invite_settings set invite_only = false");
   await db.exec(signUp(u, "dougy_fan", "1990-01-01"));
   await db.exec("update public.invite_settings set invite_only = true");
-  const item = (await db.query("select id, price, avatar_id from public.shop_items where kind = 'avatar' and name = 'Dougy'")).rows[0];
+  const item = (await db.query(`select id, price, avatar_id from public.shop_items where kind = 'avatar' and name = '${name}'`)).rows[0];
   const gift = (n) => db.exec(`reset role; insert into public.buddy_gifts (to_user, points) values ('${u}', ${n})`);
   const buy = async () => { await as(u); return one(`select public.buy_shop_item(${item.id}::smallint)`); };
   await gift(419);
   const got = [item.price, await buy()];
-  await expectError(`update public.profiles set avatar_id = ${item.avatar_id} where id = '${u}'`, "wearing Dougy's picture without buying it");
+  await expectError(`update public.profiles set avatar_id = ${item.avatar_id} where id = '${u}'`, "wearing a buddy's picture without buying it");
   await gift(1);
   got.push(await buy(), await one("select balance from public.my_points()"));
   await db.exec(`update public.profiles set avatar_id = ${item.avatar_id} where id = '${u}'`);
@@ -1966,8 +1966,8 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   await db.exec(file);
   got.push(await one(`select avatar_id = ${item.avatar_id} from public.profiles where id = '${u}'`), await one(`select price from public.shop_items where id = ${item.id}`));
   await db.exec(`update public.shop_items set price = 420 where id = ${item.id}; delete from auth.users where id = '${u}'`);
-  if (JSON.stringify(got) === JSON.stringify([420, "short", "bought", 0, true, 300])) console.log("ok  Dougy's picture costs 420 points and has to be bought to be worn");
-  else fail(`Dougy's picture wrong: ${JSON.stringify(got)}`);
+  if (JSON.stringify(got) === JSON.stringify([420, "short", "bought", 0, true, 300])) console.log(`ok  ${name}'s picture costs 420 points and has to be bought to be worn`);
+  else fail(`${name}'s picture wrong: ${JSON.stringify(got)}`);
 }
 
 await db.close();

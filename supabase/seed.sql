@@ -76,7 +76,8 @@ insert into public.avatars (name, image_path, price) values
   ('Royal cloud', '/avatars/premium-crown.svg', 25),
   ('Rainbow cloud', '/avatars/premium-rainbow.svg', 15),
   ('Night sky cloud', '/avatars/premium-night.svg', 15),
-  ('Dougy', '/avatars/premium-dougy.png', 420)
+  ('Dougy', '/avatars/premium-dougy.png', 420),
+  ('Sheila', '/avatars/premium-sheila.png', 420)
 on conflict (name) do update set image_path = excluded.image_path, price = excluded.price;
 
 -- Points Place items
