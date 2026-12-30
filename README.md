@@ -93,6 +93,12 @@ See [Pricing and spend limits](https://docs.aws.amazon.com/amplify/latest/usergu
 - An entry with no hearts gets them from "Which Do You Like More?" picks (`place_log_auto`, `hearts_auto`). Hearts given
   by hand always win.
 
+## Picked for you
+
+- `picked_for_you()` (`supabase/migrations/20261230000160_picked_for_you.sql`) suggests strains on the Strain Journal by
+  plain matching rules: terpenes, feelings, ratings and ways of consuming. The points are listed at the top of that file.
+- Other people's ratings and consumption methods are only used as totals, and a method count needs 3 or more people.
+
 ## Sesh Rooms (live video)
 
 - Video runs on LiveKit Cloud's free plan (about 5,000 person-minutes a month). Put `LIVEKIT_URL`,

@@ -1533,6 +1533,68 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`automatic ratings wrong: ${gotAuto}`);
 }
 
+// "Picked for you": what gets a strain on the list, what keeps it off, and what stays private.
+{
+  const one = async (sql) => Object.values((await db.query(sql)).rows[0])[0];
+  const as = (who) => db.exec(`reset role; set role authenticated; select set_config('request.jwt.claim.sub', '${who}', false);`);
+  const uid = (i) => `00000000-0000-0000-0000-0000000005${String(i).padStart(2, "0")}`;
+  await db.exec("reset role; update public.invite_settings set invite_only = false");
+  for (let i = 0; i < 5; i++) await db.exec(signUp(uid(i), `picks_${i}`, "1990-01-01"));
+  await db.exec("update public.invite_settings set invite_only = true");
+  // Made-up strains with two lab reports each, except "Once", which has one.
+  const strain = {};
+  const lab = async (name, terpenes, reports = 2) => {
+    strain[name] = Number(await one(`insert into public.strains (name) values ('Zz ${name}') returning id`));
+    for (let r = 1; r <= reports; r++) for (const [i, t] of terpenes.entries()) {
+      await db.exec(`insert into public.terpene_observations (strain_id, brand, terpene_id, rank, source)
+        select ${strain[name]}, 'Lab ${r}', id, ${i + 1}, 'lab' from public.terpenes where name = '${t}'`);
+    }
+  };
+  await lab("Match", ["Cedrene", "Guaiol", "Borneol"]);
+  await lab("Loved", ["Cedrene", "Guaiol", "Fenchol"]);
+  await lab("Twin", ["Cedrene", "Guaiol", "Elemene"]);
+  await lab("Listed", ["Cedrene", "Guaiol", "Phytol"]);
+  await lab("Once", ["Cedrene", "Guaiol", "Sabinene"], 1);
+  await lab("Fans", ["Nerolidol", "Camphene", "Geraniol"]);
+  await lab("Same A", ["Cedrene", "Sabinene", "Phytol"]);
+  await lab("Same B", ["Cedrene", "Sabinene", "Phytol"]);
+  await lab("Same C", ["Cedrene", "Sabinene", "Phytol"]);
+
+  await as(uid(0));
+  const picks = async (goals = "{}") => (await db.query(`select * from public.picked_for_you('${goals}', 24)`)).rows;
+  const names = (rows) => rows.filter((r) => r.name.startsWith("Zz ")).map((r) => r.name.slice(3));
+  const blank = (await picks()).length;
+  const forSleep = await picks("{Sleepy}");
+  const sleepOk = forSleep.length > 0 && forSleep.every((r) => r.feelings.join() === "Sleepy");
+  await db.exec(`insert into public.profile_picks (user_id, kind, terpene_id, rank)
+    select '${uid(0)}', 'terpene', id, case name when 'Cedrene' then 1 else 2 end from public.terpenes where name in ('Cedrene', 'Guaiol')`);
+  await db.exec(`insert into public.strain_logs (user_id, strain_id, hearts) values ('${uid(0)}', ${strain.Loved}, 5)`);
+  await db.exec(`insert into public.try_list (user_id, strain_id) values ('${uid(0)}', ${strain.Listed})`);
+  await db.exec(`insert into public.user_preferences (user_id, consumption_methods) values ('${uid(0)}', '{roll}')`);
+  const mine = await picks();
+  const got = names(mine);
+  const similar = mine.find((r) => r.name === "Zz Twin")?.similar_to;
+  // Two members who smoke isn't enough to say so; three is. An edible fan never counts.
+  const fansOf = async () => (await picks()).find((r) => r.name === "Zz Fans")?.method_fans ?? null;
+  await db.exec("reset role");
+  await db.exec(`insert into public.profile_picks (user_id, kind, terpene_id, rank) select '${uid(0)}', 'terpene', id, 3 from public.terpenes where name = 'Nerolidol'`);
+  const fan = (i, way) => db.exec(`reset role; insert into public.user_preferences (user_id, consumption_methods) values ('${uid(i)}', '{${way}}');
+    insert into public.strain_logs (user_id, strain_id, hearts) values ('${uid(i)}', ${strain.Fans}, 5)`);
+  await fan(1, "bowl"); await fan(2, "pipe"); await fan(3, "edible");
+  await as(uid(0));
+  const two = await fansOf();
+  await fan(4, "roll");
+  await as(uid(0));
+  const three = await fansOf();
+  await db.exec("reset role; set role anon");
+  await expectError("select * from public.picked_for_you()", "picks for a visitor");
+  await db.exec(`reset role; delete from auth.users where id::text like '00000000-0000-0000-0000-0000000005%'; delete from public.strains where name like 'Zz %'`);
+  const result = JSON.stringify({ blank, sleepOk, has: ["Match", "Twin"].every((n) => got.includes(n)), kept: ["Loved", "Listed", "Once"].filter((n) => got.includes(n)),
+    same: got.filter((n) => n.startsWith("Same")).length, similar, two, three });
+  if (result === JSON.stringify({ blank: 0, sleepOk: true, has: true, kept: [], same: 2, similar: "Zz Loved", two: null, three: 3 })) console.log("ok  Picked for you: fits their terpenes, feelings and ratings, skips tried and listed strains, and keeps small counts private");
+  else fail(`Picked for you wrong: ${result} (${got})`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");
