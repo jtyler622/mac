@@ -807,6 +807,14 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
   position: absolute; top: 50%; left: 50%; width: 56%; aspect-ratio: 1; translate: -50% -70%;
   border: 3px dashed rgba(255, 255, 255, 0.85); border-radius: 22px; pointer-events: none;
 }
+/* Nothing floats over the camera while scanning. */
+body:has(.pkg-scan-camera) .friends-fab, body:has(.pkg-scan-camera) .chat-fab, body:has(.pkg-scan-camera) .chat-ask { visibility: hidden; }
+/* Smells the picked terpenes suggest: see-through until tapped. Only the fill is clear, so the words stay readable. */
+.smell-ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.smell-ideas .pad-hint { flex-basis: 100%; }
+.smell-idea { min-height: 32px; padding: 4px 12px; border: 1.5px dashed var(--pad-rule); border-radius: 999px; background: transparent; color: var(--pad-hint); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.smell-idea:hover { background: var(--white); border-style: solid; color: var(--pad-ink); }
+.smell-idea:focus-visible { outline: 2px solid var(--pad-ink); outline-offset: 1px; }
 .scan-note { text-align: center; max-width: 620px; margin: 0 auto 10px; }
 
 /* ---------- Sign in with Google ---------- */

@@ -17,14 +17,17 @@ export default function StrainPicker({
   onChange,
   onBrand,
   onTyped,
+  startWith = "",
 }: {
   value: Strain | null;
   onChange: (s: Strain | null) => void;
   onBrand?: (brand: string) => void;
   /** The name typed but not picked yet, so a form can add it when saving. */
   onTyped?: (name: string) => void;
+  /** A name to start the search box with, e.g. read off a package. */
+  startWith?: string;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(startWith);
   const [results, setResults] = useState<Strain[]>([]);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,7 +100,7 @@ export default function StrainPicker({
           onTyped?.(sp ? sp.rest : e.target.value.trim());
         }}
         aria-label="Search strains"
-        autoFocus
+        autoFocus={!startWith}
       />
       {q.length >= 2 && (
         <ul className="results">

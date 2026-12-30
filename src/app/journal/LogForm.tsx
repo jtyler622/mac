@@ -29,6 +29,8 @@ const TYPES = [
   { value: "hybrid", label: "Hybrid" },
 ] as const;
 
+const sameSmell = (a: string, b: string) => a.toLowerCase().replace(/s$/, "") === b.toLowerCase().replace(/s$/, "");
+
 function toggle(list: number[], id: number, max = 5) {
   if (list.includes(id)) return list.filter((x) => x !== id);
   return list.length >= max ? list : [...list, id];
@@ -38,6 +40,8 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   const [strain, setStrain] = useState<Strain | null>(initial.strain);
   // A strain name typed but not picked from the list gets added automatically on save.
   const [typedStrain, setTypedStrain] = useState("");
+  // A scanned name that isn't on the list goes into the search box, ready to save or fix.
+  const [scannedStrain, setScannedStrain] = useState("");
   // The Date line takes a day, a month and year, or "summer '97" (JT); blank means today.
   const [dateText, setDateText] = useState(initial.loggedWhen || (initial.loggedOn ? shortDay(initial.loggedOn) : ""));
   const [type, setType] = useState<LogInput["type"]>(initial.type);
@@ -52,8 +56,6 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   const [effectIds, setEffectIds] = useState(initial.effectIds);
   const [activityIds, setActivityIds] = useState(initial.activityIds);
   const [smells, setSmells] = useState<string[]>(initial.smells);
-  // Smells filled in from terpenes (not typed), so they can come off again with the terpene.
-  const [autoSmells, setAutoSmells] = useState<string[]>([]);
   const [terpPercents, setTerpPercents] = useState<Record<number, string>>(() =>
     Object.fromEntries(initial.terpeneIds.map((id, i) => [id, initial.terpenePercents[i] == null ? "" : String(initial.terpenePercents[i])])),
   );
@@ -81,13 +83,13 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   }, []);
   const when = today ? parseLooseDate(dateText || "today", today) : null;
 
-  // Sets the terpenes and keeps feelings and smells in step: adds what the new terpenes bring
+  // Sets the terpenes and keeps feelings in step: adds what the new terpenes bring
   // and takes back what was only there because of terpenes that are gone. Hand-picked ones stay.
+  // Smells are only suggested (see-through until tapped, JT 2026-12-29), never added for them.
   function applyTerpenes(next: number[]) {
     setTerpeneIds(next);
     // Feelings already on the entry are how they really felt, so terpenes don't add guesses to them.
     const guessFeelings = !(editing && initial.effectIds.length > 0);
-    // Top terpenes first, so with only 6 smells the strongest terpenes' smells win.
     const picked = next.flatMap((id) => options.terpenes.filter((t) => t.id === id));
 
     const wantEffects = new Set(picked.flatMap((t) => t.effectIds));
@@ -95,15 +97,6 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     const addEffects = (guessFeelings ? [...wantEffects] : []).filter((e) => !keptEffects.includes(e)).slice(0, Math.max(0, 10 - keptEffects.length));
     setEffectIds([...keptEffects, ...addEffects]);
     setAutoEffects([...autoEffects.filter((e) => wantEffects.has(e)), ...addEffects]);
-
-    const lower = (x: string) => x.toLowerCase();
-    const wantSmells = [...new Set(picked.flatMap((t) => t.smells))];
-    const wantLower = new Set(wantSmells.map(lower));
-    const autoLower = new Set(autoSmells.map(lower));
-    const keptSmells = smells.filter((x) => !autoLower.has(lower(x)) || wantLower.has(lower(x)));
-    const addSmells = wantSmells.filter((x) => !keptSmells.some((k) => lower(k) === lower(x))).slice(0, Math.max(0, MAX_SMELLS - keptSmells.length));
-    setSmells([...keptSmells, ...addSmells]);
-    setAutoSmells([...autoSmells.filter((x) => wantLower.has(lower(x))), ...addSmells]);
   }
 
   // Once a strain is picked (and again when the brand or shop changes), fill in its top 4 terpenes
@@ -151,6 +144,15 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     };
   }, [strainId, brand, dispensary]);
 
+  // Smells the picked terpenes are known for, strongest terpene first, minus the ones already added.
+  const suggestedSmells = [...new Set(terpeneIds.flatMap((id) => options.terpenes.find((t) => t.id === id)?.smells ?? []))]
+    // "Clove" and "Cloves" are the same smell here.
+    .filter((x, i, all) => ![...smells, ...all.slice(0, i)].some((y) => sameSmell(x, y)));
+  function addSmell(raw: string) {
+    const x = raw.trim().slice(0, 30);
+    if (x) setSmells((l) => (l.length >= MAX_SMELLS || l.some((y) => y.toLowerCase() === x.toLowerCase()) ? l : [...l, x]));
+  }
+
   function addTerpene(id: number) {
     if (terpeneIds.includes(id) || terpeneIds.length >= 6) return;
     setTerpBasis(null);
@@ -181,15 +183,19 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
       found.push("brand");
     }
     if (r.strain && !strain) {
+      // Only the very same name counts as a match: "Super Lemon Cherry Gelato" isn't "Cherry Gelato".
       const clean = r.strain.replace(/\b(\d+(\.\d+)?\s*(g|mg|oz)|flower|pre-?rolls?|vape|cart(ridge)?|whole|ground|smalls|eighth|half|ounce|indica|sativa|hybrid)\b/gi, " ").replace(/[|()[\]-]+/g, " ").replace(/\s+/g, " ").trim();
       const { data } = await createClient().rpc("search_strains", { query: clean, max_results: 8 });
       const hit = ((data ?? []) as Strain[])
-        .filter((s) => clean.toLowerCase().includes(s.name.toLowerCase()))
-        .sort((a, b) => b.name.length - a.name.length)[0];
+        .find((s) => s.name.toLowerCase() === clean.toLowerCase());
       if (hit) {
         setStrain(hit);
         found.push("strain");
-      } else found.push(`strain name "${r.strain}" (pick it above)`);
+      } else if (clean.length >= 2) {
+        setScannedStrain(clean);
+        setTypedStrain(clean);
+        found.push("strain (check the name)");
+      }
     }
     const tested = r.testedOn ? ` Lab tested ${r.testedOn.slice(5, 7)}/${r.testedOn.slice(8, 10)}/${r.testedOn.slice(2, 4)}.` : "";
     setScanNote(
@@ -281,7 +287,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
 
   return (
     <form className="log-form" onSubmit={submit}>
-      <PackageScan onResult={applyScan} />
+      <PackageScan onResult={applyScan} onStart={() => setScanNote(null)} />
       {scanNote && (
         <p className="log-hint scan-note" role="status">
           {scanNote}{" "}
@@ -335,7 +341,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
         <div className="pad-row">
           <span className="pad-label" id="pad-strain">Strain</span>
           <div className="pad-value log-strain" aria-labelledby="pad-strain">
-            <StrainPicker value={strain} onChange={setStrain} onBrand={setBrand} onTyped={setTypedStrain} />
+            <StrainPicker key={scannedStrain} startWith={scannedStrain} value={strain} onChange={setStrain} onBrand={setBrand} onTyped={setTypedStrain} />
             {!strain && typedStrain.length >= 2 && (
               <p className="pad-hint">Not on the list? It&apos;s added when you save.</p>
             )}
@@ -461,15 +467,19 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
               placeholder="smells? (up to 6)"
               selected={smells.map((x) => ({ key: x, label: x }))}
               options={[...new Set(options.terpenes.flatMap((t) => t.smells))].sort().map((x) => ({ key: x, label: x }))}
-              onAdd={(raw) => {
-                const x = raw.trim().slice(0, 30);
-                if (x) setSmells((l) => (l.length >= MAX_SMELLS || l.some((y) => y.toLowerCase() === x.toLowerCase()) ? l : [...l, x]));
-              }}
-              onRemove={(x) => {
-                setAutoSmells((a) => a.filter((y) => y !== x));
-                setSmells((l) => l.filter((y) => y !== x));
-              }}
+              onAdd={addSmell}
+              onRemove={(x) => setSmells((l) => l.filter((y) => y !== x))}
             />
+            {suggestedSmells.length > 0 && smells.length < MAX_SMELLS && (
+              <div className="smell-ideas" role="group" aria-label="Smells from your terpenes. Tap to add.">
+                <span className="pad-hint">From your terpenes, tap to add:</span>
+                {suggestedSmells.map((x) => (
+                  <button key={x} type="button" className="smell-idea" onClick={() => addSmell(x)} aria-label={`Add ${x}`}>
+                    <span aria-hidden="true">+</span> {x}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
