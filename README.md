@@ -89,7 +89,11 @@ See [Pricing and spend limits](https://docs.aws.amazon.com/amplify/latest/usergu
 
 - `/journal/new` asks for a strain name and one tap (Smoked, Smoking or Edible); `?full=1` is the whole form.
 - `check_ins` holds when to ask "How do you feel?" (20 minutes, 30 for an edible). `CheckInPrompt` asks on any page
-  once it's time. There are no phone notifications yet.
+  once it's time.
+- Notifications: a timer in Supabase (`ping_check_ins`, every minute, free) calls `/api/check-ins` only when one is due,
+  and `public/sw.js` shows it. The keys and the timer's password live in `push_settings`, which members can't read;
+  the site makes the keys itself on the first call, so there's nothing to set up in Amplify. iPhones only allow
+  notifications once the site is on the Home Screen. Stop them all with `select cron.unschedule('check-ins')`.
 - An entry with no hearts gets them from "Which Do You Like More?" picks (`place_log_auto`, `hearts_auto`). Hearts given
   by hand always win.
 

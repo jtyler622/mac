@@ -1595,6 +1595,69 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`Picked for you wrong: ${result} (${got})`);
 }
 
+// Notifications: due ones go out once, only through the timer's password, and "Not yet" lines up the next.
+{
+  const n1 = "00000000-0000-0000-0000-0000000093a1";
+  const n2 = "00000000-0000-0000-0000-0000000093a2";
+  await db.exec("reset role");
+  // Stand-in for Supabase's pg_net, writing down each call.
+  await db.exec(`create schema net; create table net.calls (url text, headers jsonb);
+    create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds integer) returns bigint language sql as
+    $$ insert into net.calls values (url, headers); select 1::bigint $$`);
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261230000151_check_in_notifications.sql"), "utf8")); // safe to run twice
+  await db.exec("update public.invite_settings set invite_only = false");
+  await db.exec(signUp(n1, "notify_one", "1990-01-01"));
+  await db.exec(signUp(n2, "notify_two", "1990-01-01"));
+  await db.exec("update public.invite_settings set invite_only = true");
+  const pass = await one("select secret from public.push_settings");
+  const push = (n) => `https://fcm.googleapis.com/fcm/send/${n}`;
+  await as(n1);
+  const strain = await one("select id from public.strains order by id limit 1");
+  const log = await one(`insert into public.strain_logs (user_id, strain_id) values ('${n1}', ${strain}) returning id`);
+  await db.exec(`select public.start_check_in(${log}, 'edible')`);
+  await db.exec(`select public.save_push('${push("one")}', 'k', 'a'); select public.save_push('${push("two")}', 'k', 'a')`);
+  await expectError("select public.save_push('https://evil.example/fcm.googleapis.com/', 'k', 'a')", "a notification address that isn't a browser's");
+  await expectError("select * from public.push_settings", "a member reading the notification keys");
+  await expectError("select * from public.push_subscriptions", "a member reading notification addresses");
+  await expectError(`select * from public.take_due_pushes('${pass}')`, "a member taking notifications");
+  await expectError("select public.ping_check_ins()", "a member running the timer");
+  await as(n2);
+  await db.exec(`select public.remove_push('${push("one")}')`); // someone else's: nothing happens
+  const visitor = async (sql) => { await db.exec("reset role; select set_config('request.jwt.claim.sub', '', false); set role anon"); const rows = (await db.query(sql)).rows; await db.exec("reset role"); return rows; };
+  const take = async () => (await visitor(`select * from public.take_due_pushes('${pass}')`)).length;
+  const ping = () => one("select public.ping_check_ins()");
+  await db.exec("reset role; set role anon");
+  await expectError("select * from public.take_due_pushes('guess')", "taking notifications with the wrong password");
+  await expectError("select * from public.push_keys('guess')", "reading the keys with the wrong password");
+  await visitor(`select * from public.push_keys('${pass}', 'pub', 'priv')`);
+  const keys = JSON.stringify(await visitor(`select * from public.push_keys('${pass}', 'other', 'other')`));
+  const early = [await ping(), await take()];
+  const due = (ago) => db.exec(`update public.check_ins set ask_at = now() - interval '${ago}' where log_id = ${log}`);
+  await due("1 minute");
+  const now = [await ping(), await take(), await ping(), await take()];
+  const call = (await db.query("select url, headers->>'Authorization' as auth from net.calls")).rows;
+  await as(n1);
+  await db.exec(`select public.snooze_check_in(${log})`);
+  await db.exec("reset role");
+  const snoozed = [await take(), await one(`select sent_at is null from public.check_ins where log_id = ${log}`)];
+  await due("3 hours");
+  const late = await take();
+  await visitor(`select public.drop_pushes('${pass}', array['${push("one")}'])`);
+  await due("1 minute");
+  const left = await take();
+  await due("2 minutes");
+  await as(n1);
+  await db.exec(`select public.finish_check_in(${log})`);
+  await db.exec("reset role");
+  const finished = [await ping(), await take()];
+  await db.exec(`delete from auth.users where id in ('${n1}', '${n2}')`);
+  const got = JSON.stringify({ keys, early, now, call, snoozed, late, left, finished });
+  const want = JSON.stringify({ keys: '[{"public_key":"pub","private_key":"priv"}]', early: [false, 0], now: [true, 2, false, 0],
+    call: [{ url: "https://www.connectandsesh.com/api/check-ins", auth: `Bearer ${pass}` }], snoozed: [0, true], late: 0, left: 1, finished: [false, 0] });
+  if (got === want) console.log("ok  notifications: once each when due, again after \"Not yet\", none once answered, and private");
+  else fail(`notifications wrong: ${got}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

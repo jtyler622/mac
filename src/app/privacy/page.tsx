@@ -23,6 +23,8 @@ export default function PrivacyPage() {
           your To Try list, profile picks, avatar, friends, Joint Points and anything else you post.</li>
         <li><strong>Quick logs:</strong> when you tap Smoked, Smoking or Edible, we keep which one and the time, so we know when
           to ask how you feel. Only you can see that.</li>
+        <li><strong>Notifications:</strong> if you turn them on, we keep the address your browser gives us for sending them to
+          that device. We delete it when you turn them off or sign out there. They never name a strain.</li>
         <li><strong>Invite links:</strong> if you make a personal invite link, anyone who opens it sees the name you put on it.
           We also keep a record of who joined with whose link.</li>
         <li><strong>Package scans:</strong> if you scan a package QR code or label photo, we read the linked lab report or
@@ -67,6 +69,8 @@ export default function PrivacyPage() {
         <li>Google (optional sign-in)</li>
         <li>Cloudflare Turnstile (robot check)</li>
         <li>Resend (account emails)</li>
+        <li>Your browser&apos;s notification service, run by Google, Apple, Mozilla or Microsoft (only if you turn notifications on;
+          the message itself is encrypted on the way to your device)</li>
         <li>Anthropic (reading package labels and lab reports when you scan and answering your questions in the Sesh Helper chat)</li>
       </ul>
       <p>We may also share information if the law requires it, or to protect the safety of our members.</p>
