@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { needAccount } from "@/components/popups";
 import { createClient } from "@/lib/supabase/client";
+import { CommentLike, useLikedComments } from "@/components/buddy/DougyLike";
 import { postError, type PostComment, type TeamAccount } from "@/lib/posts";
 import { PostByline } from "../PostCard";
 import ReportDialog from "../ReportDialog";
@@ -13,6 +14,8 @@ export default function Comments({ postId, initial, signedIn, staff, team }: { p
   const [commentAs, setCommentAs] = useState(""); // empty means yourself
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [posted, setPosted] = useState<number | null>(null); // their newest comment, until the page is left
+  const liked = useLikedComments(signedIn ? comments.map((c) => c.id) : []);
   const [reporting, setReporting] = useState<PostComment | null>(null);
 
   async function reload() {
@@ -25,12 +28,13 @@ export default function Comments({ postId, initial, signedIn, staff, team }: { p
     if (!text.trim() || busy) return;
     setBusy(true);
     setError("");
-    const { error: e2 } = commentAs
+    const { data: newId, error: e2 } = commentAs
       ? await createClient().rpc("create_team_comment", { as_account: commentAs, post: postId, comment: text })
       : await createClient().rpc("add_post_comment", { post: postId, comment: text });
     if (e2) setError(postError(e2.message, "Your comment didn't post. Try again."));
     else {
       setText("");
+      if (!commentAs) setPosted(Number(newId));
       await reload();
     }
     setBusy(false);
@@ -72,6 +76,7 @@ export default function Comments({ postId, initial, signedIn, staff, team }: { p
               <PostByline username={c.username} avatar={c.avatar_path} at={c.created_at} />
               <p className="comment-body">{c.body}</p>
               <p className="comment-tools">
+                {c.mine || liked.includes(Number(c.id)) ? <CommentLike id={Number(c.id)} liked={liked.includes(Number(c.id))} calls={liked.includes(Number(c.id)) && Number(c.id) === posted} /> : null}
                 {c.mine || staff ? <button type="button" className="link-button" onClick={() => remove(c.id)} aria-label={`Delete comment by ${c.username}`}>Delete</button> : null}
                 {signedIn && !c.mine ? <button type="button" className="link-button" onClick={() => setReporting(c)} aria-label={`Report comment by ${c.username}`}>Report</button> : null}
               </p>

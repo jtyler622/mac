@@ -31,7 +31,7 @@ export default function JointPointButton({ logId, count, given, own, dougy = fal
 
   if (own && !staff) {
     return (
-      <span className="jp jp-own" title="Joint Points on your log">
+      <span data-jp-log={logId} className="jp jp-own" title="Joint Points on your log">
         <JointIcon /> {total} {his}
       </span>
     );

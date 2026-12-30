@@ -4,6 +4,8 @@
 .buddy-body { position: absolute; left: 0; top: 0; will-change: transform; }
 .buddy-body canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .buddy-tap { position: absolute; left: 25%; top: 14%; width: 50%; height: 84%; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; pointer-events: auto; }
+/* In the air he passes over things, so taps go through him. */
+.buddy-body[data-where="air"] .buddy-tap { pointer-events: none; }
 .buddy-tap:focus-visible { outline: 3px solid var(--mauve); outline-offset: 2px; }
 /* His notification: a small square-cornered bubble with "!" in it. */
 .buddy-alert {

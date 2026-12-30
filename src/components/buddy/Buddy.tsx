@@ -8,24 +8,24 @@ import AddFriendButton from "@/components/AddFriendButton";
 import { announcePopup, onOtherPopup } from "@/components/popups";
 import { addToTry } from "@/app/try/actions";
 import { createClient } from "@/lib/supabase/client";
-import { announceGift, type GiftKind } from "./DougyLike";
-import { Walker } from "./motion";
+import { announceGift, COME, type GiftKind } from "./DougyLike";
+import { controlAt, Walker } from "./motion";
 import { setBuddyHidden, useBuddyHidden } from "./settings";
-import { loadTips, type Tip } from "./tips";
+import { everyPageTip, loadGifts, loadTips, type Tip } from "./tips";
 import "./buddy.css";
 
 /** Pages where people are filling something in or are on camera. */
 const AWAY = /^\/(journal\/(new|\d+)|rooms\/(?!clips)[^/]+|posts\/new|onboarding|reports)/;
 const FIRST_TIP_MS = 8000;
 const NEXT_TIP_MS = 60_000;
-const FIRST_GIFT_MS = 20_000;
-const NEXT_GIFT_MS = 4 * 60_000;
+const PAGES = ["/feed", "/posts", "/journal", "/rooms", "/terpenes", "/friends", "/points", "/profile"];
+const TOUR = "sesh-buddy-tour-";
 const SEEN = "sesh-buddy-seen-";
 
 // Loaded once per visit, not on every page.
 let tips: { userId: string; load: Promise<Tip[]> } | null = null;
 let nextTipAt = 0;
-let nextGiftAt = 0; // Infinity once the database says it can't
+let nextAskAt = 0; // Infinity when the database has no buddy_visit yet
 
 const seenBefore = (userId: string): string[] => {
   try {
@@ -43,8 +43,8 @@ const markSeen = (userId: string, key: string) => {
 
 /**
  * Dougy, the 8-bit orangutan (JT, 2026-12-30): he lives on the edges of the page, climbs them, and holds on to strain
- * clouds. When he has a tip he shows a "!" and waves; tapping him opens his speech bubble. When they
- * aren't giving Joint Points themselves, he likes a post or log on the page; the database decides if and which.
+ * clouds. When he has a tip he shows a "!" and waves; tapping him opens his speech bubble. Every
+ * few minutes he likes a post or log on the page; the database decides when and which.
  */
 export default function Buddy() {
   const pathname = usePathname();
@@ -53,15 +53,56 @@ export default function Buddy() {
   return createPortal(<Dougy pathname={pathname} />, document.body);
 }
 
-/** The like buttons on the screen right now. People's own logs and posts have none. */
-function likeable() {
-  return [...document.querySelectorAll<HTMLElement>("[data-jp-log], [data-jp-post]")].flatMap((button) => {
-    const r = button.getBoundingClientRect();
-    if (r.width === 0 || r.top < 80 || r.bottom > window.innerHeight) return [];
-    const kind: GiftKind = button.dataset.jpLog ? "log" : "post";
-    return [{ kind, id: Number(button.dataset.jpLog ?? button.dataset.jpPost), button }];
-  });
+/** Notes the page they're on, and says whether that makes all of them today. Says so once a day. */
+function sawLastPage(userId: string, pathname: string) {
+  const page = PAGES.find((p) => pathname === p);
+  if (!page) return false;
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  try {
+    const saved = (localStorage.getItem(TOUR + userId) ?? "").split(" ");
+    const seen = saved[0] === day ? saved.slice(1) : [];
+    if (seen.includes(page)) return false;
+    seen.push(page);
+    localStorage.setItem(TOUR + userId, [day, ...seen].join(" "));
+    return PAGES.every((p) => seen.includes(p));
+  } catch {
+    return false;
+  }
 }
+
+const STARTED = "sesh-buddy-started-";
+/** True for a member with no logs, posts or Joint Points given. */
+async function isNew(userId: string) {
+  try {
+    if (localStorage.getItem(STARTED + userId)) return false;
+  } catch {}
+  const supabase = createClient();
+  const found = await Promise.all([
+    supabase.from("strain_logs").select("id").eq("user_id", userId).limit(1),
+    supabase.from("joint_points").select("log_id").eq("giver_id", userId).limit(1),
+    supabase.rpc("posts_page", { show: "mine", page_size: 1 }),
+  ]);
+  if (found.some((f) => f.error)) return false;
+  if (found.every((f) => ((f.data as unknown[] | null) ?? []).length === 0)) return true;
+  try {
+    localStorage.setItem(STARTED + userId, "1");
+  } catch {}
+  return false;
+}
+
+const onScreen = (selector: string) =>
+  [...document.querySelectorAll<HTMLElement>(selector)].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.top >= 80 && r.bottom <= window.innerHeight;
+  });
+
+/** The logs and posts on the screen right now, by their Joint Point count. */
+const likeable = () =>
+  onScreen("[data-jp-log], [data-jp-post]").map((button) => ({
+    kind: (button.dataset.jpLog ? "log" : "post") as GiftKind,
+    id: Number(button.dataset.jpLog ?? button.dataset.jpPost),
+    button,
+  }));
 
 function Dougy({ pathname }: { pathname: string }) {
   const layer = useRef<HTMLDivElement>(null);
@@ -72,8 +113,10 @@ function Dougy({ pathname }: { pathname: string }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [waiting, setWaiting] = useState<Tip | null>(null); // the tip behind the "!"
   const [open, setOpen] = useState<{ tip: Tip | null; left: number; below: boolean } | null>(null);
+  const [news, setNews] = useState(0); // goes up when he has liked something of theirs
   const [stay, setStay] = useState(false);
   const isOpen = open !== null;
+  const busy = useRef(false); // someone is reading his bubble, or told him to stay put
 
   useEffect(() => {
     const w = new Walker(layer.current!, body.current!, canvas.current!);
@@ -104,43 +147,95 @@ function Dougy({ pathname }: { pathname: string }) {
       if (!live || !next) return;
       setWaiting(next);
       walker.current?.wave();
+      if (next.kind === "strain" && next.strong) walker.current?.hurry(true);
     }, Math.max(FIRST_TIP_MS, nextTipAt - Date.now()));
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [userId, waiting, isOpen]);
+  }, [userId, waiting, isOpen, news]);
 
-  // Likes something on the screen, if it's his turn. The point is saved before he sets off, so it counts either way.
+  /** Adds what he just liked of theirs to the things he has to tell. */
+  const tellThem = useCallback((id: string) => {
+    const before = tips?.userId === id ? tips.load : loadTips(createClient(), id).catch(() => []);
+    const gifts = loadGifts(createClient(), id).catch(() => []);
+    tips = { userId: id, load: Promise.all([gifts, before]).then(([g, t]) => [...g, ...t.filter((o) => !g.some((n) => n.key === o.key))]) };
+    setNews((n) => n + 1);
+  }, []);
+
+  // Brand-new members find him sitting down; once they've logged, posted or liked something, it's not asked again.
   useEffect(() => {
-    if (!userId || isOpen || stay) return;
+    if (!userId) return;
+    let live = true;
+    void isNew(userId).then((yes) => live && walker.current?.setNew(yes), () => {});
+    return () => {
+      live = false;
+    };
+  }, [userId, pathname]);
+
+  // Tells the database every minute or so that they're here and what's on the screen; now and then he likes
+  // one of those, or something of their own.
+  // The point is saved before he sets off, so it counts either way.
+  useEffect(() => {
+    if (!userId) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
-    const wait = (first: number) => {
-      timer = setTimeout(go, Math.max(first, nextGiftAt - Date.now()));
+    const wait = () => {
+      if (nextAskAt !== Infinity) timer = setTimeout(ask, Math.max(4000, nextAskAt - Date.now()));
     };
-    const go = async () => {
-      const seen = document.hidden ? [] : likeable();
-      if (seen.length === 0) return wait(FIRST_GIFT_MS);
-      nextGiftAt = Date.now() + NEXT_GIFT_MS;
+    const ask = async () => {
+      if (document.hidden) {
+        nextAskAt = Date.now() + 10_000;
+        return wait();
+      }
+      nextAskAt = Date.now() + 45_000 + Math.random() * 30_000;
+      const seen = likeable();
       const ids = (kind: GiftKind) => seen.filter((s) => s.kind === kind).map((s) => s.id);
-      const { data, error } = await createClient().rpc("buddy_give", { logs: ids("log"), posts: ids("post") });
-      if (error) nextGiftAt = Infinity;
-      const gift = (data as { kind: GiftKind; id: number }[] | null)?.[0];
+      const { data, error } = await createClient().rpc("buddy_visit", { logs: ids("log"), posts: ids("post") });
+      if (error) nextAskAt = error.code === "PGRST202" ? Infinity : Date.now() + 5 * 60_000; // no such function yet, or a hiccup
+      const gift = (data as { kind: GiftKind; id: number; yours: boolean }[] | null)?.[0];
       if (gift) {
         const show = () => announceGift(gift.kind, Number(gift.id));
-        const button = seen.find((s) => s.kind === gift.kind && s.id === Number(gift.id))?.button;
-        if (live && button && walker.current) walker.current.visit(button, show);
+        const button = seen.find((s) => s.kind === gift.kind && s.id === Number(gift.id))?.button ?? onScreen(`[data-dougy-comment="${gift.kind === "comment" ? gift.id : 0}"]`)[0];
+        if (gift.yours && live) tellThem(userId);
+        if (live && button && walker.current && !busy.current) walker.current.visit(button, show);
         else show();
       }
-      if (live && !error) wait(FIRST_GIFT_MS);
+      if (live) wait();
     };
-    if (nextGiftAt !== Infinity) wait(FIRST_GIFT_MS);
+    wait();
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [userId, isOpen, stay, pathname]);
+  }, [userId, pathname, tellThem]);
+
+  // Their first comment of the day: he comes over to it.
+  useEffect(() => {
+    const come = (e: Event) => {
+      const id = (e as CustomEvent<number>).detail;
+      if (userId) tellThem(userId);
+      const spot = document.querySelector(`[data-dougy-comment="${id}"]`);
+      if (!spot || !walker.current || busy.current) return;
+      e.preventDefault();
+      walker.current.visit(spot, () => announceGift("comment", id));
+    };
+    window.addEventListener(COME, come);
+    return () => window.removeEventListener(COME, come);
+  }, [userId, tellThem]);
+
+  // A Joint Point for looking at every page in a day.
+  useEffect(() => {
+    if (!userId || !sawLastPage(userId, pathname)) return;
+    let live = true;
+    void createClient().rpc("buddy_every_page").then(({ data }) => {
+      const gift = (data as { id: number; points: number }[] | null)?.[0];
+      if (gift && live) setWaiting(everyPageTip(gift.id, gift.points));
+    }, () => {});
+    return () => {
+      live = false;
+    };
+  }, [userId, pathname]);
 
   const hold = (on: boolean) => walker.current?.hold(on || isOpen || stay);
 
@@ -150,9 +245,21 @@ function Dougy({ pathname }: { pathname: string }) {
     if (refocus) tap.current?.focus();
   }, []);
   useEffect(() => onOtherPopup("buddy", () => close(false)), [close]);
-  useEffect(() => walker.current?.hold(isOpen || stay), [isOpen, stay]);
+  useEffect(() => {
+    busy.current = isOpen || stay;
+    walker.current?.hold(isOpen || stay);
+  }, [isOpen, stay]);
+
+  function tapped(e: React.MouseEvent) {
+    // A button or link of the site behind him comes first, so he's never in the way. (detail is 0 for the keyboard.)
+    const behind = e.detail > 0 && !open ? controlAt(e.clientX, e.clientY, layer.current!) : null;
+    if (!behind) return talk();
+    behind.focus({ preventScroll: true });
+    behind.click();
+  }
 
   function talk() {
+    walker.current?.touched();
     if (open) return close(true);
     announcePopup("buddy");
     // Keep the bubble inside the window: over his head, or under him when he's up high.
@@ -162,6 +269,7 @@ function Dougy({ pathname }: { pathname: string }) {
     setOpen({ tip: waiting, left: x - box.left, below: box.top < 290 });
     if (waiting && userId) markSeen(userId, waiting.key);
     setWaiting(null);
+    walker.current?.hurry(false);
     walker.current?.hold(true);
     walker.current?.wave();
   }
@@ -176,7 +284,7 @@ function Dougy({ pathname }: { pathname: string }) {
           className="buddy-tap"
           aria-label={waiting ? "Dougy the orangutan has something for you" : "Dougy the orangutan"}
           aria-expanded={isOpen}
-          onClick={talk}
+          onClick={tapped}
           onPointerEnter={(e) => e.pointerType === "mouse" && hold(true)}
           onPointerLeave={() => hold(false)}
           onFocus={(e) => e.currentTarget.matches(":focus-visible") && hold(true)}

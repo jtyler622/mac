@@ -94,14 +94,18 @@ See [Pricing and spend limits](https://docs.aws.amazon.com/amplify/latest/usergu
 ## Dougy, the 8-bit buddy
 
 - `src/components/buddy/` draws him on every page with the top bar, except forms and live rooms. `motion.ts` is how he
-  walks, climbs and grabs clouds; `tips.ts` picks what he says, using the same matching as My Circle, Picked for you and
+  walks, runs, climbs and swings between clouds; `tips.ts` picks what he says, using the same matching as My Circle, Picked for you and
   Suggested friends. No AI is involved, and he never mentions how anyone consumes.
-- He gives Joint Points of his own (`buddy_gifts`, in `20261230000180_dougy_points.sql`): `buddy_give` likes one of the
-  posts or logs on the screen when the person he's with hasn't given any in the last hour, and `buddy_surprise` gives
-  that person a couple now and then. Every limit is checked in the database. Change them, or untick `gives_points` to
+- He gives Joint Points of his own (`buddy_gifts`, in `20261230000180_dougy_points.sql` and `…190_dougy_likes_more.sql`):
+  `buddy_visit` likes a member's own posts, logs and comments (about every 4.5 minutes, 3 to 5 a visit) and, all along,
+  other members' that fit them (`buddy_match` is the one place that decides what fits); a trigger likes a
+  member's first comment of the day; `buddy_every_page` rewards looking at every page (`PAGES` in `Buddy.tsx`); and
+  `buddy_surprise` gives a couple of points now and then. Every limit is checked in the database. Change them, or untick `gives_points` to
   stop him, in Supabase > Table Editor > `buddy_settings`.
 - His pictures come from `python3 scripts/buddies/draw_dougy.py OUT_DIR` (needs Pillow and NumPy); copy `dougy.png` to
   `public/buddies/`. The frame numbers in `motion.ts` must match the script.
+- `motion.ts` also has his moods: he runs when he has a strong match, and sits scratching his head on pages with no
+  clouds, with brand-new members and after 10 minutes without a tap. Taps on a button or link behind him go to it.
 - He stands still for people who have motion turned off.
 
 ## Quick logging and automatic ratings
