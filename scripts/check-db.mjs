@@ -1334,7 +1334,7 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const shown = await one(`select inviter_name from public.check_invite('${code.toLowerCase()}')`);
   const wrong = await one(`select needed and inviter_name is null from public.check_invite('NOPE')`);
   await one(`select count(*) from public.visitor_live_rooms()`);
-  await one(`select count(*) from public.upcoming_seshes()`);
+  await one(`select count(*) from public.visitor_upcoming_seshes()`);
   await expectError(`select public.save_my_invite('Visitor')`, "visitor making an invite");
   const roomsShown = await one(`select count(*)::int from public.sesh_rooms`);
   await db.exec("reset role");
