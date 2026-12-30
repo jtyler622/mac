@@ -1,26 +1,30 @@
 import { useSyncExternalStore } from "react";
 
-/** Whether Dougy is hidden, remembered on this device. */
-const KEY = "sesh-buddy-hidden";
+/** What people have told Dougy to do, remembered on this device. */
+const HIDDEN = "sesh-buddy-hidden";
+const STAY = "sesh-buddy-stay";
 const EVENT = "sesh-buddy";
-let memory = false; // for browsers that block storage
+const memory: Record<string, boolean> = {}; // for browsers that block storage
 
-const read = () => {
+const read = (key: string) => {
   try {
-    return localStorage.getItem(KEY) === "1";
+    return localStorage.getItem(key) === "1";
   } catch {
-    return memory;
+    return memory[key] ?? false;
   }
 };
 
-export function setBuddyHidden(hidden: boolean) {
-  memory = hidden;
+function write(key: string, on: boolean) {
+  memory[key] = on;
   try {
-    if (hidden) localStorage.setItem(KEY, "1");
-    else localStorage.removeItem(KEY);
+    if (on) localStorage.setItem(key, "1");
+    else localStorage.removeItem(key);
   } catch {}
   window.dispatchEvent(new Event(EVENT));
 }
+
+export const setBuddyHidden = (hidden: boolean) => write(HIDDEN, hidden);
+export const setBuddyStay = (stay: boolean) => write(STAY, stay);
 
 function listen(changed: () => void) {
   window.addEventListener(EVENT, changed);
@@ -31,5 +35,6 @@ function listen(changed: () => void) {
   };
 }
 
-/** null while the page is still loading. */
-export const useBuddyHidden = () => useSyncExternalStore<boolean | null>(listen, read, () => null);
+/** Whether he's hidden, and whether he was told to stay put. Both are null while the page is still loading. */
+export const useBuddyHidden = () => useSyncExternalStore<boolean | null>(listen, () => read(HIDDEN), () => null);
+export const useBuddyStay = () => useSyncExternalStore<boolean | null>(listen, () => read(STAY), () => null);
