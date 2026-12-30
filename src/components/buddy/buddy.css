@@ -7,6 +7,17 @@
 /* In the air he passes over things, so taps go through him. */
 .buddy-body[data-where="air"] .buddy-tap { pointer-events: none; }
 .buddy-tap:focus-visible { outline: 3px solid var(--mauve); outline-offset: 2px; }
+/* Sheila the turtle: low on the ground, all of her box in the water, nothing to tap while she's out of sight. */
+.buddy-water { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.buddy-body.sheila .buddy-tap { left: 14%; top: 24%; width: 72%; height: 54%; }
+.buddy-body.sheila[data-where="ground"] .buddy-tap { top: 54%; height: 44%; }
+.buddy-body.sheila .buddy-alert { top: 2%; margin-left: -12px; }
+/* The "!" comes with her face. Told to stay put with motion turned off, she can't come up, so it's wherever she is. */
+.buddy-body.sheila:not(.still, [data-where="face"]) .buddy-alert { display: none; }
+.buddy-body.sheila[data-where="ground"] .buddy-alert { top: 38%; }
+.buddy-body.sheila .buddy-bubble { bottom: 74%; }
+.buddy-body.sheila[data-where="ground"] .buddy-bubble { bottom: 58%; }
+.buddy-body.sheila .buddy-bubble.below { bottom: auto; top: 78%; }
 /* The purple burst when he hands over a Joint Point: as big as he is, and none at all with motion turned off. */
 .buddy-body .sr-sparkles { scale: 2.1; }
 @media (prefers-reduced-motion: reduce) { .buddy-body .sr-sparkles { display: none; } }

@@ -70,6 +70,8 @@ def cap(p, a, b, r0, r1, flat=None):
 def turned(q, up):
     """Points around her head, with the face straight ahead even when she looks up at us."""
     x, y, z = q.T
+    if up == 'back':                                           # swimming away: we see the top and back of her head
+        return np.c_[x, y * .93 - z * .37, y * .37 + z * .93]
     if up: return np.c_[x, z * .95 - y * .3, y * .95 + z * .3]
     if up is None: return q
     c, s = math.cos(LOOK), math.sin(LOOK)                      # on the ground she looks a little our way
@@ -115,11 +117,16 @@ def model(P):
         P.hc = np.zeros(3)
         return [('head', lambda p: ell(p, 0, np.array([9.8, 9.8, 9.]))), ('shades', lambda p: wings(p))]
     if P.head > .02:
-        h = P.head; e = P.up
-        c = np.array([0, 17 + 15 * h + 3 * h * (1 - e), 1 + 14 * h * (1 - e) + 9 * h * e])
+        h = P.head; e = 1 if P.up == 'back' else P.up
+        c = np.array([0, 17 + 15 * h + 3 * h * (1 - e), 1 + 14 * h * (1 - e) + 9 * h * e]) - ([0, 3 * h, -6 * h] if P.up == 'back' else 0)
         skin.append(lambda p: cap(p, (0, 13, 0), c - [0, 2, 1.5], 5, 4.6))
         out.append(('head', lambda p: ell(p, c, np.array([9.8, 9.8, 9.]))))
-        out.append(('shades', lambda p: wings(turned(p - c, e))))
+        def shades(p):
+            q = turned(p - c, P.up); d = wings(q)
+            if P.up != 'back': return d
+            q[:, 0] = np.abs(q[:, 0])                          # the arms of the glasses, hooked over the sides of her head
+            return np.minimum(d, cap(q, (9.2, 7, 5), (8.6, 0, 4.5), .7, .5))
+        out.append(('shades', shades))
         P.hc = c
     if P.legs > .02:
         l = P.legs
@@ -281,11 +288,15 @@ def stroke(i, n=8):
     q = i / n                                                  # a slow reach ahead, then a quick pull
     s = -.95 + 1.75 * ease(q / .6) if q < .6 else .8 - 1.75 * ease((q - .6) / .4)
     return s, math.sin(q * 2 * math.pi)
+def afloat(heading, t=1):
+    """Where her shell goes in the picture, leaving room for her head."""
+    h = math.radians(heading); return 40 - 6 * t * math.sin(h), 42 + 5 * t * math.cos(h)
 def swim(i, heading):
     s, k = stroke(i)
-    return render(Pose(fins=1, stroke=s, kick=k), water(heading), 40 - 3.5 * math.sin(math.radians(2 * heading)) - (2 if heading == 90 else 0), 42, cut=-4.6 + 1.6 * math.cos(i / 8 * 2 * math.pi))
+    return render(Pose(fins=1, stroke=s, kick=k, head=1, up='back'), water(heading), *afloat(heading), cut=-4.6 + 1.6 * math.cos(i / 8 * 2 * math.pi))
 def rise(i):
-    t = ease((i + 1) / 6); return render(Pose(fins=t, stroke=-.95 * t, tail=t), water(0), 40, 42, cut=-.5 - 2.5 * t)
+    t = ease((i + 1) / 6); return render(Pose(fins=t, stroke=-.95 * t, tail=t, head=t, up='back'), water(0), *afloat(0, t), cut=-.5 - 2.5 * t)
+
 
 SEA = np.array([rgb(c) for c in ('1f6f92', '2f8fb0', '5bb4cc', 'a5dcea')], np.uint8)
 def deep(i, heading):
@@ -337,5 +348,7 @@ if __name__ == '__main__':
     for r, a in enumerate(only):
         meta['anims'][a] = {'row': r, 'frames': ANIMS[a][0], 'fps': ANIMS[a][1]}
         for i in range(ANIMS[a][0]): sheet.paste(Image.fromarray(frames[a, i]), (i * N, r * N))
-    sheet.save(f'{out_dir}/sheila.png', optimize=True)
+    a = np.array(sheet); cols, idx = np.unique(a.reshape(-1, 4), axis=0, return_inverse=True)  # few colours, so a small file
+    small = Image.fromarray(idx.reshape(a.shape[:2]).astype(np.uint8), 'P'); small.putpalette(cols[:, :3].tobytes())
+    small.save(f'{out_dir}/sheila.png', optimize=True, transparency=bytes(cols[:, 3].tolist()))
     json.dump(meta, open(f'{out_dir}/sheila.json', 'w'))

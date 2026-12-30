@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import JointIcon from "@/components/JointIcon";
+import { setBuddyHidden, showBuddy } from "@/components/buddy/settings";
 import { createClient } from "@/lib/supabase/client";
 
 export type ShopItem = {
@@ -16,6 +17,7 @@ export type ShopItem = {
   available: boolean;
   phase: string | null;
   style?: string | null;
+  buddy_id?: number | null;
 };
 
 const SECTIONS: { kind: ShopItem["kind"]; title: string; empty: string }[] = [
@@ -32,12 +34,14 @@ export default function PointsShop({
   owned,
   merchUrl,
   usingBorder = null,
+  usingBuddy = null,
 }: {
   balance: { earned: number; spent: number; balance: number };
   items: ShopItem[];
   owned: number[];
   merchUrl: string;
   usingBorder?: number | null;
+  usingBuddy?: number | null;
 }) {
   const router = useRouter();
   const [note, setNote] = useState<{ id: number; text: string } | null>(null);
@@ -53,13 +57,25 @@ export default function PointsShop({
     });
   }
 
+  // Buddies: pick who is on your page. None picked means Dougy.
+  function pickBuddy(item: ShopItem | null) {
+    setNote(null);
+    start(async () => {
+      const { data, error } = await createClient().rpc("set_buddy", { buddy: item?.buddy_id ?? null });
+      if (error || data !== "ok") return setNote({ id: item?.id ?? -2, text: "Couldn't change your buddy. Try again." });
+      showBuddy(item?.name === "Sheila" ? "sheila" : "dougy");
+      setBuddyHidden(false);
+      router.refresh();
+    });
+  }
+
   function buy(item: ShopItem) {
     setNote(null);
     start(async () => {
       const { data, error } = await createClient().rpc("buy_shop_item", { item: item.id });
       const text =
         error ? "Couldn't buy that. Try again."
-        : data === "bought" ? (item.kind === "sesh_border" ? `${item.name} is yours! Tap "Use it" to put it on your video box.` : `${item.name} is yours! Use it from ⚙️ Settings.`)
+        : data === "bought" ? (item.kind === "sesh_border" ? `${item.name} is yours! Tap "Use it" to put it on your video box.` : item.kind === "buddy" ? `${item.name} is yours! Tap "Use ${item.name}" to bring them to your page.` : `${item.name} is yours! Use it from ⚙️ Settings.`)
         : data === "short" ? `You need ${item.price - balance.balance} more Joint Points.`
         : data === "owned" ? "You already have this."
         : "This isn't available yet.";
@@ -106,6 +122,15 @@ export default function PointsShop({
                 ) : null}
               </p>
             ) : null}
+            {sec.kind === "buddy" && list.length > 0 ? (
+              <p className="muted small pp-border-note">
+                The little one who hangs out on your page. Dougy is free for everyone.{" "}
+                {usingBuddy !== null ? (
+                  <button type="button" className="link-button" disabled={pending} onClick={() => pickBuddy(null)}>Go back to Dougy</button>
+                ) : null}
+                {note?.id === -2 && <span role="status"> {note.text}</span>}
+              </p>
+            ) : null}
             {list.length === 0 ? (
               <p className="muted small">{sec.empty}</p>
             ) : (
@@ -130,8 +155,14 @@ export default function PointsShop({
                         ) : (
                           <button type="button" className="chip cloud-chip" disabled={pending} onClick={() => pickBorder(i.id)}>Use it</button>
                         )
+                      ) : mine && i.kind === "buddy" ? (
+                        usingBuddy !== null && usingBuddy === i.buddy_id ? (
+                          <span className="chip cloud-chip selected" aria-current="true">On your page ✓</span>
+                        ) : (
+                          <button type="button" className="chip cloud-chip" disabled={pending} onClick={() => pickBuddy(i)}>Use {i.name}</button>
+                        )
                       ) : mine ? (
-                        <Link href={i.kind === "avatar" ? "/profile/edit" : "/onboarding"} className="chip cloud-chip selected">Owned · use it</Link>
+                        <Link href="/profile/edit" className="chip cloud-chip selected">Owned · use it</Link>
                       ) : i.available ? (
                         <button type="button" className="chip cloud-chip" disabled={pending || !afford} onClick={() => buy(i)}>
                           {afford ? "Swap points" : `Need ${i.price - balance.balance} more`}
