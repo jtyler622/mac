@@ -325,8 +325,19 @@ ANIMS = {
     'run': (8, 14, run), 'swing': (8, 12, swing), 'dangle': (8, 6, dangle), 'sit': (8, 3, sit), 'scratch': (8, 5, scratch),
 }
 
+def portrait():
+    """The Points Place profile picture: his face and hat in a circle."""
+    R = 24; y, x = np.mgrid[0:2 * R, 0:2 * R] + .5; d = np.hypot(x - R, y - R)
+    a = np.zeros((2 * R, 2 * R, 4), np.uint8)
+    a[d <= R] = (*rgb('fbe3b0'), 255); a[(d <= R) & (y + x * .35 > 38)] = (*rgb('f8cf86'), 255)
+    him = standing(smile=True)[7:7 + 2 * R, 17:17 + 2 * R]
+    m = (him[..., 3] > 0) & (d <= R); a[m] = him[m]
+    a[(d <= R) & (d > R - 1.6)] = (*INK, 255)
+    return Image.fromarray(a).resize((480, 480), 0)
+
 if __name__ == '__main__':
     out = sys.argv[1]
+    portrait().save(f'{out}/dougy-portrait.png', optimize=True)
     for hat in (True, False):
         sheet = Image.new('RGBA', (N * 8, N * len(ANIMS)))
         meta = {'size': N, 'ground': GROUND, 'wall': WALL, 'step': STEP, 'runStep': RUN_STEP, 'anims': {}}
