@@ -82,6 +82,7 @@ export const PAGE_ANSWERS: Answer[] = [
 
   // ---- Dougy
   { ask: "Who is Dougy? | the orangutan | monkey on the page | wizard on the screen | pixel buddy | what does the buddy do | exclamation point over the orangutan", say: "Dougy is our little orangutan wizard. He walks along the bottom of the page, climbs the sides and hangs on to strain clouds.\n\nWhen you see a **!** over his head, tap him. He'll tell you about a strain a friend logged, a strain that fits your Terpene Profile, or a member who matches it, and you can add the strain to your [List To Try](/try) right there." },
+  { ask: "Why did Dougy give me Joint Points? | dougy joint points | dougy liked my post | orangutan gave me points | does dougy give points | orangutan face next to the points | dougy likes posts", say: "Dougy likes posts and strain logs all by himself when the person he's with hasn't given any points lately. His Joint Point counts like any other, and his face shows next to it. It never costs you anything or goes out in your name.\n\nNow and then he has a small surprise for you too. He only gives a few a day, so every one is lucky." },
   { ask: "How do I hide Dougy? | hide the orangutan | turn off the buddy | stop the monkey moving | make dougy stop | bring dougy back | dougy is in the way", say: "Tap Dougy, then **Hide Dougy**, or **Stay put** if you just want him to stop walking. To see him again, tap **Bring Dougy back** at the very bottom of any page. He's hidden only on the device you're using." },
 
   // ---- Points, profile and settings

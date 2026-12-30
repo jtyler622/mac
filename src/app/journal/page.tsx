@@ -86,14 +86,17 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   // The lab report link needs supabase-m7-package-scan.sql; without it, load the journal anyway.
   const { data } = await load(COLUMNS);
   const entries = (data ?? []) as unknown as Entry[];
-  const [{ data: favIds }, { data: favRows }, recent, { data: library }, { data: effects }, { data: picks }] = await Promise.all([
+  const [{ data: favIds }, { data: favRows }, recent, { data: library }, { data: effects }, { data: picks }, { data: gifts }] = await Promise.all([
     supabase.rpc("my_favorite_strain_ids"),
     supabase.rpc("profile_favorite_strains", { profile_id: auth.claims.sub }),
     fetchRecentStrains(supabase, auth.claims.sub),
     supabase.rpc("terpene_library"),
     supabase.from("effects").select("id, name").order("id"),
     supabase.from("profile_picks").select("rank, effects (name)").eq("user_id", auth.claims.sub).eq("kind", "effect").order("rank"),
+    // Logs Dougy liked. Needs supabase-m23-dougy-points.sql; without it there are none.
+    supabase.from("buddy_gifts").select("log_id").eq("to_user", auth.claims.sub).not("log_id", "is", null).limit(1000),
   ]);
+  const liked = new Set(((gifts ?? []) as { log_id: number }[]).map((g) => Number(g.log_id)));
   const favorites = new Set(((favIds ?? []) as number[]).map(Number));
   const favList: EditableFavorite[] = ((favRows ?? []) as { strain_id: number; name: string; source: string }[]).map((f) => ({
     strainId: Number(f.strain_id),
@@ -149,7 +152,8 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
       strainId: e.strains?.id ?? null,
       starred: e.strains ? favorites.has(e.strains.id) : false,
       coaUrl: e.coa_url ?? null,
-      jointPoints: e.joint_points?.[0]?.count ?? 0,
+      jointPoints: (e.joint_points?.[0]?.count ?? 0) + (liked.has(Number(e.id)) ? 1 : 0),
+      dougy: liked.has(Number(e.id)),
       cloud: {
         strainName: e.strains?.name ?? "Unknown strain",
         brand: e.brand,

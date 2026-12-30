@@ -32,6 +32,8 @@ export type LogCardData = {
   effects: string[];
   activities: string[];
   joint_points: number;
+  /** Dougy liked it (counted in joint_points). Missing until supabase-m23 has run. */
+  dougy?: boolean;
   given_by_me: boolean;
   /** Added by the strain-clouds SQL; missing until it has run. */
   terpene_details?: { name: string; color: string | null; percent: number | null }[];
@@ -108,7 +110,7 @@ export default function LogCard({ log, matching = [], myId, favorites, showHigh 
         smells: log.smells ?? [],
         activities: log.activities,
       }}
-      footer={<JointPointButton logId={log.log_id} count={log.joint_points} given={log.given_by_me} own={log.user_id === myId} />}
+      footer={<JointPointButton logId={log.log_id} count={log.joint_points} given={log.given_by_me} own={log.user_id === myId} dougy={log.dougy} />}
     >
       {children}
     </StrainCloud>

@@ -3,7 +3,8 @@ import type { createClient } from "@/lib/supabase/client";
 /** Something Dougy can tell a member about. It only uses what they could already see on the site. */
 export type Tip =
   | { kind: "strain"; key: string; strainId: number; strain: string; text: string }
-  | { kind: "member"; key: string; username: string; name: string; text: string };
+  | { kind: "member"; key: string; username: string; name: string; text: string }
+  | { kind: "gift"; key: string; href: string | null; text: string };
 
 type CircleRow = {
   card: { user_id: string; display_name: string; strain_id: number; strain_name: string; hearts: number | null };
@@ -26,10 +27,29 @@ function pickTip(p: Pick): Tip | null {
 }
 
 /**
+ * Joint Points Dougy gave them: a surprise if today is a day for one, and his likes on their logs and posts this week.
+ * Needs supabase-m23-dougy-points.sql; without it there are none.
+ */
+async function loadGifts(supabase: ReturnType<typeof createClient>, userId: string): Promise<Tip[]> {
+  await supabase.rpc("buddy_surprise");
+  const { data } = await supabase
+    .from("buddy_gifts").select("id, points, log_id, post_id, strain_logs (strains (name))").eq("to_user", userId)
+    .gt("created_at", new Date(Date.now() - 7 * 24 * 3600_000).toISOString()).order("id", { ascending: false }).limit(3);
+  type Gift = { id: number; points: number; log_id: number | null; post_id: number | null; strain_logs: { strains: { name: string } | null } | null };
+  return ((data ?? []) as unknown as Gift[]).map((g) => {
+    const points = `${g.points} Joint Point${g.points === 1 ? "" : "s"}`;
+    if (g.log_id) return { kind: "gift", key: `g${g.id}`, href: `/log/${g.log_id}`, text: `I liked your ${g.strain_logs?.strains?.name ?? "strain"} log, so I gave it a Joint Point!` };
+    if (g.post_id) return { kind: "gift", key: `g${g.id}`, href: `/posts/${g.post_id}`, text: "I liked one of your posts, so I gave it a Joint Point!" };
+    return { kind: "gift", key: `g${g.id}`, href: null, text: `Surprise! I found ${points} and they're for you.` };
+  });
+}
+
+/**
  * Up to a handful of tips, taking turns: a friend's strain, a strain that fits, then a member with the same terpenes.
- * Uses the same matching as My Circle, Picked for you and Suggested friends. Anything that fails is just left out.
+ * Joint Points from him come first. Uses the same matching as My Circle, Picked for you and Suggested friends. Anything that fails is just left out.
  */
 export async function loadTips(supabase: ReturnType<typeof createClient>, userId: string): Promise<Tip[]> {
+  const gifts = loadGifts(supabase, userId).catch(() => []);
   const { data: effects } = await supabase
     .from("profile_picks").select("effects (name)").eq("user_id", userId).eq("kind", "effect").order("rank");
   const goals = ((effects ?? []) as unknown as { effects: { name: string } | null }[]).flatMap((e) => (e.effects ? [e.effects.name] : []));
@@ -62,7 +82,7 @@ export async function loadTips(supabase: ReturnType<typeof createClient>, userId
     text: `${p.display_name} matches your profile! They've been logging strains with ${onProfile(p.shared_terpenes)}.`,
   }));
 
-  const tips: Tip[] = [];
+  const tips: Tip[] = await gifts;
   for (let i = 0; i < 6; i++) for (const row of [friends, strains, members]) if (row[i]) tips.push(row[i]);
   return tips.filter((t, i) => tips.findIndex((o) => o.key === t.key) === i);
 }

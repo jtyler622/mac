@@ -37,7 +37,7 @@ export default function StrainNotes({ strainId, count, myId }: { strainId: numbe
               </Link>
               <Hearts value={n.hearts} />
               <p className="notes">“{n.notes}”</p>
-              <JointPointButton logId={n.log_id} count={n.joint_points} given={n.given_by_me} own={n.user_id === myId} />
+              <JointPointButton logId={n.log_id} count={n.joint_points} given={n.given_by_me} own={n.user_id === myId} dougy={n.dougy} />
             </li>
           ))}
         </ul>
