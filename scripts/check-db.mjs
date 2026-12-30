@@ -1533,6 +1533,128 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`automatic ratings wrong: ${gotAuto}`);
 }
 
+// Report review page: only moderators and admins, never about yourself, and every action does what it says.
+{
+  const ids = Object.fromEntries(["rhost", "rbad", "rkind", "rmod", "radmin"].map((n, i) => [n, `00000000-0000-0000-0000-0000000005${i}0`]));
+  const { rhost, rbad, rkind, rmod, radmin } = ids;
+  await db.exec("reset role; update public.invite_settings set invite_only = false");
+  for (const [n, u] of Object.entries(ids)) await db.exec(signUp(u, n, "1990-01-01"));
+  await db.exec(`update public.invite_settings set invite_only = true;
+    delete from public.room_reports; delete from public.post_reports; delete from public.contact_messages;
+    update public.profiles set role = 'moderator' where id = '${rmod}'; update public.profiles set role = 'admin' where id = '${radmin}'`);
+  const topic = await one("select min(id) from public.room_topics");
+  const openRoom = async (host) => {
+    await as(host);
+    const room = await one(`select public.start_sesh_room('Report test', ${topic}::smallint)`);
+    await db.exec(`select public.set_room_privacy('${room}', false)`);
+    return room;
+  };
+  const report = async (by, room, who, kind = "person") => {
+    await as(by);
+    await db.exec(`insert into public.room_reports (room_id, reporter_id, reported_id, kind, reason) values ('${room}', '${by}', '${who}', '${kind}', 'Spamming')`);
+  };
+  const queue = async (who) => { await as(who); return (await db.query("select * from public.mod_sesh_reports()")).rows; };
+  const list = (r) => `'{${r.report_ids.join(",")}}'`;
+  const saw = {};
+
+  let room = await openRoom(rhost);
+  await as(rbad);
+  await db.exec(`select public.post_room_comment('${room}', 'annoying words')`);
+  await report(rkind, room, rbad);
+  await report(rhost, room, rbad);
+  await expectError(`insert into public.room_reports (room_id, reporter_id, reported_id, kind, reason) values ('${room}', '${rhost}', '${rbad}', 'nudity_check', 'x')`, "a fake nudity check about someone else");
+  await expectError(`insert into public.room_reports (room_id, reporter_id, reported_id, kind, reason, created_at) values ('${room}', '${rhost}', '${rbad}', 'person', 'x', now())`, "backdating a report");
+  // Members get nothing from any of it.
+  await as(rkind);
+  saw.member = [];
+  for (const f of ["mod_sesh_reports", "reported_posts", "mod_messages", "mod_lockouts", "mod_history"]) saw.member.push((await db.query(`select * from public.${f}()`)).rows.length);
+  saw.member.push((await db.query("select * from public.room_reports")).rows.length, await one("select public.mod_open_count()"));
+  const all = (await db.query("reset role").then(() => db.query("select array_agg(id) as ids from public.room_reports"))).rows[0].ids.join(",");
+  await as(rkind);
+  await expectError("select * from public.mod_actions", "a member reading what the team did");
+  await expectError(`select public.settle_sesh_report('{${all}}', 'dismiss')`, "a member settling a report");
+  await expectError(`select public.lift_lockout('${rbad}')`, "a member lifting a lockout");
+  await expectError(`select public.admin_room_lockout('${rbad}', 3, 'x')`, "a member locking someone out");
+  await expectError(`select public.mod_lock_out('${rbad}', 3, 'x')`, "calling the lockout helper directly");
+  await expectError(`select public.settle_message(1)`, "a member settling a message");
+  await expectError(`select public.settle_post_report(1, null, 'delete')`, "a member settling a post report");
+  await db.exec("reset role; select set_config('request.jwt.claim.sub', '', false); set role anon");
+  await expectError("select * from public.mod_sesh_reports()", "a visitor reading reports");
+  await expectError("select * from public.room_reports", "a visitor reading the reports table");
+
+  // Two reports about one person make one card with their comments; warn, then it's gone and written down.
+  let q = await queue(rmod);
+  saw.card = [q.length, q[0].reporters, q[0].room_live, q[0].comments[0]?.body, q[0].username, await one("select public.mod_open_count()")];
+  await db.exec(`select public.settle_sesh_report(${list(q[0])}, 'warn', null, 'first time')`);
+  await expectError(`select public.settle_sesh_report(${list(q[0])}, 'dismiss')`, "settling the same report twice");
+  saw.warned = [(await queue(rmod)).length, (await db.query("select action, note from public.mod_history()")).rows[0].note];
+
+  // Remove: out of that sesh and can't walk back in.
+  await report(rkind, room, rbad);
+  q = await queue(rmod);
+  await db.exec(`select public.settle_sesh_report(${list(q[0])}, 'remove')`);
+  await as(rbad);
+  saw.removed = [q[0].past_actions, await one(`select public.room_join_check('${room}')`)];
+
+  // Lock out someone who's hosting: their sesh ends and they can't start another, until it's lifted.
+  const bads = await openRoom(rbad);
+  await report(rkind, bads, rbad);
+  q = await queue(rmod);
+  await expectError(`select public.settle_sesh_report(${list(q[0])}, 'remove')`, "removing the host from their own sesh");
+  await expectError(`select public.settle_sesh_report(${list(q[0])}, 'lockout', 0)`, "a lockout of no days");
+  const out = (await db.query(`select * from public.settle_sesh_report(${list(q[0])}, 'lockout', 7)`)).rows[0];
+  const locks = (await db.query("select username, ends_at, set_by from public.mod_lockouts()")).rows;
+  await as(rbad);
+  saw.locked = [out.ended[0] === bads, locks.length, locks[0].set_by, Math.round((new Date(locks[0].ends_at) - Date.now()) / 864e5), await one("select public.room_locked_out()")];
+  await expectError(`select public.start_sesh_room('Again', ${topic}::smallint)`, "starting a sesh while locked out");
+  await db.exec(`insert into public.contact_messages (user_id, reason, subject, body) values ('${rbad}', 'Banned from a Sesh Room', 'Sorry', 'My bad')`);
+  await as(rmod);
+  const msg = (await db.query("select * from public.mod_messages()")).rows[0];
+  await db.exec(`select public.lift_lockout('${rbad}'); select public.settle_message(${msg.id})`);
+  saw.lifted = [msg.locked, (await db.query("select * from public.mod_messages()")).rows.length, await one(`select public.room_locked_out('${rbad}')`)];
+
+  // Reports about the team: hidden from the moderator they're about, admins only for the rest.
+  await report(rkind, room, rmod);
+  await report(rkind, room, radmin);
+  saw.ownHidden = (await queue(rmod)).map((r) => r.username).join();
+  saw.ownTable = (await db.query("select * from public.room_reports where handled_at is null")).rows.length;
+  const aboutAdmin = (await queue(rmod))[0];
+  await expectError(`select public.settle_sesh_report(${list(aboutAdmin)}, 'lockout', 1)`, "a moderator locking out an admin");
+  await expectError(`select public.admin_room_lockout('${radmin}', 1, 'x')`, "a moderator locking out an admin the old way");
+  q = await queue(radmin);
+  const aboutMod = q.find((r) => r.username === "rmod");
+  await as(rmod);
+  await expectError(`select public.settle_sesh_report(${list(aboutMod)}, 'dismiss')`, "a moderator dismissing a report about themselves");
+  await as(radmin);
+  await db.exec(`select public.settle_sesh_report(${list(aboutMod)}, 'end_room')`);
+  await db.exec(`select public.settle_sesh_report(${list(q.find((r) => r.username === "radmin"))}, 'dismiss')`);
+  saw.team = [(await queue(radmin)).length];
+  await db.exec("reset role");
+  saw.team.push(await one(`select status from public.sesh_rooms where id = '${room}'`));
+
+  // Posts: keep shows it again; delete and restrict also stops them from posting.
+  const post = async (title) => Number(await one(`insert into public.posts (user_id, topic_id, title, body, hidden_at) values ('${rbad}', (select min(id) from public.post_topics), '${title}', 'words', now()) returning id`));
+  const keepMe = await post("Keep me"), dropMe = await post("Drop me");
+  await db.exec(`insert into public.post_reports (post_id, reporter_id, reason) values (${keepMe}, '${rkind}', 'spam'), (${dropMe}, '${rkind}', 'racist')`);
+  await as(rmod);
+  await db.exec(`select public.keep_reported(${keepMe}); select public.settle_post_report(${dropMe}, null, 'delete_restrict')`);
+  saw.posts = [(await db.query("select * from public.reported_posts()")).rows.length, await one("select no_posts from public.mod_lockouts()"), await one("select public.mod_open_count()")];
+  await db.exec("reset role");
+  saw.posts.push(await one(`select hidden_at is null from public.posts where id = ${keepMe}`), await one(`select count(*)::int from public.posts where id = ${dropMe}`));
+  await as(rbad);
+  saw.notices = Number(await one("select count(*) from public.user_notices"));
+  await expectError(`select public.report_post(${keepMe}, 'spam')`, "using Posts while restricted");
+  await db.exec(`reset role; delete from auth.users where id in (${Object.values(ids).map((u) => `'${u}'`).join()})`);
+  const got = JSON.stringify(saw);
+  const want = JSON.stringify({
+    member: [0, 0, 0, 0, 0, 0, null], card: [1, 2, true, "annoying words", "rbad", 1], warned: [0, "first time"], removed: [1, "kicked"],
+    locked: [true, 1, "rmod", 7, true], lifted: [true, 0, false], ownHidden: "radmin", ownTable: 1, team: [0, "ended"],
+    posts: [0, true, 0, true, 0], notices: 4,
+  });
+  if (got === want) console.log("ok  report review: moderators and admins only, never about yourself, and warn, remove, lock out, end, keep and delete all work");
+  else fail(`report review wrong:\n  got  ${got}\n  want ${want}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

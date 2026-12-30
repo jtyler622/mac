@@ -93,6 +93,13 @@ See [Pricing and spend limits](https://docs.aws.amazon.com/amplify/latest/usergu
 - An entry with no hearts gets them from "Which Do You Like More?" picks (`place_log_auto`, `hearts_auto`). Hearts given
   by hand always win.
 
+## Reports (moderators and admins only)
+
+`/reports` shows what people reported in live seshes and on Posts, plus "Report a problem" and ban messages from
+Contact Us. Database: `supabase/migrations/20261230000170_report_review.sql`, which also enforces who can see and do what.
+Make someone a moderator in the SQL Editor:
+`update public.profiles set role = 'moderator' where lower(username) = lower('their_username');`
+
 ## Sesh Rooms (live video)
 
 - Video runs on LiveKit Cloud's free plan (about 5,000 person-minutes a month). Put `LIVEKIT_URL`,

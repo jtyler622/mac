@@ -25,6 +25,16 @@ const VISITOR_LINKS = [
   { href: "/sign-in", label: "Sign in" },
 ];
 
+// Moderators and admins also get "Reports" with how many are waiting. It's null for everyone else.
+// Kept for a minute so clicking around doesn't ask again on every page.
+let waiting: { at: number; count: Promise<number | null> } | undefined;
+const reportsWaiting = () => {
+  if (!waiting || Date.now() - waiting.at > 60_000) {
+    waiting = { at: Date.now(), count: Promise.resolve(createClient().rpc("mod_open_count")).then(({ data }) => (typeof data === "number" ? data : null), () => null) };
+  }
+  return waiting.count;
+};
+
 /**
  * The site menu. Wide screens show it as one row; phones get a "Menu" cloud button
  * that opens the links as a panel of bubbles (see .site-nav in globals.css).
@@ -32,13 +42,17 @@ const VISITOR_LINKS = [
 export default function SiteNav() {
   // null until we know; the menu appears once the browser has checked the sign-in.
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [reports, setReports] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    createClient().auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)), () => setSignedIn(false));
+    createClient().auth.getSession().then(({ data }) => {
+      setSignedIn(Boolean(data.session));
+      if (data.session) reportsWaiting().then(setReports);
+    }, () => setSignedIn(false));
   }, []);
 
   // Escape closes the phone menu and puts focus back on its button.
@@ -79,6 +93,11 @@ export default function SiteNav() {
               <Link href={l.href} onClick={() => setOpen(false)} aria-current={isHere(l.href) ? "page" : undefined}>{l.label}</Link>
             </li>
           ))}
+          {reports !== null ? (
+            <li>
+              <Link href="/reports" onClick={() => setOpen(false)} aria-current={isHere("/reports") ? "page" : undefined}>Reports{reports ? ` (${reports})` : ""}</Link>
+            </li>
+          ) : null}
           {signedIn ? (
             <li>
               <form action="/auth/sign-out" method="post">
