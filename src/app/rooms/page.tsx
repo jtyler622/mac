@@ -1,3 +1,4 @@
+import Schedule, { type Upcoming } from "./Schedule";
 import { RequestTopic, TopicAsks, type TopicAsk } from "./TopicRequest";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -61,7 +62,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
   const q = pick(params.q).trim().toLowerCase();
   const sort = pick(params.sort) === "new" ? "new" : "popular";
 
-  const [{ data: roomData }, { data: topicData }, { count: pending }, { data: budgetData }, { data: friendData }, { data: askData }, { data: meData }] = await Promise.all([
+  const [{ data: roomData }, { data: topicData }, { count: pending }, { data: budgetData }, { data: friendData }, { data: askData }, { data: meData }, { data: schedData }] = await Promise.all([
     supabase.rpc("live_sesh_rooms"),
     supabase.from("room_topics").select("id, name").order("sort"),
     supabase.from("room_clips").select("id", { count: "exact", head: true }).eq("host_id", auth.claims.sub).eq("status", "pending"),
@@ -71,7 +72,10 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
     // Requested topics, only filled in for moderators and admins.
     supabase.rpc("room_topic_request_list"),
     supabase.from("profiles").select("role").eq("id", auth.claims.sub).maybeSingle(),
+    // Live Sesh schedule, for the picked topic (empty until the SQL for it is run).
+    supabase.rpc("upcoming_seshes", topicFilter ? { topic: topicFilter } : {}),
   ]);
+  const upcoming = (schedData ?? []) as Upcoming[];
   const topicAsks = (askData ?? []) as TopicAsk[];
   const isAdmin = (meData as { role?: string } | null)?.role === "admin";
   const friendRooms = (friendData ?? []) as FriendRoom[];
@@ -167,7 +171,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
         {rooms.length === 0 && friendShown.length > 0 ? null : rooms.length === 0 ? (
           <div className="rooms-empty card">
             <p>{q || topicFilter ? "No live rooms match that right now." : "No Sesh Rooms are live in your circle right now."}</p>
-            <Link href={startHref} className="button-primary">Start one and invite your friends</Link>
+            <Link href={startHref} className="button-primary">Invite a friend and Let&apos;s Sesh!</Link>
           </div>
         ) : (
           <ul className="rooms-clouds">
@@ -192,6 +196,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
             ))}
           </ul>
         )}
+        <Schedule items={upcoming} topics={topics} topicFilter={topicFilter} />
       </section>
     </div>
   );

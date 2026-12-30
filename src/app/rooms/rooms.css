@@ -666,3 +666,32 @@
 .rooms-topic-ask-btns { margin-left: auto; display: flex; gap: 6px; }
 .rooms-topic-asks button { font: inherit; font-size: 0.8rem; font-weight: 600; padding: 4px 10px; min-height: 32px; border-radius: 999px; border: 1.5px solid #d9d2bd; background: var(--white); color: var(--olive-dark); cursor: pointer; }
 .rooms-topic-asks button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Live Sesh schedule (JT 2026-12-29): countdown cards, by topic. */
+.rooms-schedule { margin: 28px 0 0; }
+.rooms-schedule-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.rooms-schedule-head h2 { margin: 0; font-size: 1.25rem; }
+.rooms-schedule-add, .rooms-sched-btn {
+  font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--olive-dark); background: var(--white);
+  border: 1.5px solid #d9d2bd; border-radius: 999px; padding: 6px 14px; min-height: 40px; cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center;
+}
+.rooms-schedule-add:hover, .rooms-sched-btn:hover { border-color: var(--olive); }
+.rooms-schedule-add:focus-visible, .rooms-sched-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.rooms-sched-btn.primary { background: var(--olive-dark); border-color: var(--olive-dark); color: #fff; }
+.rooms-sched-btn.on { background: #eef3e2; border-color: var(--olive); }
+.rooms-sched-btn:disabled { opacity: 0.6; cursor: wait; }
+.rooms-schedule-empty { margin: 8px 0 0; }
+.rooms-schedule-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.rooms-sched-card { background: var(--white); border: 1.5px solid #e4dcc6; border-radius: 22px; padding: 14px 16px; display: grid; gap: 3px; }
+.rooms-sched-card.friend { border-color: #c9b6e0; }
+.rooms-sched-count { margin: 0; font-size: 0.85rem; color: #5e5a4c; font-variant-numeric: tabular-nums; }
+.rooms-sched-count strong { color: #4c1469; font-size: 1.05rem; }
+.rooms-sched-title { margin: 2px 0 0; font-weight: 700; font-size: 1.05rem; }
+.rooms-sched-meta, .rooms-sched-when { margin: 0; font-size: 0.85rem; color: #5e5a4c; }
+.rooms-sched-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; }
+.rooms-sched-in { font-size: 0.85rem; font-weight: 600; color: var(--olive-dark); }
+.rooms-sched-ask { font-size: 0.8rem; color: #7a3f12; font-weight: 600; }
+.rooms-sched-form { display: grid; gap: 6px; max-width: 420px; margin: 12px 0 0; padding: 14px 16px; }
+.rooms-sched-form label { font-weight: 600; font-size: 0.85rem; }
+.rooms-sched-form input, .rooms-sched-form select { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1.5px solid #8f8670; border-radius: 10px; background: #fff; }

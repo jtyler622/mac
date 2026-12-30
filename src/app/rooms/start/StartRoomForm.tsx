@@ -11,15 +11,16 @@ export type CirclePerson = { user_id: string; username: string; display_name: st
  * JT's start pop-up: title, topic, Private/Public, then "Start Live Chatting!" once everything is filled in.
  * Rooms are private at launch, so the host also picks who to invite from their circle.
  */
-export default function StartRoomForm({ username, topics, circle, lockedOut, initialTopic = null }: {
+export default function StartRoomForm({ username, topics, circle, lockedOut, initialTopic = null, initialTitle = "" }: {
   username: string;
   topics: { id: number; name: string }[];
   initialTopic?: number | null;
+  initialTitle?: string;
   circle: CirclePerson[];
   lockedOut: boolean;
 }) {
   const router = useRouter();
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   const [topic, setTopic] = useState(initialTopic ? String(initialTopic) : "");
   const [privacy, setPrivacy] = useState<"private" | "">("");
   const [invited, setInvited] = useState<Set<string>>(new Set());
