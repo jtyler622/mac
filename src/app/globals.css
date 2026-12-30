@@ -1289,3 +1289,9 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .join-cloud { display: block; margin: 0 auto 6px; }
 .invite-gate { display: grid; gap: 16px; }
 .invited-by { background: var(--cream); border-radius: 12px; padding: 10px 14px; font-weight: 500; }
+
+/* After a quick log: when we'll ask how it felt. */
+.ask-later { margin: 0 auto 18px; max-width: 520px; padding: 14px 22px; text-align: center; display: grid; gap: 8px; justify-items: center; background: var(--white); border-radius: 26px; box-shadow: 0 4px 16px rgba(47, 43, 24, 0.1); }
+.ask-later a { color: var(--mauve); }
+.rank-given { display: grid; gap: 10px; justify-items: center; }
+.rank-given .hearts { font-size: 1.6rem; }

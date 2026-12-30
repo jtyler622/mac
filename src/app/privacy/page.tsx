@@ -21,6 +21,8 @@ export default function PrivacyPage() {
           Google account.</li>
         <li><strong>What you add:</strong> strain logs, ratings, notes, terpenes, feelings, smells, activities, favorites,
           your To Try list, profile picks, avatar, friends, Joint Points and anything else you post.</li>
+        <li><strong>Quick logs:</strong> when you tap Smoked, Smoking or Edible, we keep which one and the time, so we know when
+          to ask how you feel. Only you can see that.</li>
         <li><strong>Invite links:</strong> if you make a personal invite link, anyone who opens it sees the name you put on it.
           We also keep a record of who joined with whose link.</li>
         <li><strong>Package scans:</strong> if you scan a package QR code or label photo, we read the linked lab report or

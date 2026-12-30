@@ -1,0 +1,11 @@
+/* "How do you feel?" card at the bottom of the page. The friends button keeps its corner. */
+.check-in {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 45;
+  width: min(360px, calc(100vw - 32px)); padding: 16px 44px 18px; text-align: center; display: grid; gap: 6px;
+  background: var(--white); color: var(--text); border-radius: 26px; border: 1.5px solid #e4dcc7; box-shadow: 0 12px 36px rgba(81, 75, 43, 0.28);
+}
+.check-in h2 { font-size: 1.1rem; color: var(--olive-dark); }
+.check-in-buttons { display: flex; justify-content: center; gap: 10px; margin-top: 6px; }
+.check-in-close { position: absolute; top: 6px; right: 8px; width: 36px; height: 36px; border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer; }
+.check-in-close:focus-visible { outline: 2px solid var(--orange); border-radius: 50%; }
+@media (max-width: 640px) { .check-in { bottom: 88px; } }

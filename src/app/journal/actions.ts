@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { LOOSE_DATE_EXAMPLES, parseLooseDate } from "@/lib/loose-date";
+import { isLogMethod, MAX_FEELINGS, MAX_SMELLS, type LogMethod } from "@/lib/check-in";
 
 export type LogInput = {
   entryId: number | null;
@@ -16,6 +17,8 @@ export type LogInput = {
   city: string;
   state: string;
   hearts: number | null;
+  /** Hearts were tapped in this form, so they stop being an automatic rating even if the number is the same. */
+  heartsByHand?: boolean;
   notes: string;
   terpeneIds: number[];
   /** Same order as terpeneIds; null when no percentage was given. */
@@ -30,6 +33,11 @@ export type LogInput = {
 const ids = (v: unknown, max = 5) =>
   Array.isArray(v) && v.length <= max && v.every((x) => Number.isInteger(x) && x > 0) ? (v as number[]) : null;
 const short = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const cleanSmells = (v: unknown) =>
+  Array.isArray(v)
+    ? v.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 30)).filter(Boolean).slice(0, MAX_SMELLS)
+    : [];
+const goodHearts = (v: unknown) => v === null || (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 5);
 
 export async function saveLog(input: LogInput): Promise<{ error?: string }> {
   const terpeneIds = ids(input.terpeneIds, 6);
@@ -41,12 +49,8 @@ export async function saveLog(input: LogInput): Promise<{ error?: string }> {
     const v = Array.isArray(input.terpenePercents) ? input.terpenePercents[i] : null;
     return typeof v === "number" && v > 0 && v <= 100 ? Math.round(v * 100) / 100 : null;
   });
-  const smells = Array.isArray(input.smells)
-    ? input.smells.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 30)).filter(Boolean).slice(0, 6)
-    : [];
-  if (input.hearts !== null && !(Number.isInteger(input.hearts) && input.hearts >= 1 && input.hearts <= 5)) {
-    return { error: "Ratings are 1 to 5 hearts." };
-  }
+  const smells = cleanSmells(input.smells);
+  if (!goodHearts(input.hearts)) return { error: "Ratings are 1 to 5 hearts." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.loggedOn)) return { error: "Pick a date." };
   // A loose date has to read back to the same rough date (tomorrow's date allowed for time zones).
   let loggedWhen: string | null = null;
@@ -92,6 +96,10 @@ export async function saveLog(input: LogInput): Promise<{ error?: string }> {
     console.error("saving logged_when failed", whenError);
     return { error: `The entry saved, but not the date "${loggedWhen}". (${whenError.message})` };
   }
+  if (input.heartsByHand === true && input.hearts !== null && input.entryId !== null) {
+    // Fails harmlessly until the quick-log SQL has run.
+    await supabase.from("strain_logs").update({ hearts_auto: false }).eq("id", Number(savedId));
+  }
   const scan = input.scan;
   if (scan && typeof scan.coaUrl === "string" && /^https?:\/\//i.test(scan.coaUrl) && scan.coaUrl.length <= 500) {
     const { error: scanError } = await supabase.rpc("record_package_scan", {
@@ -115,6 +123,7 @@ export async function saveLog(input: LogInput): Promise<{ error?: string }> {
 /**
  * "Which do you like more?": a rated log that has no place yet among the person's other logs
  * with the same hearts gets the pop-up on the journal. With nothing to compare to, it is simply placed.
+ * A log with no hearts is compared with everything instead, which gives it an automatic rating (JT, 2026-12-29).
  */
 async function afterSave(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -123,7 +132,13 @@ async function afterSave(
   strainId: number,
   hearts: number | null,
 ) {
-  if (!hearts || !Number.isInteger(logId)) return "/journal";
+  if (!Number.isInteger(logId)) return "/journal";
+  if (!hearts) {
+    // The hearts_auto column arrives with the quick-log SQL; before that, there's nothing to ask.
+    const { data: others } = await supabase
+      .from("strain_logs").select("id, hearts_auto").eq("user_id", userId).neq("id", logId).neq("strain_id", strainId).limit(1);
+    return others?.length ? `/journal?rank=${logId}` : "/journal";
+  }
   const { data: saved } = await supabase.from("strain_logs").select("rank_score").eq("id", logId).maybeSingle();
   if (!saved || saved.rank_score !== null) return "/journal";
   const { count } = await supabase
@@ -157,6 +172,113 @@ export async function placeRank(
   });
   if (error) return { error: "We couldn't save your pick. Please try again." };
   return {};
+}
+
+/** The same for a log with no hearts: the picks give it an automatic rating, which comes back. */
+export async function placeAuto(
+  logId: number,
+  place: { above: number | null; below: number | null; tiedWith: number | null },
+): Promise<{ hearts: number } | { error: string }> {
+  const ok = (v: unknown) => v === null || Number.isInteger(v);
+  if (!Number.isInteger(logId) || !ok(place.above) || !ok(place.below) || !ok(place.tiedWith)) return { error: "Entry not found." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("place_log_auto", {
+    log: logId,
+    above: place.above,
+    below: place.below,
+    tied_with: place.tiedWith,
+  });
+  if (error) {
+    console.error("place_log_auto failed", error);
+    return { error: "We couldn't save your pick. Please try again." };
+  }
+  return { hearts: Number(data) };
+}
+
+/**
+ * Quick log (JT, 2026-12-29): just the strain and how. The feelings come later, from the check-in.
+ * Terpenes are filled in from what we know about the strain, the same as the full form does.
+ */
+export async function quickLog(input: { strainId: number; method: LogMethod; today: string }): Promise<{ error: string }> {
+  if (!Number.isInteger(input.strainId)) return { error: "Pick a strain." };
+  if (!isLogMethod(input.method) || !/^\d{4}-\d{2}-\d{2}$/.test(input.today)) return { error: "Something went wrong. Please try again." };
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) return { error: "Please sign in again." };
+
+  const { data: known } = await supabase.rpc("suggest_terpenes", { strain: input.strainId, brand_name: null, shop_name: null });
+  const { data: savedId, error } = await supabase.rpc("save_strain_log", {
+    entry_id: null,
+    strain: input.strainId,
+    logged: input.today,
+    strain_kind: null,
+    brand_name: "",
+    dispensary: "",
+    city: "",
+    state_code: "",
+    heart_count: null,
+    note: "",
+    terpene_ids: ((known ?? []) as { terpene_id: number }[]).slice(0, 4).map((t) => t.terpene_id),
+    effect_ids: [],
+    activity_ids: [],
+    smell_words: [],
+    terpene_percents: [],
+  });
+  if (error) {
+    console.error("quick save_strain_log failed", error);
+    return { error: `We couldn't save that entry. Please try again. (${error.message})` };
+  }
+  const id = Number(savedId);
+  const { error: timerError } = await supabase.rpc("start_check_in", { log: id, how: input.method });
+  // The entry is saved either way; without the timer, feelings can still be added from the journal.
+  if (timerError) console.error("start_check_in failed", timerError);
+  redirect(input.method === "smoking" ? `/journal/${id}/smell` : `/journal?posted=1&ask=${id}`);
+}
+
+/** "Smell/taste?", asked while they're still smoking (JT, 2026-12-30). */
+export async function saveSmells(logId: number, smells: string[]): Promise<{ error: string }> {
+  if (!Number.isInteger(logId)) return { error: "Entry not found." };
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) return { error: "Please sign in again." };
+  const { error } = await supabase.from("strain_logs").update({ smells: cleanSmells(smells) }).eq("id", logId).eq("user_id", auth.claims.sub);
+  if (error) return { error: "We couldn't save that. Please try again." };
+  redirect(`/journal?posted=1&ask=${logId}`);
+}
+
+/** Saves the "How do you feel?" answer, then on to the full form (`more`) or "Which do you like more?". */
+export async function saveCheckIn(
+  logId: number,
+  input: { effectIds: number[]; hearts: number | null; smells: string[]; note: string; more: boolean },
+): Promise<{ error: string }> {
+  const effectIds = ids(input.effectIds, MAX_FEELINGS);
+  if (!Number.isInteger(logId)) return { error: "Entry not found." };
+  if (!effectIds) return { error: `Pick up to ${MAX_FEELINGS} feelings.` };
+  if (!goodHearts(input.hearts)) return { error: "Ratings are 1 to 5 hearts." };
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) return { error: "Please sign in again." };
+  const { error } = await supabase.rpc("save_check_in", {
+    log: logId, effect_ids: effectIds, heart_count: input.hearts, note: short(input.note, 2000),
+  });
+  if (error) {
+    console.error("save_check_in failed", error);
+    return { error: `We couldn't save that. Please try again. (${error.message})` };
+  }
+  const { data: log } = await supabase
+    .from("strain_logs").update({ smells: cleanSmells(input.smells) }).eq("id", logId).eq("user_id", auth.claims.sub)
+    .select("strain_id, hearts").maybeSingle();
+  if (input.more) redirect(`/journal/${logId}/edit`);
+  redirect(log ? await afterSave(supabase, logId, auth.claims.sub, log.strain_id, log.hearts) : "/journal");
+}
+
+/** "Not yet" on an edible: asks again in 30 minutes, for about 3 hours. */
+export async function notYet(logId: number): Promise<{ again: boolean } | { error: string }> {
+  if (!Number.isInteger(logId)) return { error: "Entry not found." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("snooze_check_in", { log: logId });
+  if (error) return { error: "That didn't save. Please try again." };
+  return { again: Boolean(data) };
 }
 
 export async function deleteLog(entryId: number): Promise<{ error?: string }> {

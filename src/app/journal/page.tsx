@@ -12,6 +12,7 @@ import RecentStrains from "@/components/RecentStrains";
 import { fetchRecentStrains } from "@/lib/recent";
 import { cloudSizeCookie, readCloudSize } from "@/lib/cloud-size";
 import { feelingsFromLogs, matchTerpenes, type ProfileLog } from "@/lib/terpene-profile";
+import { LOG_METHODS } from "@/lib/check-in";
 import type { LibraryTerpene } from "@/lib/terpenes";
 import JournalView, { type JournalEntry } from "./JournalView";
 import TerpeneProfile from "./TerpeneProfile";
@@ -51,6 +52,7 @@ type Entry = {
   dispensary_state: string | null;
   smells: string[];
   hearts: number | null;
+  hearts_auto?: boolean;
   notes: string | null;
   strains: { id: number; name: string } | null;
   log_tags: Tag[];
@@ -67,6 +69,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   const top = first(params.sort) === "top";
   const rankId = Number(first(params.rank));
   const posted = first(params.posted) === "1";
+  const askId = Number(first(params.ask));
 
   const COLUMNS =
     // "*" so newer columns (lab report link, loose date) show up once their SQL has run.
@@ -152,6 +155,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
         loggedWhen: e.logged_when ?? null,
         type: e.type,
         hearts: e.hearts,
+        heartsAuto: e.hearts_auto,
         notes: e.notes,
         terpenes: tags
           .filter((t) => t.kind === "terpene" && t.terpenes)
@@ -173,6 +177,7 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
             <JointIcon /> <strong>+1 Joint Point</strong> for posting! Spend them in <Link href="/points">Points Place</Link>.
           </p>
         )}
+        {posted && Number.isInteger(askId) && askId > 0 && <AskLater logId={askId} />}
         {terpeneProfile}
         {top3}
         <RecentStrains items={recent} />
@@ -187,7 +192,20 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   );
 }
 
-type RankRow = { id: number; logged_on: string; hearts: number; strain_id: number; strains: { name: string } | null };
+/** After a quick log: when the site will ask how they feel (CheckInPrompt). */
+async function AskLater({ logId }: { logId: number }) {
+  const supabase = await createClient();
+  const { data } = await supabase.from("check_ins").select("method").eq("log_id", logId).is("done_at", null).maybeSingle();
+  const method = LOG_METHODS.find((m) => m.key === data?.method);
+  return (
+    <section className="ask-later" aria-label="Check-in">
+      {method && <p>We&apos;ll ask how you feel in <strong>{method.minutes} minutes</strong>, right here on the site.</p>}
+      <p className="small"><Link href={`/journal/${logId}/feel`}>{method ? "Answer now" : "Add how you feel"}</Link></p>
+    </section>
+  );
+}
+
+type RankRow = { id: number; logged_on: string; hearts: number | null; strain_id: number; strains: { name: string } | null };
 const toRankLog = (r: RankRow): RankLog => ({ id: r.id, name: r.strains?.name ?? "Unknown strain", loggedOn: r.logged_on, hearts: r.hearts });
 
 /** Loads the "Which do you like more?" pop-up for a log that was just rated and has no place yet. */
@@ -200,7 +218,9 @@ async function RankLoader({ logId, userId }: { logId: number; userId: string }) 
     .eq("user_id", userId)
     .maybeSingle();
   const log = row as unknown as (RankRow & { rank_score: number | null }) | null;
-  if (!log || !log.hearts || log.rank_score !== null) return null;
+  if (!log) return null;
+  if (!log.hearts) return <AutoRankLoader log={log} userId={userId} />;
+  if (log.rank_score !== null) return null;
   const { data } = await supabase
     .from("strain_logs")
     .select("id, logged_on, hearts, strain_id, strains (name)")
@@ -214,4 +234,32 @@ async function RankLoader({ logId, userId }: { logId: number; userId: string }) 
   const others = ((data ?? []) as unknown as RankRow[]).map(toRankLog);
   if (others.length === 0) return null;
   return <RankPopup key={log.id} log={toRankLog(log)} others={others} />;
+}
+
+/**
+ * The same pop-up for a log with no hearts (JT's Beli idea, 2026-12-29): it's compared with everything
+ * rated, best first, and ends up with an automatic rating. With nothing rated yet, one other entry will do.
+ */
+async function AutoRankLoader({ log, userId }: { log: RankRow; userId: string }) {
+  const supabase = await createClient();
+  // hearts_auto is only here to make this come back empty until the quick-log SQL has run.
+  const others = () =>
+    supabase
+      .from("strain_logs")
+      .select("id, logged_on, hearts, strain_id, hearts_auto, strains (name)")
+      .eq("user_id", userId)
+      .neq("id", log.id)
+      .neq("strain_id", log.strain_id);
+  const { data: rated } = await others()
+    .not("rank_score", "is", null)
+    .not("hearts", "is", null)
+    .order("hearts", { ascending: false })
+    .order("rank_score", { ascending: false })
+    .limit(1000);
+  const rows = rated?.length
+    ? rated
+    : (await others().is("hearts", null).order("logged_on", { ascending: false }).order("id", { ascending: false }).limit(1)).data;
+  const list = ((rows ?? []) as unknown as RankRow[]).map(toRankLog);
+  if (list.length === 0) return null;
+  return <RankPopup key={log.id} log={toRankLog(log)} others={list} />;
 }

@@ -34,6 +34,7 @@ type Row = {
   dispensary_city: string | null;
   dispensary_state: string | null;
   hearts: number | null;
+  hearts_auto?: boolean;
   notes: string | null;
   smells: string[] | null;
   strains: { id: number; name: string } | null;
@@ -82,6 +83,7 @@ async function EditLog({ params }: { params: PageProps<"/journal/[id]/edit">["pa
         city: row.dispensary_city ?? "",
         state: row.dispensary_state ?? "",
         hearts: row.hearts,
+        heartsAuto: row.hearts_auto,
         notes: row.notes ?? "",
         terpeneIds: tagIds("terpene", "terpene_id"),
         terpenePercents: row.log_tags.filter((t) => t.kind === "terpene" && t.terpene_id !== null).map((t) => (t.percent === null ? null : Number(t.percent))),

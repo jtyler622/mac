@@ -1469,6 +1469,70 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`invite tracker wrong: ${gotBonus}`);
 }
 
+// Quick logging: the timed "How do you feel?", and automatic ratings from "Which Do You Like More?".
+{
+  const file = readFileSync(path.join(root, "supabase/migrations/20261230000150_quick_log.sql"), "utf8");
+  await db.exec("reset role");
+  await db.exec(file); // safe to run twice
+  const q1 = "00000000-0000-0000-0000-0000000092a1";
+  const q2 = "00000000-0000-0000-0000-0000000092a2";
+  await db.exec("update public.invite_settings set invite_only = false");
+  await db.exec(signUp(q1, "quick_one", "1990-01-01"));
+  await db.exec(signUp(q2, "quick_two", "1990-01-01"));
+  await db.exec("update public.invite_settings set invite_only = true");
+  const strains = (await db.query("select id from public.strains order by id limit 12")).rows.map((r) => r.id);
+  await as(q1);
+  let n = 0;
+  const add = async (hearts = null) => Number(await one(`insert into public.strain_logs (user_id, strain_id, hearts, rank_score)
+    values ('${q1}', ${strains[n++]}, ${hearts}, ${hearts === null ? "null" : 0}) returning id`));
+  const minutes = (sql) => one(`select round(extract(epoch from (${sql}) - now()) / 60)::int`);
+
+  const smoke = await add();
+  const gummy = await add();
+  const waits = [await minutes(`select public.start_check_in(${smoke}, 'smoked')`), await minutes(`select public.start_check_in(${gummy}, 'edible')`)];
+  await expectError(`select public.start_check_in(${smoke}, 'injected')`, "an unknown way to log");
+  await expectError(`update public.check_ins set ask_at = now()`, "changing a check-in directly");
+  const snoozed = await minutes(`select public.snooze_check_in(${gummy})`);
+  await db.exec(`reset role; update public.check_ins set started_at = now() - interval '170 minutes' where log_id = ${gummy}`);
+  await as(q1);
+  const stopped = (await one(`select public.snooze_check_in(${gummy})`)) === null && (await one(`select done_at is not null from public.check_ins where log_id = ${gummy}`));
+  await as(q2);
+  const hidden = await one("select count(*)::int from public.check_ins");
+  await expectError(`select public.start_check_in(${gummy}, 'smoked')`, "a check-in on someone else's entry");
+  await expectError(`select public.save_check_in(${gummy}, '{${relax}}')`, "answering someone else's check-in");
+  await as(q1);
+  await db.exec(`update public.strain_logs set notes = 'kept', smells = array['Pine'] where id = ${smoke}`);
+  await db.exec(`select public.save_check_in(${smoke}, '{${relax},${sleepy}}', null, '')`);
+  const answered = (await db.query(`select l.hearts, l.notes, l.smells[1] as smell, c.done_at is not null as done,
+    (select count(*)::int from public.log_tags t where t.log_id = l.id) as tags
+    from public.strain_logs l join public.check_ins c on c.log_id = l.id where l.id = ${smoke}`)).rows[0];
+  const gotCheck = JSON.stringify({ waits, snoozed, stopped, hidden, answered });
+  if (gotCheck === JSON.stringify({ waits: [20, 30], snoozed: 30, stopped: true, hidden: 0, answered: { hearts: null, notes: "kept", smell: "Pine", done: true, tags: 2 } })) console.log("ok  check-ins: 20 and 30 minutes, \"Not yet\" stops after about 3 hours, private, answers keep the rest of the entry");
+  else fail(`check-ins wrong: ${gotCheck}`);
+
+  const auto = (id, above, below, tied) => one(`select public.place_log_auto(${id}, ${above ?? null}, ${below ?? null}, ${tied ?? null})::int`);
+  const look = async (id) => { const r = (await db.query(`select hearts, hearts_auto as auto, rank_score as rank from public.strain_logs where id = ${id}`)).rows[0]; return `${r.hearts}${r.auto ? "auto" : ""}`; };
+  // Nothing rated yet: the winner gets 4 and the other 3.
+  const first = [await auto(smoke, null, gummy), await look(smoke), await look(gummy)].join(" ");
+  await db.exec(`delete from public.strain_logs where id in (${smoke}, ${gummy})`);
+  const five = await add(5);
+  const three = await add(3);
+  const mid = await add(), best = await add(), worst = await add(), worst2 = await add(), tie = await add();
+  const rated = [await auto(mid, five, three), await auto(best, null, five), await auto(worst, three, null), await auto(worst2, worst, null), await auto(tie, null, null, mid)].join(" ");
+  const inOrder = (await db.query(`select id from public.strain_logs where user_id = '${q1}' and id <> ${tie} order by hearts desc, rank_score desc`)).rows.map((r) => Number(r.id)).join(",") === [best, five, mid, three, worst, worst2].join(",");
+  await expectError(`select public.place_log_auto(${five}, null, ${three})`, "an automatic rating over one given by hand");
+  await as(q2);
+  await expectError(`select public.place_log_auto(${tie}, null, ${three})`, "rating someone else's entry");
+  await as(q1);
+  await db.exec(`update public.strain_logs set hearts = 1 where id = ${mid}`);
+  await db.exec(`select public.save_check_in(${worst}, '{}', 2::smallint)`);
+  const byHand = [await look(mid), await look(worst)].join(" ");
+  await db.exec(`reset role; delete from auth.users where id in ('${q1}', '${q2}')`);
+  const gotAuto = JSON.stringify({ first, rated, inOrder, byHand });
+  if (gotAuto === JSON.stringify({ first: "4 4auto 3auto", rated: "4 5 2 2 4", inOrder: true, byHand: "1 2" })) console.log("ok  automatic ratings: from the nearest hearts given by hand, in the picked order, and hand ratings win");
+  else fail(`automatic ratings wrong: ${gotAuto}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

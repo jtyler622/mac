@@ -85,6 +85,14 @@ See [Pricing and spend limits](https://docs.aws.amazon.com/amplify/latest/usergu
 - Where the spec gives two colors for a terpene, the later one is used. Beta-Pinene isn't in the list; olive green is a stand-in.
 - Terpenes vary by brand and batch, so `strain_terpenes` stores them per strain and brand.
 
+## Quick logging and automatic ratings
+
+- `/journal/new` asks for a strain name and one tap (Smoked, Smoking or Edible); `?full=1` is the whole form.
+- `check_ins` holds when to ask "How do you feel?" (20 minutes, 30 for an edible). `CheckInPrompt` asks on any page
+  once it's time. There are no phone notifications yet.
+- An entry with no hearts gets them from "Which Do You Like More?" picks (`place_log_auto`, `hearts_auto`). Hearts given
+  by hand always win.
+
 ## Sesh Rooms (live video)
 
 - Video runs on LiveKit Cloud's free plan (about 5,000 person-minutes a month). Put `LIVEKIT_URL`,

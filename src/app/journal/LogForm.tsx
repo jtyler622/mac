@@ -10,19 +10,18 @@ import { terpeneColor } from "@/lib/colors";
 import { deleteLog, saveLog, type LogInput } from "./actions";
 import { addStrain } from "./strain-actions";
 import { activityLabel } from "@/lib/activities";
+import HeartPicker from "@/components/HeartPicker";
 import PackageScan from "@/components/PackageScan";
 import MentionTextarea, { type FriendHandle } from "@/components/MentionTextarea";
 import type { ScanResult } from "@/lib/scan/coa";
+import { MAX_SMELLS } from "@/lib/check-in";
 import { LOOSE_DATE_EXAMPLES, LOOSE_DATE_MAX, parseLooseDate, shortDay } from "@/lib/loose-date";
 
 type Named = { id: number; name: string };
 type Terpene = Named & { color: string | null; smells: string[]; effectIds: number[] };
 
 export type LogFormOptions = { terpenes: Terpene[]; effects: Named[]; activities: Named[]; friends: FriendHandle[] };
-export type LogFormInitial = Omit<LogInput, "strainId"> & { strain: Strain | null };
-
-/** Most smells on one entry (JT, 2026-12-18). */
-const MAX_SMELLS = 6;
+export type LogFormInitial = Omit<LogInput, "strainId" | "heartsByHand"> & { strain: Strain | null; heartsAuto?: boolean };
 
 const TYPES = [
   { value: "indica", label: "Indica" },
@@ -43,6 +42,8 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   const [dateText, setDateText] = useState(initial.loggedWhen || (initial.loggedOn ? shortDay(initial.loggedOn) : ""));
   const [type, setType] = useState<LogInput["type"]>(initial.type);
   const [hearts, setHearts] = useState<number | null>(initial.hearts);
+  // Hearts that came from "Which Do You Like More?" picks, until they tap their own.
+  const [heartsAuto, setHeartsAuto] = useState(Boolean(initial.heartsAuto && initial.hearts));
   const [brand, setBrand] = useState(initial.brand);
   const [dispensary, setDispensary] = useState(initial.dispensary);
   const [city, setCity] = useState(initial.city);
@@ -84,12 +85,14 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   // and takes back what was only there because of terpenes that are gone. Hand-picked ones stay.
   function applyTerpenes(next: number[]) {
     setTerpeneIds(next);
+    // Feelings already on the entry are how they really felt, so terpenes don't add guesses to them.
+    const guessFeelings = !(editing && initial.effectIds.length > 0);
     // Top terpenes first, so with only 6 smells the strongest terpenes' smells win.
     const picked = next.flatMap((id) => options.terpenes.filter((t) => t.id === id));
 
     const wantEffects = new Set(picked.flatMap((t) => t.effectIds));
     const keptEffects = effectIds.filter((e) => !autoEffects.includes(e) || wantEffects.has(e));
-    const addEffects = [...wantEffects].filter((e) => !keptEffects.includes(e)).slice(0, Math.max(0, 10 - keptEffects.length));
+    const addEffects = (guessFeelings ? [...wantEffects] : []).filter((e) => !keptEffects.includes(e)).slice(0, Math.max(0, 10 - keptEffects.length));
     setEffectIds([...keptEffects, ...addEffects]);
     setAutoEffects([...autoEffects.filter((e) => wantEffects.has(e)), ...addEffects]);
 
@@ -231,6 +234,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
         city,
         state,
         hearts,
+        heartsByHand: !heartsAuto,
         notes,
         terpeneIds,
         terpenePercents: terpeneIds.map((id) => {
@@ -266,21 +270,13 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
   }
 
   const heartPicker = (
-    <div className={`heart-picker ${hearts ? "rated" : "empty"}`} role="radiogroup" aria-label="Rating">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          role="radio"
-          aria-checked={hearts === n}
-          aria-label={`${n} heart${n > 1 ? "s" : ""}`}
-          className={hearts !== null && n <= hearts ? "on" : "off"}
-          onClick={() => setHearts(hearts === n ? null : n)}
-        >
-          {hearts !== null && n <= hearts ? "♥" : "♡"}
-        </button>
-      ))}
-    </div>
+    <HeartPicker
+      hearts={hearts}
+      onPick={(n) => {
+        setHearts(hearts === n && !heartsAuto ? null : n);
+        setHeartsAuto(false);
+      }}
+    />
   );
 
   return (
@@ -402,7 +398,10 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
 
         <div className="pad-row">
           <span className="pad-label">Rating</span>
-          <div className="pad-value">{heartPicker}</div>
+          <div className="pad-value">
+            {heartPicker}
+            {heartsAuto && <p className="pad-hint">Set from your picks. Tap a heart to rate it yourself.</p>}
+          </div>
         </div>
 
         <div className="pad-row">

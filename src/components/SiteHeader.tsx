@@ -5,6 +5,7 @@ import ChatTip from "./ChatTip";
 import SiteNav from "./SiteNav";
 import AdSlot from "./AdSlot";
 import NoticePopup from "./NoticePopup";
+import CheckInPrompt from "./CheckInPrompt";
 import JoinPrompt from "./JoinPrompt";
 import BrandCloud from "./BrandCloud";
 
@@ -32,6 +33,9 @@ export default function SiteHeader() {
     <AdSlot />
     <NoticePopup />
     <JoinPrompt />
+    <Suspense fallback={null}>
+      <CheckInPrompt />
+    </Suspense>
     </>
   );
 }
