@@ -454,6 +454,19 @@ const actCount = await one(`select count(*)::int from public.profile_picks where
 await db.exec(`reset role;`);
 if (actCount === 6) console.log("ok  6 activities save from Change your picks");
 else fail(`expected 6 activities, got ${actCount}`);
+// Consumption methods: each person's own, known values only.
+await as(b);
+await db.exec(`insert into public.user_preferences (user_id, consumption_methods) values ('${b}', '{roll,vape}')
+  on conflict (user_id) do update set consumption_methods = excluded.consumption_methods`);
+await expectError(`update public.user_preferences set consumption_methods = '{rocket}'`, "unknown consumption method");
+await expectError(`insert into public.user_preferences (user_id) values ('${a}')`, "saving someone else's consumption methods");
+await as(a);
+const peeked = await one(`select count(*)::int from public.user_preferences`);
+await db.exec(`reset role; set role anon`);
+await expectError(`select * from public.user_preferences`, "visitor reading consumption methods");
+await db.exec(`reset role;`);
+if (peeked === 0) console.log("ok  consumption methods are private to each person");
+else fail("another member can see consumption methods");
 const fromStrains = kept.filter((r) => r.kind === "terpene");
 if (emptyOk === 0 && kept.some((r) => r.kind === "effect") && kept.some((r) => r.kind === "activity")
     && fromStrains.length > 0 && fromStrains.every((r) => r.source === "from_logs") && Number(fromStrains[0].terpene_id) === Number(expectTop))

@@ -1,0 +1,54 @@
+/* Profile creation: one question per fluffy cloud, on a sunset sky (pictures OK'd by JT, 2026-12-29). */
+.gate.pc { background: linear-gradient(#cfe3f2 0%, #e9e4f0 32%, #fae3d3 66%, var(--cream) 100%); padding: 20px 10px 40px; }
+.pc-wrap { width: 100%; max-width: 700px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.pc-cloud { position: relative; width: 100%; max-width: 700px; text-align: center; }
+.pc-in { position: relative; padding: 68px 84px 76px; display: grid; gap: 6px; }
+.pc h1 { font-size: 1.55rem; }
+.pc .muted { color: #5a5640; }
+.pc-dots { display: flex; justify-content: center; gap: 8px; list-style: none; margin-bottom: 14px; }
+.pc-dots li { width: 10px; height: 10px; border-radius: 99px; background: #d5dbe2; }
+.pc-dots .done { background: var(--olive); }
+.pc-dots .active { background: var(--orange); width: 30px; }
+.pc-mid { justify-content: center; }
+.pc .chips { margin-top: 8px; }
+.pc .chip { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
+.pc .chip.selected::after { content: "✓"; font-weight: 600; }
+.pc-more { border-style: dashed; min-height: 44px; }
+.pc-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+.pc-tile { position: relative; font: inherit; color: var(--text); cursor: pointer; display: grid; justify-items: center; gap: 2px; padding: 12px 6px; border-radius: 26px; border: 1.5px solid #d9d2bd; background: #fff; }
+.pc-tile strong { font-weight: 600; }
+.pc-tile small { font-size: 0.78rem; color: var(--muted); }
+.pc-tile.selected { border-color: var(--olive); background: #f1eedd; box-shadow: 0 0 0 2px var(--olive); }
+.pc-tile.selected::after { content: "✓"; position: absolute; top: 8px; right: 12px; width: 22px; height: 22px; border-radius: 50%; background: var(--olive); color: #fff; font-size: 0.8rem; line-height: 22px; }
+.pc-wide { grid-column: 1 / -1; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 10px; padding: 8px; }
+.pc-wide .pc-icon { width: 36px; height: 36px; }
+.pc-icon { width: 58px; height: 58px; fill: none; stroke: var(--olive-dark); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pc-icon .fill { fill: #b9d3a3; stroke: none; }
+.pc-avs { width: 100%; max-width: 440px; margin-inline: auto; }
+.pc-nav { margin-top: 16px; }
+.pc-me { justify-self: center; width: 96px; height: 96px; }
+.pc-done .pc-in { gap: 12px; }
+.pc-sum { display: grid; gap: 12px; }
+.pc-sum dt { font-size: 0.85rem; color: #5a5640; }
+.pc-sum dd { font-weight: 600; color: var(--olive-dark); }
+.pc-ovals { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.pc-ovals span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 99px; background: #fff; border: 1.5px solid #d9d2bd; }
+.pc-ovals i { width: 12px; height: 12px; border-radius: 50%; }
+.pc-go { justify-self: center; border-radius: 999px; padding: 12px 30px; font-size: 1.1rem; }
+@media (max-width: 520px) {
+  .pc-in { padding: 60px 38px 64px; }
+  .pc h1 { font-size: 1.3rem; }
+  .pc-tiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .pc-avs { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+}
+.pc h1:focus { outline: none; }
+.pc .search { text-align: center; }
+.pc .results { background: #fff; }
+.pc .results button { min-height: 44px; }
+.pc .label { margin-top: 12px; }
+.pc .entering-line { margin-top: 14px; }
+@media (max-width: 360px) {
+  .pc-in { padding-inline: 28px; }
+  .pc-nav button { padding-inline: 14px; }
+}
+.pc .invite-buttons { justify-content: center; }
