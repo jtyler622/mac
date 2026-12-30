@@ -17,5 +17,7 @@ export function splitBrand(text: string): { brand: string; rest: string } | null
   const hit = [...BRANDS]
     .sort((a, b) => b.length - a.length)
     .find((b) => lower.startsWith(b.toLowerCase() + " ") && t.length > b.length + 2);
+  // "Cookies and Cream" is a strain, not a brand with a strain after it.
+  if (hit && /^(and|n|&|'?n'?)\s/i.test(t.slice(hit.length).trim())) return null;
   return hit ? { brand: hit, rest: t.slice(hit.length).trim() } : null;
 }

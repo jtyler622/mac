@@ -14,6 +14,7 @@ import HeartPicker from "@/components/HeartPicker";
 import PackageScan from "@/components/PackageScan";
 import MentionTextarea, { type FriendHandle } from "@/components/MentionTextarea";
 import type { ScanResult } from "@/lib/scan/coa";
+import { cleanStrainName, testedText } from "@/lib/scan/strain-name";
 import { MAX_SMELLS } from "@/lib/check-in";
 import { LOOSE_DATE_EXAMPLES, LOOSE_DATE_MAX, parseLooseDate, shortDay } from "@/lib/loose-date";
 
@@ -184,7 +185,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     }
     if (r.strain && !strain) {
       // Only the very same name counts as a match: "Super Lemon Cherry Gelato" isn't "Cherry Gelato".
-      const clean = r.strain.replace(/\b(\d+(\.\d+)?\s*(g|mg|oz)|flower|pre-?rolls?|vape|cart(ridge)?|whole|ground|smalls|eighth|half|ounce|indica|sativa|hybrid)\b/gi, " ").replace(/[|()[\]-]+/g, " ").replace(/\s+/g, " ").trim();
+      const clean = cleanStrainName(r.strain);
       const { data } = await createClient().rpc("search_strains", { query: clean, max_results: 8 });
       const hit = ((data ?? []) as Strain[])
         .find((s) => s.name.toLowerCase() === clean.toLowerCase());
@@ -197,10 +198,9 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
         found.push("strain (check the name)");
       }
     }
-    const tested = r.testedOn ? ` Lab tested ${r.testedOn.slice(5, 7)}/${r.testedOn.slice(8, 10)}/${r.testedOn.slice(2, 4)}.` : "";
     setScanNote(
       (found.length ? `Filled in from the package: ${found.join(", ")}.` : "The package scan didn't find anything to fill in.") +
-        tested + (r.note ? ` ${r.note}` : ""),
+        testedText(r.testedOn) + (r.note ? ` ${r.note}` : ""),
     );
   }
 
@@ -220,6 +220,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
     setError(null);
     startSaving(async () => {
       let strainId = strain?.id;
+      let useBrand = brand;
       if (!strainId) {
         const added = await addStrain(typedStrain);
         if ("error" in added) {
@@ -228,6 +229,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
         }
         setStrain(added);
         strainId = added.id;
+        if (added.brand && !brand) setBrand((useBrand = added.brand));
       }
       const result = await saveLog({
         entryId: initial.entryId,
@@ -235,7 +237,7 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
         loggedOn: when.date,
         loggedWhen: when.label,
         type,
-        brand,
+        brand: useBrand,
         dispensary,
         city,
         state,
@@ -342,9 +344,6 @@ export default function LogForm({ options, initial }: { options: LogFormOptions;
           <span className="pad-label" id="pad-strain">Strain</span>
           <div className="pad-value log-strain" aria-labelledby="pad-strain">
             <StrainPicker key={scannedStrain} startWith={scannedStrain} value={strain} onChange={setStrain} onBrand={setBrand} onTyped={setTypedStrain} />
-            {!strain && typedStrain.length >= 2 && (
-              <p className="pad-hint">Not on the list? It&apos;s added when you save.</p>
-            )}
           </div>
         </div>
 

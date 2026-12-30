@@ -347,7 +347,8 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
   background: #f4eddc;
   font-size: 1.1rem;
 }
-.strain-picker .add-new { color: var(--mauve); font-weight: 500; }
+.strain-picker .new-strain { margin-top: 6px; font-size: 0.9rem; text-align: left; }
+.try-save { margin-top: 12px; }
 .form-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .form-actions .button-ghost { text-decoration: none; }
 .button-ghost.danger { color: var(--error); border-color: #e6b8b2; }

@@ -2,6 +2,9 @@
 .log-card:has(.quick-log, .check-in-form) { grid-template-columns: minmax(0, 1fr); }
 .quick-log, .check-in-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .quick-log { text-align: center; }
+.quick-log .pkg-scan { margin: 12px auto 0; }
+.quick-log .scan-note { margin: 10px auto 0; }
+.quick-log .new-strain { padding-left: 6px; }
 .quick-log .pad-label { text-align: left; }
 .quick-log .legal-pad { width: 100%; margin-top: 10px; padding-bottom: 0; }
 .quick-log .pad-row { border-bottom: 0; }
