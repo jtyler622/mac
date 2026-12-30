@@ -15,3 +15,8 @@
 .invite-buttons button { min-height: 40px; }
 .friends-popup > .invite-open, .friends-popup > .invite-mine { margin-bottom: 12px; }
 .side-drawer .invite-open, .side-drawer .invite-mine { margin-top: 12px; }
+.invite-tracker { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.invite-tracker-title { font-weight: 700; color: var(--olive-dark); }
+.invite-spots { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.invite-spot { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 2px dashed #8f8768; background: var(--white); color: var(--olive-dark); font-weight: 700; }
+.invite-spot.filled { border: 2px solid var(--olive-dark); background: var(--olive-dark); color: var(--white); }

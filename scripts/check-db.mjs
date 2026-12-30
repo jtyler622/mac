@@ -1376,6 +1376,8 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
 {
   await db.exec("reset role; update public.invite_settings set invite_only = true");
   await db.exec(readFileSync(path.join(root, "supabase/migrations/20261230000120_invite_links.sql"), "utf8")); // safe to run twice
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261230000140_invite_bonus.sql"), "utf8"));
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20261230000140_invite_bonus.sql"), "utf8"));
   await db.exec("grant usage on schema auth to supabase_auth_admin; grant all on auth.users to supabase_auth_admin");
   const id = (n) => `00000000-0000-0000-0000-0000000091${n}`;
   const earned = () => one(`select public.points_earned('${a}')`);
@@ -1435,6 +1437,36 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const want = { before: true, okCode: true, shown: "Jordan Tyler", wrong: true, roomsShown: 0, waiting: 0, joined: 42, request: "pending", notice: "invited_one joined with your invite!", noProfile: 0, google: "ok", again: "exists", both: 84, kept: 84, count: 2, name: "Jordan Tyler" };
   if (JSON.stringify(got) === JSON.stringify(want)) console.log("ok  invite links: needed for email and Google sign-ups, 42 points once confirmed, friend request, off switch");
   else fail(`invite links wrong: ${JSON.stringify(got)}`);
+
+  // The tracker: two friends have joined so far. The third pays 80 once, the fourth only the usual 42.
+  const tracker = async () => { await as(a); const r = (await db.query("select joined, bonus_points, bonus_friends, bonus_earned from public.my_invite()")).rows[0]; await db.exec("reset role"); return Object.values(r).join(","); };
+  const join = async (n) => {
+    await db.exec("set session authorization supabase_auth_admin");
+    await db.exec(authJoin(n, `friend_${n}`, code));
+    await db.exec(`update auth.users set email_confirmed_at = now() where id = '${id(n)}'`);
+    await db.exec("set session authorization postgres");
+    return earned();
+  };
+  await as(a);
+  await expectError(`select public.pay_invite_bonus('${a}')`, "a member paying themselves the invite bonus");
+  await expectError(`insert into public.invite_bonuses (inviter_id, points) values ('${a}', 80)`, "a member adding an invite bonus");
+  await db.exec("reset role");
+  const two = await tracker();
+  const third = (await join("04")) - kept;
+  const three = await tracker();
+  const body = await one(`select body from public.user_notices where user_id = '${a}' and kind = 'invite_joined' order by id desc limit 1`);
+  const fourth = (await join("05")) - kept;
+  await db.exec(`delete from auth.users where id in ('${id("04")}', '${id("05")}')`);
+  const left = (await earned()) - kept;
+  // Someone who already had enough friends when the file runs is paid then, and re-running never pays twice.
+  await db.exec("delete from public.invite_bonuses");
+  const file = readFileSync(path.join(root, "supabase/migrations/20261230000140_invite_bonus.sql"), "utf8");
+  await db.exec(file);
+  await db.exec(file);
+  const caughtUp = (await earned()) - kept;
+  const gotBonus = JSON.stringify({ two, third, three, body: body.includes("42 Joint Points, plus a bonus of 80"), fourth, left, caughtUp });
+  if (gotBonus === JSON.stringify({ two: "2,80,3,false", third: 122, three: "3,80,3,true", body: true, fourth: 164, left: 164, caughtUp: 164 })) console.log("ok  invite tracker: 80 bonus points once at the third friend, on top of 42 each");
+  else fail(`invite tracker wrong: ${gotBonus}`);
 }
 
 await db.close();
