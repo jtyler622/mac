@@ -32,12 +32,16 @@ async function Start({ searchParams }: { searchParams: PageProps<"/rooms/start">
     supabase.rpc("room_locked_out"),
   ]);
   // Coming from a topic on the Sesh Rooms page: that topic is filled in.
-  const asked = (await searchParams).topic;
+  const sp = await searchParams;
+  const asked = sp.topic;
+  // "Start it" on a scheduled sesh fills in its name too.
+  const askedTitle = (Array.isArray(sp.title) ? sp.title[0] : sp.title)?.slice(0, 80) ?? "";
   const topicList = (topics ?? []) as { id: number; name: string }[];
   const initialTopic = topicList.find((t) => String(t.id) === (Array.isArray(asked) ? asked[0] : asked))?.id ?? null;
   return (
     <StartRoomForm
       initialTopic={initialTopic}
+      initialTitle={askedTitle}
       username={me?.username ?? "Your"}
       topics={(topics ?? []) as { id: number; name: string }[]}
       circle={(circle ?? []) as CirclePerson[]}

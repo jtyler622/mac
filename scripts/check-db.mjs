@@ -1077,6 +1077,42 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`Topic requests wrong: ${JSON.stringify(res)}`);
 }
 
+// Live Sesh schedule: hosts schedule a sesh, everyone signed in sees it with friends marked, "I'm in" toggles.
+{
+  const ids = [1, 2, 3].map((n) => `00000000-0000-0000-0000-0000000009e${n}`);
+  await db.exec("reset role");
+  for (let i = 0; i < ids.length; i++) await db.exec(signUp(ids[i], `schedfan${i}`, "1990-01-01"));
+  const [host, pal, other] = ids;
+  await db.exec(`insert into public.friendships (requester_id, addressee_id, status) values ('${host}', '${pal}', 'accepted')`);
+  const music = await one(`select id from public.room_topics where name = 'Music'`);
+  const art = await one(`select id from public.room_topics where name = 'Artistic'`);
+  const res = {};
+  await as(host);
+  res.tooSoon = await db.query(`select public.schedule_sesh('Album night', ${music}::smallint, now() + interval '2 minutes')`).then(() => false, () => true);
+  res.sale = await db.query(`select public.schedule_sesh('zips for sale venmo me', ${music}::smallint, now() + interval '1 day')`).then(() => false, () => true);
+  const s1 = await one(`select public.schedule_sesh('Album night', ${music}::smallint, now() + interval '1 day')`);
+  await db.exec(`select public.schedule_sesh('Sketch and chill', ${art}::smallint, now() + interval '2 days')`);
+  await db.exec(`select public.schedule_sesh('Third', ${art}::smallint, now() + interval '3 days')`);
+  res.fourth = await db.query(`select public.schedule_sesh('Fourth', ${art}::smallint, now() + interval '4 days')`).then(() => false, () => true);
+  res.selfIn = await db.query(`select public.toggle_sesh_interest('${s1}')`).then(() => false, () => true);
+  await as(pal);
+  res.palSees = (await db.query(`select title, is_friend from public.upcoming_seshes(${music}::smallint)`)).rows.map((r) => `${r.title}|${r.is_friend}`).join(",");
+  res.palIn = await one(`select public.toggle_sesh_interest('${s1}')`);
+  await as(other);
+  res.otherSees = (await db.query(`select title, is_friend from public.upcoming_seshes()`)).rows.map((r) => `${r.title}|${r.is_friend}`).join(",");
+  res.otherCancel = await db.query(`select public.cancel_scheduled_sesh('${s1}')`).then(() => (true), () => true);
+  res.otherTable = await db.query(`select * from public.sesh_schedule`).then(() => false, () => true);
+  await as(host);
+  res.count = (await db.query(`select interested, is_mine from public.upcoming_seshes(${music}::smallint)`)).rows.map((r) => `${r.interested}|${r.is_mine}`).join(",");
+  await db.exec(`select public.cancel_scheduled_sesh('${s1}')`);
+  res.afterCancel = (await db.query(`select title from public.upcoming_seshes()`)).rows.map((r) => r.title).join(",");
+  await db.exec("reset role");
+  const ok = res.tooSoon && res.sale && res.fourth && res.selfIn && res.palSees === "Album night|true" && res.palIn === true
+    && res.otherSees === "Album night|false,Sketch and chill|false,Third|false" && res.otherTable && res.count === "1|true" && res.afterCancel === "Sketch and chill,Third";
+  if (ok) console.log("ok  Live Sesh schedule: countdowns by topic for everyone signed in, friends marked, I'm in, 3 per host, only the host cancels");
+  else fail(`Sesh schedule wrong: ${JSON.stringify(res)}`);
+}
+
 // Sesh Room borders: only ones you bought can be used; none is the default.
 {
   const u = "00000000-0000-0000-0000-0000000009b1";
