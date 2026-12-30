@@ -1302,6 +1302,40 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`Open seshes wrong: ${JSON.stringify(res)}`);
 }
 
+// Bonus ducks: fast ducks pay 1 Joint Point after 5 minutes, 2+ people, one per 3 minutes, 10 a day.
+{
+  const ids = [1, 2].map((n) => `00000000-0000-0000-0000-000000000a1${n}`);
+  await db.exec("reset role");
+  for (let i = 0; i < ids.length; i++) await db.exec(signUp(ids[i], `duckfan${i}`, "1990-01-01"));
+  const [host, pal] = ids;
+  await db.exec(`insert into public.friendships (requester_id, addressee_id, status) values ('${host}', '${pal}', 'accepted')`);
+  const topic = await one(`select id from public.room_topics where name = 'Music'`);
+  const res = {};
+  await as(host);
+  const room = await one(`select public.start_sesh_room('Duck test', ${topic}::smallint, '{}')`);
+  await db.exec(`select public.invite_to_room('${room}', '${pal}')`);
+  await as(pal);
+  res.early = await one(`select public.catch_bonus_duck('${room}')`);
+  await db.exec(`reset role; update public.sesh_rooms set started_at = now() - interval '10 minutes', on_camera = 1, watching = 0 where id = '${room}'`);
+  await as(pal);
+  res.alone = await one(`select public.catch_bonus_duck('${room}')`);
+  await db.exec(`reset role; update public.sesh_rooms set on_camera = 2 where id = '${room}'`);
+  await as(pal);
+  const before = (await db.query(`select earned from public.my_points()`)).rows[0].earned;
+  res.first = await one(`select public.catch_bonus_duck('${room}')`);
+  res.quick = await one(`select public.catch_bonus_duck('${room}')`);
+  await db.exec(`reset role; update public.room_duck_catches set caught_at = now() - interval '4 minutes' where user_id = '${pal}' and duck >= 100`);
+  await as(pal);
+  res.second = await one(`select public.catch_bonus_duck('${room}')`);
+  res.plus = (await db.query(`select earned from public.my_points()`)).rows[0].earned - before;
+  // Bonus ducks don't use up the 15 regular ducks a day.
+  res.regular = await one(`select public.catch_room_duck('${room}', 1::smallint)`);
+  await db.exec("reset role");
+  const ok = res.early === "too_soon" && res.alone === "alone" && res.first === "caught" && res.quick === "wait" && res.second === "caught" && res.plus === 2 && res.regular === "caught";
+  if (ok) console.log("ok  bonus ducks: 1 Joint Point after 5 minutes with 2+ people, one per 3 minutes, separate from the regular ducks");
+  else fail(`Bonus ducks wrong: ${JSON.stringify(res)}`);
+}
+
 // Sesh Room borders: only ones you bought can be used; none is the default.
 {
   const u = "00000000-0000-0000-0000-0000000009b1";
