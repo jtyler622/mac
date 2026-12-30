@@ -16,7 +16,6 @@ export default function SignUpPage() {
     <main className="gate">
       <div className="gate-card wide">
         <p className="brand"><BrandCloud /></p>
-        <h1>Create your account</h1>
         <Suspense fallback={<p className="muted">Loading…</p>}>
           <SignUpWithBirthday />
         </Suspense>
@@ -32,6 +31,7 @@ async function SignUpWithBirthday() {
   if (needed && !inviter) return <InviteGate from="sign-up" />;
   return (
     <>
+      <h1>Create your account</h1>
       {inviter ? <p className="invited-by">💌 {inviteLine(inviter)}</p> : null}
       <GoogleButton next={"/onboarding"} />
       <SignUpForm rememberedBirthday={birthday} />

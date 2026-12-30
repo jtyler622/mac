@@ -17,7 +17,6 @@ export default function WelcomePage({ searchParams }: PageProps<"/welcome">) {
     <main className="gate">
       <div className="gate-card wide">
         <p className="brand"><BrandCloud /></p>
-        <h1>Almost there!</h1>
         <Suspense fallback={<p className="muted">Loading…</p>}>
           <Welcome searchParams={searchParams} />
         </Suspense>
@@ -42,6 +41,7 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
   const next = (await searchParams).next;
   return (
     <>
+    <h1>Almost there!</h1>
     <p className="muted">Pick a username and confirm your birthday to finish your account.</p>
     {inviter ? <p className="invited-by">💌 {inviteLine(inviter)}</p> : null}
     <WelcomeForm
