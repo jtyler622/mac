@@ -3,13 +3,14 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { usableLooks } from "@/lib/looks";
+import { isMethod } from "@/lib/consumption";
 import OnboardingWizard, { type OnboardingData } from "./OnboardingWizard";
 
 export const metadata: Metadata = { title: "Create your profile | Let's Sesh" };
 
 export default function OnboardingPage() {
   return (
-    <main className="gate">
+    <main className="gate pc">
       <Suspense fallback={<div className="gate-card wide"><p className="muted">Loading…</p></div>}>
         <Onboarding />
       </Suspense>
@@ -25,8 +26,8 @@ async function Onboarding() {
   if (!auth?.claims) redirect("/sign-in?next=/onboarding");
   const uid = auth.claims.sub;
 
-  const [terpenes, effects, activities, avatarRows, buddyRows, popular, profile, picks] = await Promise.all([
-    supabase.from("terpenes").select("id, name, effect_words, smells, color, onboarding").order("id"),
+  const [terpenes, effects, activities, avatarRows, buddyRows, popular, profile, picks, prefs] = await Promise.all([
+    supabase.from("terpenes").select("id, name, effect_words, smells, color, onboarding, terpene_effects (effect_id)").order("id"),
     supabase.from("effects").select("id, name").order("id"),
     supabase.from("activities").select("id, name").order("onboarding", { ascending: false }).order("id"),
     usableLooks<{ id: number; name: string; image_path: string }>(supabase, "avatars", "id, name, image_path", uid),
@@ -38,6 +39,8 @@ async function Onboarding() {
       .select("kind, terpene_id, effect_id, activity_id, source, strains(id, name)")
       .eq("user_id", uid)
       .order("rank"),
+    // Empty until supabase-m18-consumption-methods.sql has run.
+    supabase.from("user_preferences").select("consumption_methods").eq("user_id", uid).maybeSingle(),
   ]);
 
   const mine = (picks.data ?? []) as unknown as Pick[];
@@ -47,7 +50,10 @@ async function Onboarding() {
     displayName: profile.data?.display_name ?? "",
     username: profile.data?.username ?? "",
     redo: Boolean(profile.data?.onboarded_at),
-    terpenes: terpenes.data ?? [],
+    terpenes: (terpenes.data ?? []).map(({ terpene_effects, ...t }) => ({
+      ...t,
+      effectIds: ((terpene_effects ?? []) as { effect_id: number }[]).map((e) => e.effect_id),
+    })),
     effects: effects.data ?? [],
     activities: activities.data ?? [],
     avatars: avatarRows,
@@ -55,6 +61,7 @@ async function Onboarding() {
     buddies: buddyRows,
     popularStrains: popular.data ?? [],
     current: {
+      methods: ((prefs.data?.consumption_methods ?? []) as string[]).filter(isMethod),
       // Only terpenes the person picked themselves; learned ones are rebuilt on save.
       terpeneIds: of("terpene").filter((p) => p.source === "picked").map((p) => p.terpene_id!),
       effectIds: of("effect").map((p) => p.effect_id!),

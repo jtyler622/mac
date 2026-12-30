@@ -51,7 +51,7 @@ export default function EditProfileForm({ current, avatars }: { current: Current
       {state.error && <p className="form-error" role="alert">{state.error}</p>}
       <SubmitButton pendingText="Saving…">Save changes</SubmitButton>
       <p className="muted small">
-        <Link href="/profile">Cancel</Link> · Want to change your strains, terpenes, feelings, activities or buddy?{" "}
+        <Link href="/profile">Cancel</Link> · Want to change your consumption methods, strains, terpenes, feelings, activities or buddy?{" "}
         <Link href="/onboarding">Change your picks</Link>
       </p>
     </form>
