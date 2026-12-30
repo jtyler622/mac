@@ -129,8 +129,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/rooms">["searc
           <Link href="/rooms/clips" className="rooms-pending">✂️ {pending} clip{pending === 1 ? "" : "s"} waiting for your OK</Link>
         ) : null}
         <p className="muted rooms-intro">
-          Live video hangouts with your circle, up to 8 on camera. For now every room is private: you see rooms you started
-          or were invited to.
+          Live video hangouts, up to 8 on camera. Open seshes let anyone watch and chat; private ones are invite only.
         </p>
         {budget?.used != null ? (
           <p className={`rooms-budget${budget.state !== "ok" ? " warn" : ""}`}>

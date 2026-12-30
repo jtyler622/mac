@@ -42,6 +42,7 @@ async function Start({ searchParams }: { searchParams: PageProps<"/rooms/start">
     <StartRoomForm
       initialTopic={initialTopic}
       initialTitle={askedTitle}
+      initialPrivate={sp.private === "1"}
       username={me?.username ?? "Your"}
       topics={(topics ?? []) as { id: number; name: string }[]}
       circle={(circle ?? []) as CirclePerson[]}

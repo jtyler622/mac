@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { LiveKitRoom, RoomAudioRenderer, StartAudio } from "@livekit/components-react";
 import { DisconnectReason } from "livekit-client";
 import { createClient } from "@/lib/supabase/client";
-import { endRoom, extendRoom, getJoinPass, lockRoom, updateRoom, type JoinPass } from "../actions";
+import { endRoom, extendRoom, getJoinPass, lockRoom, setRoomPrivacy, updateRoom, type JoinPass } from "../actions";
 import Stage from "./Stage";
 import Comments from "./Comments";
 import Floaters from "./Floaters";
@@ -30,6 +30,7 @@ export type RoomInfo = {
   endsAt: string;
   startedAt: string;
   locked: boolean;
+  isPrivate: boolean;
 };
 export type CommentRow = { id: number; user_id: string; username: string; body: string; likes: number; floated_at: string | null; created_at: string };
 export type PinRow = { id: number; comment_id: number | null; room_id: string | null; username: string; body: string; likes: number; scope: "sesh" | "forever"; created_at: string };
@@ -104,8 +105,8 @@ export default function SeshRoom(props: {
     const ch = supabase
       .channel(`room-${room.id}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "sesh_rooms", filter: `id=eq.${room.id}` }, (p) => {
-        const r = p.new as { title: string; topic_id: number; cohost_id: string | null; status: RoomInfo["status"]; ends_at: string; locked: boolean };
-        setRoom((old) => ({ ...old, title: r.title, topicId: r.topic_id, cohostId: r.cohost_id, status: r.status, endsAt: r.ends_at, locked: r.locked }));
+        const r = p.new as { title: string; topic_id: number; cohost_id: string | null; status: RoomInfo["status"]; ends_at: string; locked: boolean; is_private?: boolean };
+        setRoom((old) => ({ ...old, title: r.title, topicId: r.topic_id, cohostId: r.cohost_id, status: r.status, endsAt: r.ends_at, locked: r.locked, isPrivate: r.is_private ?? old.isPrivate }));
       })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -166,6 +167,7 @@ export default function SeshRoom(props: {
   if (!canEnter && props.access !== "ended") {
     const msg: Record<string, string> = {
       not_invited: "This Sesh Room is private. Ask the host to invite you.",
+      paused: "This sesh can't take new people right now. We're at this month's free video limit.",
       kicked: "The host removed you from this Sesh Room.",
       banned: "You can't join this host's Sesh Rooms.",
       locked_out: "You can't join Sesh Rooms right now because of recent bans.",
@@ -202,7 +204,7 @@ export default function SeshRoom(props: {
         ) : null}
       </h1>
       <p className="sr-head-details">
-        {room.hostUsername}&apos;s Sesh Room<UserHigh username={room.hostUsername} /> · {topicName} · 🔒 Private
+        {room.hostUsername}&apos;s Sesh Room<UserHigh username={room.hostUsername} /> · {topicName} · {room.isPrivate ? "🔒 Private" : "🌐 Open"}
       </p>
     </>
   );
@@ -239,6 +241,11 @@ export default function SeshRoom(props: {
                 if ("error" in r) setNotice(r.error); else setRoom((x) => ({ ...x, locked: !x.locked }));
               }}
               onEdit={isHost ? () => setEditing(true) : null}
+              isPrivate={room.isPrivate}
+              onPrivacy={async () => {
+                const r = await setRoomPrivacy(room.id, !room.isPrivate);
+                if ("error" in r) setNotice(r.error); else setRoom((x) => ({ ...x, isPrivate: !x.isPrivate }));
+              }}
             />
             {isOrigHost ? (
               <button type="button" className="sr-head-btn danger" onClick={end}>{askEnd ? "Tap again to end" : <>End<span className="sr-opt-word"> Sesh</span></>}</button>
@@ -323,6 +330,7 @@ export default function SeshRoom(props: {
               onCounts={setCounts}
               onNotice={setNotice}
               cameraAtStart={cameraAtStart}
+              viewer={pass.role === "viewer"}
             />
             <Duck roomId={room.id} startedAt={room.startedAt} onNotice={setNotice} />
             <RoomAudioRenderer />
@@ -405,7 +413,7 @@ function EditTitle({ room, topics, onSave, onDone }: {
 }
 
 /** "⋯ Options" at the top of the room: extra time, lock, edit title. */
-function RoomOptions({ canAddTime, adding, onAddTime, isHost, locked, onLock, onEdit }: {
+function RoomOptions({ canAddTime, adding, onAddTime, isHost, locked, onLock, onEdit, isPrivate, onPrivacy }: {
   canAddTime: boolean;
   adding: boolean;
   onAddTime: (e?: React.MouseEvent<HTMLElement>) => void;
@@ -413,6 +421,8 @@ function RoomOptions({ canAddTime, adding, onAddTime, isHost, locked, onLock, on
   locked: boolean;
   onLock: () => void;
   onEdit: (() => void) | null;
+  isPrivate: boolean;
+  onPrivacy: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -435,6 +445,9 @@ function RoomOptions({ canAddTime, adding, onAddTime, isHost, locked, onLock, on
           ) : null}
           {isHost ? (
             <li><button role="menuitem" type="button" onClick={() => { onLock(); setOpen(false); }}>{locked ? "🔐 Unlock room" : "🔓 Lock room"}</button></li>
+          ) : null}
+          {isHost ? (
+            <li><button role="menuitem" type="button" onClick={() => { onPrivacy(); setOpen(false); }}>{isPrivate ? "🌐 Make it open" : "🔒 Make it private"}</button></li>
           ) : null}
           {onEdit ? (
             <li><button role="menuitem" type="button" onClick={() => { onEdit(); setOpen(false); }}>✏️ Edit title or topic</button></li>

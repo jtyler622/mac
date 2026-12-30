@@ -695,3 +695,22 @@
 .rooms-sched-form { display: grid; gap: 6px; max-width: 420px; margin: 12px 0 0; padding: 14px 16px; }
 .rooms-sched-form label { font-weight: 600; font-size: 0.85rem; }
 .rooms-sched-form input, .rooms-sched-form select { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1.5px solid #8f8670; border-radius: 10px; background: #fff; }
+
+/* Open seshes (JT 2026-12-30): watchers chat; the host invites them on camera. */
+.sr-watch-note { margin: 0; padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: #3d3a2e; font-size: 0.85rem; font-weight: 600; }
+.sr-watchers { position: absolute; left: 14px; bottom: 14px; z-index: 4; }
+.sr-watchers-list {
+  list-style: none; margin: 6px 0 0; padding: 8px; background: var(--white); border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25);
+  display: grid; gap: 6px; max-height: 240px; overflow: auto; min-width: 240px;
+}
+.sr-watchers-list li { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: #3d3a2e; }
+.sr-watchers-list li span { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sr-watchers-list button {
+  font: inherit; font-size: 0.78rem; font-weight: 600; padding: 4px 9px; min-height: 32px; border-radius: 999px;
+  border: 1.5px solid #d9d2bd; background: #fff; color: var(--olive-dark); cursor: pointer;
+}
+.sr-watchers-list button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.rooms-sched-privacy { border: 0; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: 0.85rem; }
+.rooms-sched-privacy legend { font-weight: 600; padding: 0; margin-bottom: 2px; }
+.rooms-sched-privacy label { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+.rooms-sched-privacy input { width: auto; padding: 0; border: 0; }

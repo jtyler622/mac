@@ -1113,6 +1113,55 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   else fail(`Sesh schedule wrong: ${JSON.stringify(res)}`);
 }
 
+// Open seshes: any member can watch and chat; only the host's invites get on camera; private stays private.
+{
+  const ids = [1, 2, 3, 4].map((n) => `00000000-0000-0000-0000-0000000009f${n}`);
+  await db.exec("reset role");
+  for (let i = 0; i < ids.length; i++) await db.exec(signUp(ids[i], `openfan${i}`, "1990-01-01"));
+  const [host, stranger, banned, pal] = ids;
+  await db.exec(`insert into public.friendships (requester_id, addressee_id, status) values ('${host}', '${pal}', 'accepted')`);
+  const topic = await one(`select id from public.room_topics where name = 'Music'`);
+  const res = {};
+  await as(host);
+  const room = await one(`select public.start_sesh_room('Open jam', ${topic}::smallint, '{}')`);
+  await as(stranger);
+  res.privateFirst = await one(`select public.room_join_check('${room}')`);
+  await as(host);
+  await db.exec(`select public.set_room_privacy('${room}', false)`);
+  await db.exec(`select public.ban_from_rooms('${room}', '${banned}', 'jerk')`).catch(() => null);
+  await as(stranger);
+  res.strangerJoin = await one(`select public.room_join_check('${room}')`);
+  res.strangerCam = await one(`select public.room_camera_ok('${room}')`);
+  res.strangerSees = (await db.query(`select title from public.live_sesh_rooms()`)).rows.map((r) => r.title).includes("Open jam");
+  res.strangerChat = await db.query(`select public.post_room_comment('${room}', 'hey all')`).then(() => true, () => false);
+  res.strangerPrivacy = await db.query(`select public.set_room_privacy('${room}', true)`).then(() => false, () => true);
+  await as(banned);
+  res.bannedJoin = await one(`select public.room_join_check('${room}')`);
+  await as(host);
+  res.invite = await one(`select public.invite_viewer('${room}', '${stranger}')`);
+  await as(stranger);
+  res.camAfter = await one(`select public.room_camera_ok('${room}')`);
+  await as(host);
+  await db.exec(`select public.set_room_privacy('${room}', true)`);
+  await as(pal);
+  res.palPrivate = await one(`select public.room_join_check('${room}')`);
+  await db.exec(`reset role; update public.video_usage set person_minutes = 999999`);
+  await as(host);
+  await db.exec(`select public.set_room_privacy('${room}', false)`);
+  await as(pal);
+  res.paused = await one(`select public.room_join_check('${room}')`);
+  await db.exec(`reset role; update public.video_usage set person_minutes = 0`);
+  await as(host);
+  const sched = await one(`select public.schedule_sesh('Open later', ${topic}::smallint, now() + interval '1 day')`);
+  res.schedOpen = (await db.query(`select is_private from public.upcoming_seshes() where id = '${sched}'`)).rows[0]?.is_private === false;
+  await db.exec("reset role");
+  const ok = res.privateFirst === "not_invited" && res.strangerJoin === "guest" && res.strangerCam === false && res.strangerSees && res.strangerChat
+    && res.strangerPrivacy && res.bannedJoin === "banned" && res.invite === "invited" && res.camAfter === true && res.palPrivate === "not_invited"
+    && res.paused === "paused" && res.schedOpen;
+  if (ok) console.log("ok  open seshes: anyone can watch and chat, only invites go on camera, bans hold, private stays private, open joins pause at the video cap");
+  else fail(`Open seshes wrong: ${JSON.stringify(res)}`);
+}
+
 // Sesh Room borders: only ones you bought can be used; none is the default.
 {
   const u = "00000000-0000-0000-0000-0000000009b1";
