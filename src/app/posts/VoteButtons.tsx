@@ -19,7 +19,7 @@ export default function VoteButtons({ post, signedIn }: { post: Post; signedIn: 
 
   if (post.mine) {
     return (
-      <span className="post-vote own">
+      <span data-jp-post={post.id} className="post-vote own">
         <JointIcon /> {likes}<span className="sr-only"> Joint Points,</span> {his} <span aria-hidden="true">👎</span> {dislikes}<span className="sr-only"> dislikes</span>
       </span>
     );

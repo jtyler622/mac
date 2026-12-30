@@ -1,8 +1,11 @@
 import type { createClient } from "@/lib/supabase/client";
 
-/** Something Dougy can tell a member about. It only uses what they could already see on the site. */
+/**
+ * Something Dougy can tell a member about. It only uses what they could already see on the site.
+ * strong: a friend's recent log that fits, or a strain whose terpenes are all on their profile. He runs for those.
+ */
 export type Tip =
-  | { kind: "strain"; key: string; strainId: number; strain: string; text: string }
+  | { kind: "strain"; key: string; strainId: number; strain: string; text: string; strong: boolean }
   | { kind: "member"; key: string; username: string; name: string; text: string }
   | { kind: "gift"; key: string; href: string | null; text: string };
 
@@ -23,24 +26,29 @@ function pickTip(p: Pick): Tip | null {
     : p.similar_to ? `It's similar to ${p.similar_to}, which you love.`
     : p.feelings.length ? `People connect its terpenes with feeling: ${list(p.feelings)}.` : null;
   if (!why) return null;
-  return { kind: "strain", key: `s${p.strain_id}`, strainId: Number(p.strain_id), strain: p.name, text: `I found a strain that fits you: ${p.name}. ${why}` };
+  return { kind: "strain", key: `s${p.strain_id}`, strainId: Number(p.strain_id), strain: p.name, strong: p.terpenes.length >= 2 && mine.length === p.terpenes.length, text: `I found a strain that fits you: ${p.name}. ${why}` };
 }
+
+const count = (points: number) => `${points === 1 ? "a" : points} Joint Point${points === 1 ? "" : "s"}`;
+export const everyPageTip = (id: number, points: number): Tip => ({ kind: "gift", key: `g${id}`, href: null, text: `You looked at every page today! Here's ${count(points)} for the tour.` });
 
 /**
  * Joint Points Dougy gave them: a surprise if today is a day for one, and his likes on their logs and posts this week.
- * Needs supabase-m23-dougy-points.sql; without it there are none.
+ * Needs supabase-m24-dougy-likes-more.sql; without it there are none.
  */
-async function loadGifts(supabase: ReturnType<typeof createClient>, userId: string): Promise<Tip[]> {
+export async function loadGifts(supabase: ReturnType<typeof createClient>, userId: string): Promise<Tip[]> {
   await supabase.rpc("buddy_surprise");
   const { data } = await supabase
-    .from("buddy_gifts").select("id, points, log_id, post_id, strain_logs (strains (name))").eq("to_user", userId)
-    .gt("created_at", new Date(Date.now() - 7 * 24 * 3600_000).toISOString()).order("id", { ascending: false }).limit(3);
-  type Gift = { id: number; points: number; log_id: number | null; post_id: number | null; strain_logs: { strains: { name: string } | null } | null };
+    .from("buddy_gifts").select("id, points, log_id, post_id, comment_id, every_page, strain_logs (strains (name))").eq("to_user", userId)
+    .gt("created_at", new Date(Date.now() - 7 * 24 * 3600_000).toISOString()).order("id", { ascending: false }).limit(5);
+  type Gift = { id: number; points: number; log_id: number | null; post_id: number | null; comment_id: number | null; every_page: boolean; strain_logs: { strains: { name: string } | null } | null };
   return ((data ?? []) as unknown as Gift[]).map((g) => {
-    const points = `${g.points} Joint Point${g.points === 1 ? "" : "s"}`;
+    const points = count(g.points);
     if (g.log_id) return { kind: "gift", key: `g${g.id}`, href: `/log/${g.log_id}`, text: `I liked your ${g.strain_logs?.strains?.name ?? "strain"} log, so I gave it a Joint Point!` };
     if (g.post_id) return { kind: "gift", key: `g${g.id}`, href: `/posts/${g.post_id}`, text: "I liked one of your posts, so I gave it a Joint Point!" };
-    return { kind: "gift", key: `g${g.id}`, href: null, text: `Surprise! I found ${points} and they're for you.` };
+    if (g.comment_id) return { kind: "gift", key: `g${g.id}`, href: null, text: `I liked one of your comments, so here's ${points} for it!` };
+    if (g.every_page) return everyPageTip(g.id, g.points);
+    return { kind: "gift", key: `g${g.id}`, href: null, text: `Surprise! I found ${points} for you.` };
   });
 }
 
@@ -73,7 +81,7 @@ export async function loadTips(supabase: ReturnType<typeof createClient>, userId
   }
 
   const friends: Tip[] = rows.filter((r) => !known.has(Number(r.card.strain_id))).slice(0, 6).map((r) => ({
-    kind: "strain", key: `s${r.card.strain_id}`, strainId: Number(r.card.strain_id), strain: r.card.strain_name,
+    kind: "strain", key: `s${r.card.strain_id}`, strainId: Number(r.card.strain_id), strain: r.card.strain_name, strong: true,
     text: `Your friend ${r.card.display_name} logged ${r.card.strain_name}. It has ${onProfile(r.matching_terpenes)}.`,
   }));
   const strains = ((picked.data ?? []) as Pick[]).flatMap((p) => pickTip(p) ?? []);
