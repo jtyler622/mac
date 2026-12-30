@@ -143,7 +143,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/posts">["sear
         <nav className="posts-sort" aria-label="Sort posts">
           <Link href={postsHref({ ...filter, sort: "new" })} className={`chip${sort === "new" ? " selected" : ""}`} aria-current={sort === "new" ? "true" : undefined}>Newest</Link>
           <Link href={postsHref({ ...filter, sort: "popular" })} className={`chip${sort === "popular" ? " selected" : ""}`} aria-current={sort === "popular" ? "true" : undefined}>Popular</Link>
-          {staff === true ? <Link href="/posts/reports" className="posts-mod-link">Reported posts</Link> : null}
+          {staff === true ? <Link href="/reports?tab=posts" className="posts-mod-link">Reported posts</Link> : null}
         </nav>
         {error ? (
           <p className="card posts-empty" role="alert">Posts couldn&apos;t load right now. Please try again in a little while.</p>
