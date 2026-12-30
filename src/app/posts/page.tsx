@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SideDrawer from "@/components/SideDrawer";
 import { createClient } from "@/lib/supabase/server";
 import { POSTS_PER_PAGE, postsHref, type Post, type PostFilter, type PostTopic } from "@/lib/posts";
+import { cloudSizeCookie, readCloudSize } from "@/lib/cloud-size";
 import FollowButton from "./FollowButton";
 import PostGrid from "./PostGrid";
 import "./posts.css";
@@ -67,6 +69,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/posts">["sear
   }
   const yours = topics.filter((t) => t.following.length > 0);
   const { show, search } = filter;
+  const sizeChoice = readCloudSize((await cookies()).get(cloudSizeCookie("posts"))?.value);
   const sort = filter.sort;
   const newHref = here ? `/posts/new?${new URLSearchParams({ topic: here.slug, ...(filter.about ? { about: filter.about } : {}) })}` : "/posts/new";
 
@@ -153,7 +156,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/posts">["sear
             {show !== "all" || search ? <Link href="/posts" className="button-ghost">See all posts</Link> : <Link href={newHref} className="button-ghost">Be the first</Link>}
           </div>
         ) : (
-          <PostGrid key={`${show}|${search}|${filter.topic}|${filter.about}|${sort}`} initial={posts} filter={filter} signedIn={signedIn} />
+          <PostGrid key={`${show}|${search}|${filter.topic}|${filter.about}|${sort}`} initial={posts} filter={filter} signedIn={signedIn} sizeChoice={sizeChoice} />
         )}
       </section>
     </div>

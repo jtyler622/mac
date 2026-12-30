@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
-import { strainLooks } from "@/lib/cloud-look";
-import LogCard, { type LogCardData } from "@/components/LogCard";
+import CloudSizeArea from "@/components/CloudSizeArea";
+import LogGrid, { type LogRow } from "@/components/LogGrid";
+import { cloudSizeCookie, readCloudSize } from "@/lib/cloud-size";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Friends | Let's Sesh" };
-
-type CircleRow = { card: LogCardData; matching_terpenes: string[] };
 
 export default function FriendsPage() {
   return (
@@ -30,9 +30,9 @@ async function Friends() {
 
   const [{ data }, { data: favData }] = await Promise.all([supabase.rpc("my_circle"), supabase.rpc("my_favorite_strain_ids")]);
   const favorites = ((favData ?? []) as number[]).map(Number);
-  const circle = (data ?? []) as CircleRow[];
+  const circle = (data ?? []) as LogRow[];
 
-  const looks = strainLooks(circle.map((r) => r.card));
+  const sizeChoice = readCloudSize((await cookies()).get(cloudSizeCookie("friends"))?.value);
   return (
     <section>
       <h1>My Circle</h1>
@@ -42,11 +42,9 @@ async function Friends() {
           Nothing from friends in the last 2 weeks yet. Tap the cloud button in the corner to add friends or see Suggested Friends.
         </p>
       ) : (
-        <div className="circle-feed cloud-grid size-m">
-          {circle.map((r, i) => (
-            <LogCard key={r.card.log_id} log={r.card} matching={r.matching_terpenes} myId={auth.claims.sub} favorites={favorites} look={looks[i]} />
-          ))}
-        </div>
+        <CloudSizeArea list="friends" initial={sizeChoice} count={circle.length}>
+          <LogGrid rows={circle} label="Your friends' logs" myId={auth.claims.sub} favorites={favorites} />
+        </CloudSizeArea>
       )}
     </section>
   );

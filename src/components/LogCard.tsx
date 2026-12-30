@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import StrainCloud from "@/components/StrainCloud";
+import StrainCloud, { type CloudNote } from "@/components/StrainCloud";
 import JointPointButton from "@/components/JointPointButton";
 import type { CloudSize } from "@/lib/cloud-size";
 import type { StrainLook } from "@/lib/cloud-look";
@@ -77,14 +77,16 @@ type Props = {
   /** Strain ids the viewer starred. */
   favorites: number[];
   showHigh?: boolean;
-  size?: CloudSize;
+  size: CloudSize;
   look?: StrainLook;
-  /** Shown in the list instead of the usual small cloud (Discover); see StrainCloud. */
-  children?: ReactNode;
+  /** Why it's in the list (Discover); see StrainCloud. */
+  note?: CloudNote;
+  /** Another button beside the joint (Discover's "+≡"). */
+  button?: ReactNode;
 };
 
-/** A strain log as shown in the Feed and My Circle: who logged it, then the strain cloud. */
-export default function LogCard({ log, matching = [], myId, favorites, showHigh = false, size, look, children }: Props) {
+/** A strain log as shown in the Feed, Discover and My Circle: who logged it, then the strain cloud. */
+export default function LogCard({ log, matching = [], myId, favorites, showHigh = false, size, look, note, button }: Props) {
   const terpenes = log.terpene_details ?? log.terpenes.map((name) => ({ name, color: null, percent: null }));
   return (
     <StrainCloud
@@ -94,6 +96,8 @@ export default function LogCard({ log, matching = [], myId, favorites, showHigh 
       seed={log.log_id}
       favorite={{ strainId: log.strain_id, on: favorites.includes(log.strain_id), signedIn: myId !== null }}
       who={<PostedBy log={log} myId={myId} showHigh={showHigh} />}
+      whoTiny={<p className="sc-who-tiny"><span className="sr-only">Posted by </span>@{log.username}</p>}
+      note={note}
       data={{
         strainName: log.strain_name,
         brand: log.brand,
@@ -110,9 +114,7 @@ export default function LogCard({ log, matching = [], myId, favorites, showHigh 
         smells: log.smells ?? [],
         activities: log.activities,
       }}
-      footer={<JointPointButton logId={log.log_id} count={log.joint_points} given={log.given_by_me} own={log.user_id === myId} dougy={log.dougy} />}
-    >
-      {children}
-    </StrainCloud>
+      footer={<><JointPointButton logId={log.log_id} count={log.joint_points} given={log.given_by_me} own={log.user_id === myId} dougy={log.dougy} />{button}</>}
+    />
   );
 }

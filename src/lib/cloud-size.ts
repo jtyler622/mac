@@ -17,11 +17,14 @@ export const CLOUD_SIZES: { size: CloudSize; perRow: number }[] = [
 const AUTO_LIMITS: [CloudSize, number][] = [["a", 2], ["b", 8], ["c", 24]];
 
 /** Clouds shrink as a list grows, and grow again when it gets shorter. */
-export function autoCloudSize(count: number): CloudSize {
-  return AUTO_LIMITS.find(([, most]) => count <= most)?.[0] ?? "d";
+export function autoCloudSize(count: number, smallest: CloudSize = "d"): CloudSize {
+  const size = AUTO_LIMITS.find(([, most]) => count <= most)?.[0] ?? "d";
+  return size > smallest ? smallest : size;
 }
 
-export type CloudList = "journal" | "try";
+export const cloudsPerRow = (size: CloudSize) => CLOUD_SIZES.find((s) => s.size === size)!.perRow;
+
+export type CloudList = "journal" | "try" | "feed" | "friends" | "posts";
 
 /** Each list remembers its own size, in a cookie so the page is drawn right the first time. */
 export const cloudSizeCookie = (list: CloudList) => `ls_clouds_${list}`;

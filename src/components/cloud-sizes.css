@@ -9,6 +9,8 @@
 .clouds > li { position: relative; container-type: inline-size; min-width: 0; }
 .clouds > li:hover, .clouds > li:focus-within { z-index: 2; }
 .clouds-mark { margin-top: 18px; text-align: center; font-size: 0.75rem; font-weight: 600; color: #6f6a5c; }
+.clouds-mark.phones { display: none; }
+@media (max-width: 620px) { .clouds-mark.phones { display: block; } }
 
 .cloud-open > .sc-sized { transition: transform 0.2s ease; }
 .cloud-open:hover > .sc-sized { transform: scale(1.03); }
@@ -54,6 +56,7 @@
 }
 
 .cloud-size-picker { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 auto 18px; }
+.card + .cloud-size-picker, .muted + .cloud-size-picker { margin-top: 20px; }
 .cloud-size-picker > span { margin-right: 4px; }
 .cloud-size-picker button {
   min-width: 40px; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #8f8866; background: var(--white);

@@ -39,12 +39,17 @@
 .topic-list .topic-up { color: var(--mauve); font-weight: 500; }
 .topic-count { font-size: 0.8rem; font-weight: 600; }
 
-/* Post clouds */
-.post-grid { list-style: none; display: grid; gap: 30px 22px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-/* Each cloud is as tall as what's in it (JT's 2021 doc). */
-.post-grid { align-items: start; }
-@media (max-width: 1240px) { .post-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .post-grid { grid-template-columns: minmax(0, 1fr); } }
+/* Post clouds, one to three per row like the Strain Journal (JT, 2026-12-30). Each is as tall as what's in it. */
+.post-grid { list-style: none; display: grid; gap: 30px 22px; align-items: start; width: 100%; margin: 0 auto; }
+.posts-a { grid-template-columns: minmax(0, 1fr); max-width: 660px; }
+.posts-b { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 900px; }
+.posts-c { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.posts-page .cloud-size-picker { margin-bottom: 0; }
+@media (max-width: 1240px) { .posts-c.auto { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .post-grid { gap: 16px 8px; } }
+.post-grid > li { position: relative; container-type: inline-size; min-width: 0; }
+.post-grid > li:hover, .post-grid > li:focus-within { z-index: 2; }
+.post-grid > li:has(.post-menu-button[aria-expanded="true"]) { z-index: 5; }
 .post-card { position: relative; width: 100%; display: flex; flex-direction: column; filter: drop-shadow(0 6px 16px rgba(81, 75, 43, 0.16)); }
 /* The open menu has to sit above the next cloud. */
 .post-card:has(.post-menu-button[aria-expanded="true"]) { z-index: 5; }
@@ -154,3 +159,33 @@
 .post-card-body { position: relative; z-index: 1; background: transparent; padding: 4px 30px 34px; }
 .post-full .post-card-body { padding: 4px clamp(30px, 6vw, 64px) 44px; }
 
+/* On the board the whole cloud opens the post, like a strain cloud; its own links and buttons sit on top. */
+.post-grid .post-card { cursor: pointer; }
+.post-grid .post-card-title a::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+.post-grid :is(.post-byline a, .post-menu, .post-topic a, .post-comments-link, .post-actions) { position: relative; z-index: 1; }
+.post-grid .post-menu:has([aria-expanded="true"]) { z-index: 6; }
+/* Small clouds: who, the topic, the title, a peek at the words, and the joint. The rest is one tap away. */
+@container (max-width: 270px) {
+  .post-grid .post-cloud-top { height: 14px; }
+  .post-grid .post-card-body { padding: 2px 13px 20px; gap: 5px; }
+  .post-grid .post-card-head { justify-content: center; }
+  .post-grid .post-menu, .post-grid .post-byline img, .post-grid .post-byline time, .post-grid .post-place, .post-grid .post-mark { display: none; }
+  .post-grid .post-byline { justify-content: center; gap: 2px 5px; font-size: 0.76rem; max-width: 100%; }
+  .post-grid .post-byline a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .post-grid .post-topic { font-size: 0.72rem; line-height: 1.3; }
+  .post-grid .post-card-title { font-size: 0.92rem; line-height: 1.25; overflow-wrap: break-word; }
+  .post-grid .post-words { font-size: 0.8rem; line-height: 1.35; text-align: center; -webkit-line-clamp: 3; }
+  .post-grid .post-still { border-radius: 12px; }
+  .post-grid .post-still + .post-words { display: none; }
+  .post-grid .post-play { width: 36px; height: 36px; font-size: 0.9rem; }
+  .post-grid .post-card-foot { justify-content: center; gap: 4px 8px; padding-top: 0; }
+  .post-grid .post-comments-link { font-size: 0.74rem; min-height: 28px; }
+  .post-grid .post-actions { margin: 0; gap: 4px; flex-wrap: nowrap; }
+  .post-grid .post-vote { min-height: 30px; min-width: 42px; padding: 2px 8px; font-size: 0.78rem; }
+}
+@container (max-width: 150px) {
+  .post-grid .post-card-body { padding: 0 9px 16px; gap: 3px; }
+  .post-grid .post-topic, .post-grid .post-words, .post-grid .post-comments-link, .post-grid .team-tag, .post-grid .post-vote:not([data-jp-post]) { display: none; }
+  .post-grid .post-byline { font-size: 0.66rem; }
+  .post-grid .post-card-title { font-size: 0.74rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+}

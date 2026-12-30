@@ -1,11 +1,11 @@
 /* Layout of one strain cloud. The cloud hugs its words (JT, 2026-12-28: rather cramped than spaced out):
    it's as tall as what's in it, and the padding is only what each shape's curves need. */
 .sc-body { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; flex: 1 0 auto; }
-.sc-compact, .sc-sized, .sc-full { display: flex; flex-direction: column; } /* the shape is a minimum: more words make a taller cloud */
+.sc-sized, .sc-full { display: flex; flex-direction: column; } /* the shape is a minimum: more words make a taller cloud */
 .sc-body > * { flex-shrink: 0; }
 .sc-main { width: 100%; display: flex; flex-direction: column; align-items: center; }
 .sc-main:empty { display: none; }
-.sc-compact, .sc-sized { width: 100%; margin-inline: auto; aspect-ratio: 10 / 6.6; }
+.sc-sized { width: 100%; margin-inline: auto; aspect-ratio: 10 / 6.6; }
 
 /* The name is centered and the star sits right at its end without pushing it over. */
 .sc-title { position: relative; max-width: 100%; padding: 0 24px; }
@@ -23,32 +23,13 @@
 .fav-star.in-cloud:not(.still):hover { transform: scale(1.15); }
 .fav-star.in-cloud:focus-visible { outline: 3px solid var(--olive-dark); outline-offset: 0; border-radius: 8px; }
 .fav-star.in-cloud.still { width: auto; height: auto; padding-left: 1px; font-size: 0.85em; }
-.discover-cloud .sc-name { font-weight: 700; font-size: 1.05rem; }
 
-/* In the list */
-.sc-compact .sc-corners { min-height: 2.5em; justify-content: center; align-items: center; gap: 12px; }
-.sc-compact .sc-terps { gap: 5px; margin-top: 5px; }
-.sc-compact .sc-puffs { gap: 4px; margin-top: 5px; }
-.sc-compact .sc-terp { font-size: 0.78rem; padding: 2px 10px; gap: 5px; white-space: nowrap; }
-.sc-compact .sc-puff { font-size: 0.76rem; padding: 2px 9px; }
-.sc-compact .sc-quote { margin-top: 5px; font-size: 0.86rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .sc-main > .hearts { margin-top: 5px; font-size: 1.05rem; line-height: 1.1; }
-.sc-compact .sc-more-hint { margin-top: 3px; }
-.sc-compact .sc-bottom { padding-top: 2px; align-items: center; }
-.sc-compact .sc-mark { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sc-jp { flex: none; }
 .sc-brand { max-width: 94%; }
 .sc-mark { color: #57523f; }
 
 .cloud-open { min-width: 0; }
-.cloud-grid { align-items: baseline; } /* neighbors line up on their top row, so the strain names sit level */
-.sc-compact { max-width: 25rem; }
-.sc-compact.fit-m { max-width: 24rem; }
-.sc-compact.fit-s { max-width: 22.5rem; }
-.sc-compact > .sc-body { padding: 12% 11% 8%; }
-.sc-compact.look-mound > .sc-body { padding: 11% 13% 9%; }
-.sc-compact.look-drift > .sc-body { padding: 11% 12% 10%; }
-@media (max-width: 360px) { .sc-compact .sc-name { font-size: 1.3rem; } .sc-compact .sc-terp { font-size: 0.74rem; padding: 2px 8px; } }
 
 /* Journal and My List to Try: one to four per row. Sizes follow the cloud's own width. */
 .sc-size-a > .sc-body { padding: 10% 13% 9%; }
@@ -88,6 +69,28 @@
   .sc-size-c .sc-terps { gap: 1px; flex-direction: column; align-items: center; }
 }
 @container (max-width: 100px) { .sc-size-c .sc-title, .sc-size-d .sc-title { padding: 0; } .sc-size-c .sc-name, .sc-size-d .sc-name { letter-spacing: -0.04em; } .sc-size-c .sc-terps > :nth-child(n + 2) { display: none; } }
+
+/* Other people's clouds (Feed, Discover, Friends): who posted it and the joint stay at every size. */
+.sc-size-b .sc-who a { font-size: clamp(0.72rem, 4.6cqw, 0.86rem); }
+.sc-size-b .sc-bottom { gap: 4px; }
+.sc-who-tiny { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(0.68rem, 5.4cqw, 0.82rem); line-height: 1.3; font-weight: 600; color: var(--olive-dark); }
+.sc-note { max-width: 100%; font-size: clamp(0.64rem, 4.4cqw, 0.8rem); line-height: 1.25; color: #57523f; }
+.sc-people.sc-size-c .sc-bottom, .sc-people.sc-size-d .sc-bottom { justify-content: center; padding-top: 3px; }
+.sc-people.sc-size-c .sc-jp .jp, .sc-people.sc-size-d .sc-jp .jp { min-height: 26px; padding: 1px 9px; font-size: 0.76rem; }
+.sc-jp { display: flex; align-items: center; gap: 5px; }
+.sc-size-b .to-try-button { width: 34px; height: 34px; }
+.sc-size-c .to-try-button, .sc-size-d .to-try-button { width: 28px; height: 28px; border-width: 1.5px; }
+.sc-size-d .sc-note-extra { display: none; }
+.look-icon .sc-who-tiny { max-width: 84%; }
+@container (max-width: 260px) {
+  .sc-people.sc-size-b .sc-bottom { display: flex; justify-content: center; }
+  .sc-people.sc-size-b .sc-mark { display: none; }
+  .sc-size-b .to-try-button { width: 30px; height: 30px; }
+  .sc-people.sc-size-b .sc-jp .jp { min-height: 30px; padding: 2px 12px; font-size: 0.82rem; }
+  .sc-size-b .sc-who .circle-avatar { width: 20px !important; height: 20px !important; }
+}
+
+@container (max-width: 150px) { .sc-size-b .sc-title { padding: 0 6px; } .sc-size-b .sc-name { font-size: 0.88rem; } }
 
 /* Strain-only and other short logs: a small icon-shaped cloud that only grows when its words need it. */
 .strain-cloud.look-icon { width: min(100%, 18.5rem); aspect-ratio: 62 / 50; }
