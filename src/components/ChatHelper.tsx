@@ -17,6 +17,7 @@ const STARTERS = [
   "Why does the same strain feel different for my friend?",
   "What do my terpenes say about me?",
   "How do I log a strain?",
+  "What's on each page?",
 ];
 const KEY = "sesh-chat-";
 const OOPS = "I couldn't reach the Sesh Helper. Check your connection and try again.";
