@@ -518,6 +518,11 @@
       "name": "Dougy",
       "image": "/avatars/premium-dougy.png",
       "price": 420
+    },
+    {
+      "name": "Sheila",
+      "image": "/avatars/premium-sheila.png",
+      "price": 420
     }
   ],
   "removedTerpenes": [
