@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { inviteLine } from "@/lib/invite-line";
 import "./invite-link.css";
 
 type Mine = {
@@ -99,7 +100,7 @@ export default function InviteLink({ open: startOpen = false }: { open?: boolean
   }
 
   const url = `${window.location.origin}/join/${mine.code}`;
-  const text = `${mine.real_name} invited you:`;
+  const text = inviteLine(mine.real_name);
   const canShare = typeof navigator.share === "function";
 
   async function copy() {

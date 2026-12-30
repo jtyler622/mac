@@ -6,6 +6,7 @@ import { BIRTHDAY_COOKIE, parseBirthday } from "@/lib/age";
 import { createClient } from "@/lib/supabase/server";
 import InviteGate from "@/components/InviteGate";
 import { checkInvite, savedInvite } from "@/lib/invite";
+import { inviteLine } from "@/lib/invite-line";
 import WelcomeForm from "./WelcomeForm";
 import BrandCloud from "@/components/BrandCloud";
 
@@ -42,7 +43,7 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
   return (
     <>
     <p className="muted">Pick a username and confirm your birthday to finish your account.</p>
-    {inviter ? <p className="invited-by">💌 {inviter} invited you</p> : null}
+    {inviter ? <p className="invited-by">💌 {inviteLine(inviter)}</p> : null}
     <WelcomeForm
       name={name}
       username={suggested.length >= 3 ? suggested : ""}

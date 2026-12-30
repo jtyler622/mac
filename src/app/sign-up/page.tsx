@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { BIRTHDAY_COOKIE, parseBirthday } from "@/lib/age";
 import InviteGate from "@/components/InviteGate";
 import { checkInvite, savedInvite } from "@/lib/invite";
+import { inviteLine } from "@/lib/invite-line";
 import SignUpForm from "./SignUpForm";
 import BrandCloud from "@/components/BrandCloud";
 
@@ -31,7 +32,7 @@ async function SignUpWithBirthday() {
   if (needed && !inviter) return <InviteGate from="sign-up" />;
   return (
     <>
-      {inviter ? <p className="invited-by">💌 {inviter} invited you</p> : null}
+      {inviter ? <p className="invited-by">💌 {inviteLine(inviter)}</p> : null}
       <GoogleButton next={"/onboarding"} />
       <SignUpForm rememberedBirthday={birthday} />
     </>
