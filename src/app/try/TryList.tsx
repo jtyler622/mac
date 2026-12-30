@@ -11,6 +11,7 @@ import CloudSizePicker, { useCloudSize } from "@/components/CloudSizePicker";
 import ToTryIcon from "@/components/icons/ToTryIcon";
 import { CLOUD_SIZES, type CloudSizeChoice } from "@/lib/cloud-size";
 import { strainLooks } from "@/lib/cloud-look";
+import { addStrain } from "@/app/journal/strain-actions";
 import { addToTry, removeFromTry } from "./actions";
 import { NEARBY_MILES, awayText, nearestShops, useMyLocation, type StrainShop } from "./nearby";
 
@@ -34,6 +35,7 @@ export default function TryList({ items, shops, sizeChoice }: { items: TryItem[]
   const [adding, setAdding] = useState(items.length === 0);
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState<Strain | null>(null);
+  const [typed, setTyped] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
@@ -50,8 +52,20 @@ export default function TryList({ items, shops, sizeChoice }: { items: TryItem[]
   function add(strain: Strain | null) {
     setPicking(strain);
     if (!strain) return;
+    save(strain);
+  }
+
+  /** Saves a strain from the list, or the name as typed. */
+  function save(strain: Strain | null) {
     setError(null);
     startBusy(async () => {
+      if (!strain) {
+        const added = await addStrain(typed);
+        if ("error" in added) return setError(added.error);
+        strain = added;
+        setPicking(added); // clears the search box
+      }
+      setTyped("");
       const result = await addToTry(strain.id);
       if (result.error) setError(result.error);
       else setMessage(`${strain.name} is on your list.`);
@@ -81,7 +95,12 @@ export default function TryList({ items, shops, sizeChoice }: { items: TryItem[]
       {adding && (
         <div className="card try-add" id="try-add">
           <h2>Add a strain you want to try</h2>
-          <StrainPicker value={picking} onChange={add} />
+          <form onSubmit={(e) => { e.preventDefault(); if (!picking && typed.length >= 2) save(null); }}>
+            <StrainPicker value={picking} onChange={add} onTyped={setTyped} newHint="New one! We'll add it for you." />
+            {!picking && typed.length >= 2 && (
+              <button type="submit" className="button-primary try-save" disabled={busy}>{busy ? "Adding…" : "Add to my list"}</button>
+            )}
+          </form>
         </div>
       )}
       {error && <p className="form-error center" role="alert">{error}</p>}

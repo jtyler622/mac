@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { splitBrand } from "@/lib/brands";
 import FavoriteStar from "@/components/FavoriteStar";
-import { addStrain } from "@/app/journal/strain-actions";
 
 export type Strain = { id: number; name: string };
 
 /**
- * Search the strain list, or add a new strain name if it isn't there.
+ * Search the strain list. A name that isn't there needs no extra step (JT, 2026-12-30): the form passes
+ * what onTyped gave it to addStrain when saving.
  * A brand typed in front ("Jungle Boys Wedding Cake") is passed to onBrand and left out of the strain name.
  */
 export default function StrainPicker({
@@ -18,19 +18,24 @@ export default function StrainPicker({
   onBrand,
   onTyped,
   startWith = "",
+  focus = true,
+  newHint = "New one! We'll add it when you save.",
 }: {
   value: Strain | null;
   onChange: (s: Strain | null) => void;
   onBrand?: (brand: string) => void;
-  /** The name typed but not picked yet, so a form can add it when saving. */
+  /** What was typed but not picked yet, brand and all, so the form can add it with addStrain when saving. */
   onTyped?: (name: string) => void;
   /** A name to start the search box with, e.g. read off a package. */
   startWith?: string;
+  /** Put the cursor in the box right away. */
+  focus?: boolean;
+  /** Shown under a name that isn't on the list. */
+  newHint?: string;
 }) {
   const [query, setQuery] = useState(startWith);
   const [results, setResults] = useState<Strain[]>([]);
-  const [adding, setAdding] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [searched, setSearched] = useState("");
 
   const full = query.trim();
   const split = splitBrand(query);
@@ -53,26 +58,15 @@ export default function StrainPicker({
       const [whole, rest] = await Promise.all([split ? search(full) : null, search(strainText)]);
       const seen = new Set<number>();
       setResults([...(whole?.data ?? []), ...(rest.data ?? [])].filter((s) => !seen.has(s.id) && seen.add(s.id)).slice(0, 8));
+      setSearched(strainText);
     }, 250);
     return () => clearTimeout(timer);
     // split and full follow from strainText and query.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [strainText, full]);
 
-  async function addNew() {
-    setAdding(true);
-    setError(null);
-    const result = await addStrain(strainText);
-    setAdding(false);
-    if ("error" in result) {
-      setError(result.error);
-      return;
-    }
-    choose(result);
-    setQuery("");
-    onTyped?.("");
-  }
-
+  // Once a strain is settled, the box starts empty the next time it shows.
+  if (value && query) setQuery("");
   if (value) {
     return (
       <div className="picked-strain">
@@ -85,7 +79,8 @@ export default function StrainPicker({
 
   const q = strainText;
   const shown = q.length >= 2 ? results : [];
-  const exact = shown.some((s) => s.name.toLowerCase() === q.toLowerCase());
+  const same = (name: string, text: string) => name.toLowerCase() === text.replace(/\s+/g, " ").toLowerCase();
+  const isNew = q.length >= 2 && searched === q && !shown.some((s) => same(s.name, q) || same(s.name, full));
   return (
     <div className="strain-picker">
       <input
@@ -95,14 +90,12 @@ export default function StrainPicker({
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
-          setError(null);
-          const sp = splitBrand(e.target.value);
-          onTyped?.(sp ? sp.rest : e.target.value.trim());
+          onTyped?.(e.target.value.trim());
         }}
         aria-label="Search strains"
-        autoFocus={!startWith}
+        autoFocus={focus && !startWith}
       />
-      {q.length >= 2 && (
+      {shown.length > 0 && (
         <ul className="results">
           {shown.map((s) => (
             <li key={s.id}>
@@ -111,16 +104,9 @@ export default function StrainPicker({
               </button>
             </li>
           ))}
-          {!exact && (
-            <li>
-              <button type="button" className="add-new" onClick={addNew} disabled={adding}>
-                {adding ? "Adding…" : `+ Add “${q}” as a new strain`}
-              </button>
-            </li>
-          )}
         </ul>
       )}
-      {error && <p className="form-error" role="alert">{error}</p>}
+      <p className={isNew ? "pad-hint new-strain" : "sr-only"} role="status">{isNew ? newHint : ""}</p>
     </div>
   );
 }

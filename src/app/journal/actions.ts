@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { LOOSE_DATE_EXAMPLES, parseLooseDate } from "@/lib/loose-date";
+import type { ScanResult } from "@/lib/scan/coa";
 import { isLogMethod, MAX_FEELINGS, MAX_SMELLS, type LogMethod } from "@/lib/check-in";
 
 export type LogInput = {
@@ -100,24 +101,45 @@ export async function saveLog(input: LogInput): Promise<{ error?: string }> {
     // Fails harmlessly until the quick-log SQL has run.
     await supabase.from("strain_logs").update({ hearts_auto: false }).eq("id", Number(savedId));
   }
-  const scan = input.scan;
-  if (scan && typeof scan.coaUrl === "string" && /^https?:\/\//i.test(scan.coaUrl) && scan.coaUrl.length <= 500) {
-    const { error: scanError } = await supabase.rpc("record_package_scan", {
-      log: Number(savedId),
-      coa: scan.coaUrl,
-      tested: typeof scan.testedOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(scan.testedOn) ? scan.testedOn : null,
-      lot: typeof scan.batch === "string" ? scan.batch.slice(0, 60) : null,
-      terps: (Array.isArray(scan.terpenes) ? scan.terpenes : [])
-        .filter((t) => Number.isInteger(t?.terpeneId))
-        .slice(0, 12)
-        .map((t) => ({ terpene_id: t.terpeneId, percent: typeof t.percent === "number" ? t.percent : null })),
-    });
-    // The entry itself is saved; a missing SQL step only loses the lab link, so don't block on it.
-    if (scanError) console.error("record_package_scan failed", scanError);
-  }
+  if (input.scan) await recordScan(supabase, Number(savedId), input.scan);
   const next = await afterSave(supabase, Number(savedId), auth.claims.sub, input.strainId, input.hearts);
   // New entries earn 1 Joint Point; the journal says so once.
   redirect(input.entryId === null ? `${next}${next.includes("?") ? "&" : "?"}posted=1` : next);
+}
+
+type Db = Awaited<ReturnType<typeof createClient>>;
+type ScannedTerpene = { terpeneId: number; percent: number | null };
+
+/** Ties the lab report from a package scan to a saved entry. */
+async function recordScan(supabase: Db, logId: number, scan: { coaUrl: string | null; testedOn: string | null; batch: string | null; terpenes: ScannedTerpene[] }) {
+  if (typeof scan.coaUrl !== "string" || !/^https?:\/\//i.test(scan.coaUrl) || scan.coaUrl.length > 500) return;
+  const { error } = await supabase.rpc("record_package_scan", {
+    log: logId,
+    coa: scan.coaUrl,
+    tested: typeof scan.testedOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(scan.testedOn) ? scan.testedOn : null,
+    lot: typeof scan.batch === "string" ? scan.batch.slice(0, 60) : null,
+    terps: (Array.isArray(scan.terpenes) ? scan.terpenes : [])
+      .filter((t) => Number.isInteger(t?.terpeneId))
+      .slice(0, 12)
+      .map((t) => ({ terpene_id: t.terpeneId, percent: typeof t.percent === "number" ? t.percent : null })),
+  });
+  // The entry itself is saved; a missing SQL step only loses the lab link, so don't block on it.
+  if (error) console.error("record_package_scan failed", error);
+}
+
+/** The terpenes a scan named, as ours, strongest first. */
+async function scannedTerpenes(supabase: Db, found: unknown): Promise<ScannedTerpene[]> {
+  if (!Array.isArray(found) || !found.length) return [];
+  const { data } = await supabase.from("terpenes").select("id, name");
+  const ours = new Map(((data ?? []) as { id: number; name: string }[]).map((t) => [t.name.toLowerCase(), t.id]));
+  const out: ScannedTerpene[] = [];
+  for (const t of found.slice(0, 40)) {
+    const terpeneId = ours.get(String(t?.name).toLowerCase());
+    if (!terpeneId || out.some((o) => o.terpeneId === terpeneId)) continue;
+    const p = t.percent;
+    out.push({ terpeneId, percent: typeof p === "number" && p > 0 && p <= 100 ? Math.round(p * 100) / 100 : null });
+  }
+  return out;
 }
 
 /**
@@ -199,36 +221,50 @@ export async function placeAuto(
  * Quick log (JT, 2026-12-29): just the strain and how. The feelings come later, from the check-in.
  * Terpenes are filled in from what we know about the strain, the same as the full form does.
  */
-export async function quickLog(input: { strainId: number; method: LogMethod; today: string }): Promise<{ error: string }> {
+export async function quickLog(input: {
+  strainId: number;
+  method: LogMethod;
+  today: string;
+  brand?: string | null;
+  /** What a package scan found; its terpenes win over our own guess. */
+  scan?: Pick<ScanResult, "coaUrl" | "testedOn" | "batch" | "terpenes"> | null;
+}): Promise<{ error: string }> {
   if (!Number.isInteger(input.strainId)) return { error: "Pick a strain." };
   if (!isLogMethod(input.method) || !/^\d{4}-\d{2}-\d{2}$/.test(input.today)) return { error: "Something went wrong. Please try again." };
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims) return { error: "Please sign in again." };
 
-  const { data: known } = await supabase.rpc("suggest_terpenes", { strain: input.strainId, brand_name: null, shop_name: null });
+  const brand = short(input.brand, 80);
+  const scanned = await scannedTerpenes(supabase, input.scan?.terpenes);
+  const terps = scanned.slice(0, 6);
+  if (!terps.length) {
+    const { data: known } = await supabase.rpc("suggest_terpenes", { strain: input.strainId, brand_name: brand || null, shop_name: null });
+    for (const t of ((known ?? []) as { terpene_id: number }[]).slice(0, 4)) terps.push({ terpeneId: t.terpene_id, percent: null });
+  }
   const { data: savedId, error } = await supabase.rpc("save_strain_log", {
     entry_id: null,
     strain: input.strainId,
     logged: input.today,
     strain_kind: null,
-    brand_name: "",
+    brand_name: brand,
     dispensary: "",
     city: "",
     state_code: "",
     heart_count: null,
     note: "",
-    terpene_ids: ((known ?? []) as { terpene_id: number }[]).slice(0, 4).map((t) => t.terpene_id),
+    terpene_ids: terps.map((t) => t.terpeneId),
     effect_ids: [],
     activity_ids: [],
     smell_words: [],
-    terpene_percents: [],
+    terpene_percents: terps.map((t) => t.percent),
   });
   if (error) {
     console.error("quick save_strain_log failed", error);
     return { error: `We couldn't save that entry. Please try again. (${error.message})` };
   }
   const id = Number(savedId);
+  if (input.scan) await recordScan(supabase, id, { ...input.scan, terpenes: scanned });
   const { error: timerError } = await supabase.rpc("start_check_in", { log: id, how: input.method });
   // The entry is saved either way; without the timer, feelings can still be added from the journal.
   if (timerError) console.error("start_check_in failed", timerError);
