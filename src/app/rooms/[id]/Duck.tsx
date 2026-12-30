@@ -4,11 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Sparkles from "@/components/Sparkles";
 
-// The flight is the CSS animation sr-duck-fly in rooms.css: 7.8 s across in little 8-bit steps,
-// except the 35-minute duck, which is fast (4.3 s) (JT).
-const SLOW_MS = 7_800;
+// The flight is the CSS animation sr-duck-fly in rooms.css: 12 s across in little 8-bit steps, slow
+// enough to read the sign (JT 2026-12-30). Fast bonus ducks (4.3 s) show up at random times after
+// 5 minutes in the sesh and pay 1 Joint Point.
+const SLOW_MS = 12_000;
 const FAST_MS = 4_300;
-const WELCOME_MS = 6_700; // the welcome duck, 10 seconds in (JT)
+const WELCOME_MS = 12_000;
+const BONUS_AFTER_MS = 5 * 60_000;
+const bonusGap = () => (4 + Math.random() * 5) * 60_000; // every 4 to 9 minutes
 // The wing swings down for a moment at these points (share of the flight), JT:
 // slow ducks flap 4 times, the 4th as they leave the room; the fast one flaps twice.
 const SLOW_FLAPS = [0.2, 0.4, 0.6]; // + a 4th worked out from the room's width (see exitShare)
@@ -22,7 +25,7 @@ const DUCKS: { which: number; sec: number; points: number; speed: Speed }[] = [
   { which: 2, sec: 10 * 60, points: 5, speed: "slow" },
   { which: 3, sec: 15 * 60, points: 12, speed: "slow" },
   { which: 4, sec: 25 * 60, points: 15, speed: "slow" },
-  { which: 5, sec: 35 * 60, points: 15, speed: "fast" },
+  { which: 5, sec: 35 * 60, points: 15, speed: "slow" },
 ];
 const FLIGHT_MS: Record<Speed, number> = { slow: SLOW_MS, fast: FAST_MS, welcome: WELCOME_MS };
 
@@ -41,7 +44,7 @@ function exitShare(btn: HTMLButtonElement | null, rtl: boolean) {
   return Math.min(0.95, Math.max(0.65, share));
 }
 
-type Flight = { which: number; points: number; top: number; rtl: boolean; speed: Speed };
+type Flight = { which: number; points: number; top: number; rtl: boolean; speed: Speed; bonus?: boolean };
 
 /**
  * JT's Joint Points ducks: a tiny pixel duck flies across the room with a "N Joint Points!!!" banner
@@ -83,6 +86,22 @@ export default function Duck({ roomId, startedAt, onNotice }: {
     return () => { cancelled = true; timers.forEach(clearTimeout); };
   }, [supabase, roomId, startedAt]);
 
+  // Fast bonus ducks: random times, starting 5 minutes after you came in (JT 2026-12-30).
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const next = (wait: number) => {
+      t = setTimeout(() => {
+        // Never on top of a regular duck: try again in a bit.
+        setFlight((cur) => cur ?? {
+          which: -1, points: 1, top: 24 + Math.floor(Math.random() * 38), rtl: Math.random() < 0.5, speed: "fast", bonus: true,
+        });
+        next(bonusGap());
+      }, wait);
+    };
+    next(BONUS_AFTER_MS + Math.random() * 3 * 60_000);
+    return () => clearTimeout(t);
+  }, [roomId]);
+
   // Two flaps on the way across; it's gone once it crosses the screen.
   useEffect(() => {
     if (!flight) return;
@@ -111,13 +130,16 @@ export default function Duck({ roomId, startedAt, onNotice }: {
     setFlight(null);
     setFlap(false);
     setTimeout(() => setCaught(null), 1300);
-    const { data, error } = await supabase.rpc("catch_room_duck", { room: roomId, which: f.which });
+    const { data, error } = f.bonus
+      ? await supabase.rpc("catch_bonus_duck", { room: roomId })
+      : await supabase.rpc("catch_room_duck", { room: roomId, which: f.which });
     if (error) return onNotice("The duck got away. Catch the next one!");
     const msg: Record<string, string> = {
-      caught: `🦆 +${f.points} Joint Points!!!`,
+      caught: f.bonus ? "🦆 Speedy duck! +1 Joint Point!" : `🦆 +${f.points} Joint Points!!!`,
+      wait: "Nice catch! Speedy ducks pay once every 3 minutes.",
       already: "You already caught this duck.",
       alone: "Ducks pay out when at least 2 people are in the sesh. Invite a friend!",
-      daily_limit: "Nice catch! You've hit today's limit of 15 ducks, so no points this time.",
+      daily_limit: f.bonus ? "Nice catch! That's today's 10 speedy ducks." : "Nice catch! You've hit today's limit of 15 ducks, so no points this time.",
       welcome_used: "Nice catch! The welcome duck pays once a day. More ducks are on the way.",
       too_soon: "The duck got away. Catch the next one!",
       gone: "This sesh is over.",
@@ -129,19 +151,19 @@ export default function Duck({ roomId, startedAt, onNotice }: {
     <>
       {flight ? (
         <button
-          key={flight.which}
+          key={flight.bonus ? `bonus-${flight.top}-${flight.rtl}` : flight.which}
           ref={duckRef}
           type="button"
           className={`sr-duck${flight.rtl ? " rtl" : ""}${flight.speed !== "slow" ? ` ${flight.speed}` : ""}`}
           style={{ top: `${flight.top}%` }}
           onClick={catchIt}
           onAnimationEnd={(e) => { if (e.animationName === "sr-duck-fly" || e.animationName === "sr-duck-fly-rtl") setFlight(null); }}
-          aria-label={`Catch the duck for ${flight.points} Joint Points`}
+          aria-label={`Catch the duck for ${flight.points} Joint Point${flight.points === 1 ? "" : "s"}`}
         >
           <span className="sr-duck-banner" aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/rooms/joint.svg" alt="" width={44} height={18} className="sr-duck-joint" />
-            {flight.points} Joint Points!!!
+            {flight.points === 1 ? "1 Joint Point!" : `${flight.points} Joint Points!!!`}
           </span>
           <span className="sr-duck-rope" aria-hidden="true" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
