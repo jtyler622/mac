@@ -91,6 +91,15 @@ See [Pricing and spend limits](https://docs.aws.amazon.com/amplify/latest/usergu
   plain matching rules: terpenes, feelings, ratings and ways of consuming. The points are listed at the top of that file.
 - Other people's ratings and consumption methods are only used as totals, and a method count needs 3 or more people.
 
+## Dougy, the 8-bit buddy
+
+- `src/components/buddy/` draws him on every page with the top bar, except forms and live rooms. `motion.ts` is how he
+  walks, climbs and grabs clouds; `tips.ts` picks what he says, using the same matching as My Circle, Picked for you and
+  Suggested friends. No SQL or AI is involved, and he never mentions how anyone consumes.
+- His pictures come from `python3 scripts/buddies/draw_dougy.py OUT_DIR` (needs Pillow and NumPy); copy `dougy.png` to
+  `public/buddies/`. The frame numbers in `motion.ts` must match the script.
+- He stands still for people who have motion turned off.
+
 ## Quick logging and automatic ratings
 
 - `/journal/new` asks for a package scan or a strain name, then one tap (Smoked, Smoking or Edible). New names are

@@ -1,0 +1,34 @@
+/* Dougy, the 8-bit buddy. The layer has no height and lets every tap through; only his body and bubble take them.
+   He stays behind the top bar and its menu, the friends button, check-ins and pop-ups, so they always stay usable. */
+.buddy-layer { left: 0; width: 100%; height: 0; z-index: 39; pointer-events: none; overflow-x: clip; overflow-y: visible; }
+.buddy-body { position: absolute; left: 0; top: 0; will-change: transform; }
+.buddy-body canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.buddy-tap { position: absolute; left: 25%; top: 14%; width: 50%; height: 84%; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; pointer-events: auto; }
+.buddy-tap:focus-visible { outline: 3px solid var(--mauve); outline-offset: 2px; }
+/* His notification: a small square-cornered bubble with "!" in it. */
+.buddy-alert {
+  position: absolute; left: 50%; top: -6%; width: 24px; height: 26px; margin-left: 14px; display: grid; place-items: center;
+  background: #fff; color: #a32a48; border: 3px solid #14100f; font-weight: 600; font-size: 1rem; line-height: 1;
+}
+@media (prefers-reduced-motion: no-preference) { .buddy-alert { animation: buddy-alert 1s steps(2, jump-none) 6 alternate; } }
+@keyframes buddy-alert { to { transform: translateY(-6px); } }
+
+.buddy-bubble {
+  position: absolute; bottom: calc(100% - 2px); width: min(300px, calc(100vw - 24px)); padding: 14px 16px 10px; pointer-events: auto;
+  background: var(--white); color: var(--text); border: 3px solid #14100f; border-radius: 10px; box-shadow: 0 8px 24px rgba(47, 43, 24, 0.22);
+  text-align: left; line-height: 1.45; font-size: 0.95rem;
+}
+.buddy-bubble.below { bottom: auto; top: calc(100% + 4px); }
+.buddy-bubble:focus { outline: none; }
+.buddy-bubble h2 { font-size: 0.95rem; color: var(--olive-dark); margin-bottom: 2px; padding-right: 36px; }
+.buddy-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+.buddy-actions .button-primary { width: auto; min-height: 44px; padding: 8px 16px; font-size: 0.92rem; }
+.buddy-actions a:not(.button-primary) { color: var(--mauve); display: inline-block; padding: 10px 0; }
+.buddy-foot { display: flex; justify-content: space-between; gap: 14px; margin-top: 6px; border-top: 1px solid #ece3cf; font-size: 0.85rem; }
+.buddy-foot button { min-height: 40px; font-size: inherit; }
+.buddy-close { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 1.2rem; cursor: pointer; }
+.buddy-close:focus-visible { outline: 3px solid var(--orange); outline-offset: -4px; }
+.buddy-error { color: var(--error); font-size: 0.88rem; margin-top: 6px; }
+@media print { .buddy-layer { display: none; } }
+/* Out of the way while the camera is reading a package. */
+body:has(.pkg-scan-camera) .buddy-layer { visibility: hidden; }
