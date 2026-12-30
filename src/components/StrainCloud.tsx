@@ -25,6 +25,8 @@ export type StrainCloudData = {
   loggedWhen?: string | null;
   type: string | null;
   hearts: number | null;
+  /** The hearts came from "Which Do You Like More?" picks (shown to the owner in the opened cloud). */
+  heartsAuto?: boolean;
   notes: string | null;
   /** Highest percent first. */
   terpenes: CloudTerpene[];
@@ -218,6 +220,7 @@ function CloudBody({ data, who, top, favorite, actions, footer, matching = [], s
           </Section>
         )}
         {data.hearts ? <Hearts value={data.hearts} /> : null}
+        {full && data.hearts && data.heartsAuto ? <p className="muted small">Set from your picks</p> : null}
         {!full && !size && hidden > 0 && <p className="sc-more-hint">+{hidden} more inside</p>}
         </div>
         {full && actions && <div className="sc-actions">{actions}</div>}

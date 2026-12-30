@@ -58,6 +58,8 @@ export default function JournalView({ entries, sort, sizeChoice, children }: { e
   const { size, choice, choose } = useCloudSize("journal", sizeChoice, shown.length);
   const active = Object.values(filter).filter((v) => v.trim()).length;
 
+  // Something else to compare it with.
+  const comparable = (e: JournalEntry) => entries.some((o) => o.strainId !== e.strainId);
   const looks = strainLooks(shown.slice(0, limit).map((e) => e.cloud), CLOUD_SIZES.find((s) => s.size === size)?.perRow);
 
   function set(change: Partial<Filter>) {
@@ -171,6 +173,13 @@ export default function JournalView({ entries, sort, sizeChoice, children }: { e
                           🔬 Lab report
                         </a>
                       )}
+                      {!e.cloud.hearts && comparable(e) && (
+                        // Closes this cloud, so the pop-up isn't hidden behind it.
+                        <Link href={`/journal?rank=${e.id}`} scroll={false} className="link-button" onClick={(ev) => ev.currentTarget.closest("dialog")?.close()}>
+                          Compare to rate
+                        </Link>
+                      )}
+                      {e.cloud.effects.length === 0 && <Link href={`/journal/${e.id}/feel`} className="link-button">Add feelings</Link>}
                       <Link href={`/journal/${e.id}/edit`} className="link-button">Edit</Link>
                     </>
                   }
