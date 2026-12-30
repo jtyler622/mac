@@ -33,7 +33,7 @@ export const colorFor = (name: string) => {
   return `hsl(${h} 55% 62%)`;
 };
 
-export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice, cameraAtStart = true }: {
+export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice, cameraAtStart = true, viewer = false }: {
   room: RoomInfo;
   me: string;
   isHost: boolean;
@@ -41,6 +41,8 @@ export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice
   onCounts: (c: { cams: number; watching: number }) => void;
   onNotice: (s: string) => void;
   cameraAtStart?: boolean;
+  /** Walked into an open sesh: watch and chat until the host invites you on camera. */
+  viewer?: boolean;
 }) {
   const participants = useParticipants();
   const { localParticipant } = useLocalParticipant();
@@ -48,7 +50,10 @@ export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice
   const watching = participants.length - cams.length;
   const camTracks = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }], { onlySubscribed: false })
     .filter((t) => onCam(t.participant));
-  const [ask, setAsk] = useState<"" | "ask_unmute" | "ask_camera_on">("");
+  const [ask, setAsk] = useState<"" | "ask_unmute" | "ask_camera_on" | "invited_on_camera">("");
+  const [canCam, setCanCam] = useState(!viewer);
+  const [showWatchers, setShowWatchers] = useState(false);
+  const watchers = participants.filter((p) => !onCam(p) && p.identity !== me);
   const iAmOnCam = onCam(localParticipant);
   const [busy, setBusy] = useState(false);
   // ✂️ Clip lives at the top of the chat (for viewers too), so it's drawn there through a portal.
@@ -77,6 +82,7 @@ export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice
     try {
       const m = JSON.parse(new TextDecoder().decode(msg.payload)) as { type: string };
       if (m.type === "ask_unmute" || m.type === "ask_camera_on") setAsk(m.type);
+      if (m.type === "invited_on_camera") { setCanCam(true); setAsk("invited_on_camera"); }
     } catch { /* ignore */ }
   });
 
@@ -160,6 +166,8 @@ export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice
             }}
           >{busy ? "Stepping off…" : "👀 Just watch"}</button>
           </>
+        ) : !canCam ? (
+          <p className="sr-watch-note">👀 Watching and chatting. The host can invite you on camera.</p>
         ) : (
           <button
             type="button"
@@ -183,18 +191,49 @@ export default function Stage({ room, me, isHost, isOrigHost, onCounts, onNotice
 
       {iAmOnCam ? <NudityGuard roomId={room.id} onNotice={onNotice} /> : null}
 
+      {isHost && watchers.length > 0 ? (
+        <div className="sr-watchers">
+          <button type="button" className="sr-btn sr-watchers-btn" aria-expanded={showWatchers} onClick={() => setShowWatchers((v) => !v)}>
+            👀 Watching ({watchers.length})
+          </button>
+          {showWatchers ? (
+            <ul className="sr-watchers-list">
+              {watchers.map((p) => {
+                const who = meta(p).username || p.name || "someone";
+                return (
+                  <li key={p.identity}>
+                    <span>{who}</span>
+                    <button type="button" onClick={async () => {
+                      const r = await hostControl(room.id, p.identity, "invite_on_camera");
+                      onNotice("error" in r ? r.error : `Invited ${who} on camera.`);
+                    }}>Invite on camera</button>
+                    <button type="button" onClick={async () => {
+                      const r = await hostControl(room.id, p.identity, "kick");
+                      onNotice("error" in r ? r.error : `${who} was removed.`);
+                    }}>Kick</button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+
       {ask ? (
         <div className="sr-ask" role="alertdialog" aria-label="The host is asking">
-          <p>{ask === "ask_unmute" ? "The host is asking you to unmute." : "The host is asking you to turn your camera on."}</p>
+          <p>{ask === "ask_unmute" ? "The host is asking you to unmute." : ask === "invited_on_camera" ? "The host invited you on camera!" : "The host is asking you to turn your camera on."}</p>
           <button
             type="button"
             className="button-primary"
-            onClick={() => {
+            onClick={async () => {
               if (ask === "ask_unmute") localParticipant.setMicrophoneEnabled(true);
-              else localParticipant.setCameraEnabled(true);
+              else if (ask === "invited_on_camera") {
+                const r = await setOnCamera(room.id, true);
+                if ("error" in r) onNotice(r.error);
+              } else localParticipant.setCameraEnabled(true);
               setAsk("");
             }}
-          >{ask === "ask_unmute" ? "Unmute" : "Turn camera on"}</button>
+          >{ask === "ask_unmute" ? "Unmute" : ask === "invited_on_camera" ? "🎥 Get on camera" : "Turn camera on"}</button>
           <button type="button" className="button-ghost" onClick={() => setAsk("")}>Not now</button>
         </div>
       ) : null}
