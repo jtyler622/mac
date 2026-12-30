@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { needAccount } from "@/components/popups";
 import { createClient } from "@/lib/supabase/client";
 
 export type TopicAsk = { name_key: string; name: string; asks: number; needed: number };
 
 /** "Request a topic" at the bottom of the Live Sesh Topics list (JT 2026-12-27). */
-export function RequestTopic() {
+export function RequestTopic({ signedIn = true }: { signedIn?: boolean }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,7 +35,7 @@ export function RequestTopic() {
 
   if (!open) {
     return (
-      <button type="button" className="rooms-topic-request" onClick={() => setOpen(true)}>+ Request a topic</button>
+      <button type="button" className="rooms-topic-request" onClick={() => (signedIn ? setOpen(true) : needAccount())}>+ Request a topic</button>
     );
   }
   return (

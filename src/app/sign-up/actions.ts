@@ -3,6 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { BIRTHDAY_COOKIE } from "@/lib/age";
 import { redirect } from "next/navigation";
+import { checkInvite, savedInvite } from "@/lib/invite";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { type FormState, text } from "@/lib/forms";
@@ -42,6 +43,12 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   if (lookupError) return { error: "Something went wrong. Please try again.", values };
   if (!available) return { error: "That username is taken. Try another one.", values };
 
+  // The database checks the invite too; this gives a clear message first.
+  const invite = await savedInvite();
+  const { needed, inviter, failed } = await checkInvite(invite);
+  if (failed) return { error: "Something went wrong. Please try again.", values };
+  if (needed && !inviter) return { error: "You need a friend's invite to make an account. Open their link again, then come back here.", values };
+
   const { data: created, error } = await supabase.auth.signUp({
     email: values.email,
     password,
@@ -52,6 +59,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
         username: values.username,
         display_name: values.displayName,
         birthday: isoDate(year, month, day),
+        ...(inviter ? { invite_code: invite } : {}),
       },
     },
   });

@@ -1,16 +1,15 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { AGE_COOKIE } from "@/lib/age";
+import { isMembersOnly } from "@/lib/members-only";
 import { updateSession } from "@/lib/supabase/session";
 
 // Pages that work without passing the age gate first.
 // Privacy, Terms and the Disclaimer stay readable for everyone, including Google's app review.
-const NO_AGE_GATE = ["/age-check", "/api/", "/auth/", "/privacy", "/termsofservice", "/terms", "/disclaimer"];
+// Invite links open first and ask for age right after (and phones can read the name for the link preview).
+const NO_AGE_GATE = ["/join/", "/age-check", "/api/", "/auth/", "/privacy", "/termsofservice", "/terms", "/disclaimer"];
 // Pages a Google sign-up can see before finishing on /welcome.
-const BEFORE_PROFILE = ["/welcome", "/age-check", "/api/", "/auth/", "/reset-password", "/privacy", "/termsofservice", "/terms", "/disclaimer"];
-// Pages that need a signed-in user.
-// The Feed, Posts and the Terpene Library are open to visitors (JT, 2026-12-17).
-const SIGNED_IN_ONLY = ["/reset-password", "/onboarding", "/profile", "/journal", "/log/", "/try", "/friends", "/u/", "/points", "/rooms", "/contact", "/posts/reports"];
+const BEFORE_PROFILE = ["/join/", "/welcome", "/age-check", "/api/", "/auth/", "/reset-password", "/privacy", "/termsofservice", "/terms", "/disclaimer"];
 
 const startsWithAny = (path: string, prefixes: string[]) => prefixes.some((p) => path.startsWith(p));
 
@@ -36,7 +35,7 @@ export async function proxy(request: NextRequest) {
   if (!userId && (path.startsWith("/journal/new") || path.startsWith("/posts/new"))) {
     return redirectTo(request, "/sign-up", here);
   }
-  if (!userId && (startsWithAny(path, SIGNED_IN_ONLY) || path.startsWith("/welcome"))) {
+  if (!userId && (isMembersOnly(path) || path.startsWith("/welcome"))) {
     return redirectTo(request, "/sign-in", here);
   }
   // 3. Signed in with Google but no name, username or birthday yet: finish that first.

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { needAccount } from "@/components/popups";
 import { createClient } from "@/lib/supabase/client";
 
 export type Upcoming = {
@@ -34,8 +35,8 @@ function useNow() {
 }
 
 /** Live Sesh schedule (JT 2026-12-29): countdowns to upcoming live seshes, by topic. */
-export default function Schedule({ items, topics, topicFilter }: {
-  items: Upcoming[]; topics: { id: number; name: string }[]; topicFilter: number | null;
+export default function Schedule({ items, topics, topicFilter, signedIn = true }: {
+  items: Upcoming[]; topics: { id: number; name: string }[]; topicFilter: number | null; signedIn?: boolean;
 }) {
   const router = useRouter();
   const now = useNow();
@@ -44,6 +45,7 @@ export default function Schedule({ items, topics, topicFilter }: {
   const [open, setOpen] = useState(false);
 
   async function act(id: string, fn: "toggle_sesh_interest" | "cancel_scheduled_sesh") {
+    if (!signedIn) return needAccount();
     setBusy(id);
     setErr("");
     const { error } = await createClient().rpc(fn, { sched: id });
@@ -56,7 +58,7 @@ export default function Schedule({ items, topics, topicFilter }: {
     <section className="rooms-schedule" aria-labelledby="rooms-schedule-h">
       <div className="rooms-schedule-head">
         <h2 id="rooms-schedule-h">Live Sesh schedule</h2>
-        {!open ? <button type="button" className="rooms-schedule-add" onClick={() => setOpen(true)}>+ Schedule a sesh</button> : null}
+        {!open ? <button type="button" className="rooms-schedule-add" onClick={() => (signedIn ? setOpen(true) : needAccount())}>+ Schedule a sesh</button> : null}
       </div>
       {open ? <ScheduleForm topics={topics} topicFilter={topicFilter} onDone={() => { setOpen(false); router.refresh(); }} onCancel={() => setOpen(false)} /> : null}
       {items.length === 0 ? (

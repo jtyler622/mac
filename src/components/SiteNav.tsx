@@ -20,6 +20,7 @@ const MEMBER_LINKS = [
 const VISITOR_LINKS = [
   { href: "/feed", label: "Feed" },
   { href: "/posts", label: "Posts" },
+  { href: "/rooms", label: "Sesh Rooms" },
   { href: "/terpenes", label: "Terpenes" },
   { href: "/sign-in", label: "Sign in" },
 ];

@@ -3,17 +3,17 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { postsHref } from "@/lib/posts";
+import { needAccount } from "@/components/popups";
 
 /** Follow a topic, or one sub-topic, brand or shop: it moves up to "Your Topics" and its posts join "My feed". */
-export default function FollowButton({ topicId, name, slug, about, following, signedIn }: { topicId: number; name: string; slug: string; about: string | null; following: boolean; signedIn: boolean }) {
+export default function FollowButton({ topicId, name, about, following, signedIn }: { topicId: number; name: string; about: string | null; following: boolean; signedIn: boolean }) {
   const [on, setOn] = useState(following);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const router = useRouter();
 
   async function toggle() {
-    if (!signedIn) return router.push(`/sign-up?next=${encodeURIComponent(postsHref({ topic: slug, about }))}`);
+    if (!signedIn) return needAccount();
     setBusy(true);
     setFailed(false);
     const supabase = createClient();

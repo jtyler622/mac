@@ -5,6 +5,7 @@ import ChatTip from "./ChatTip";
 import SiteNav from "./SiteNav";
 import AdSlot from "./AdSlot";
 import NoticePopup from "./NoticePopup";
+import JoinPrompt from "./JoinPrompt";
 import BrandCloud from "./BrandCloud";
 
 /** Top bar on every inside page. Visitors see a shorter menu that invites them to sign up. */
@@ -30,6 +31,7 @@ export default function SiteHeader() {
     {/* Desktop ad slot: bottom left of the page, above the footer (hidden on phones and tablets). */}
     <AdSlot />
     <NoticePopup />
+    <JoinPrompt />
     </>
   );
 }

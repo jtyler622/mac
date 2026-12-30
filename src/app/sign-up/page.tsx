@@ -3,6 +3,8 @@ import GoogleButton from "@/components/GoogleButton";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { BIRTHDAY_COOKIE, parseBirthday } from "@/lib/age";
+import InviteGate from "@/components/InviteGate";
+import { checkInvite, savedInvite } from "@/lib/invite";
 import SignUpForm from "./SignUpForm";
 import BrandCloud from "@/components/BrandCloud";
 
@@ -14,7 +16,6 @@ export default function SignUpPage() {
       <div className="gate-card wide">
         <p className="brand"><BrandCloud /></p>
         <h1>Create your account</h1>
-        <GoogleButton next={"/onboarding"} />
         <Suspense fallback={<p className="muted">Loading…</p>}>
           <SignUpWithBirthday />
         </Suspense>
@@ -23,8 +24,16 @@ export default function SignUpPage() {
   );
 }
 
-/** Fills in the birthday the visitor gave at the age check. */
+/** New accounts need a friend's invite. Also fills in the birthday the visitor gave at the age check. */
 async function SignUpWithBirthday() {
   const birthday = parseBirthday((await cookies()).get(BIRTHDAY_COOKIE)?.value);
-  return <SignUpForm rememberedBirthday={birthday} />;
+  const { needed, inviter } = await checkInvite(await savedInvite());
+  if (needed && !inviter) return <InviteGate from="sign-up" />;
+  return (
+    <>
+      {inviter ? <p className="invited-by">💌 {inviter} invited you</p> : null}
+      <GoogleButton next={"/onboarding"} />
+      <SignUpForm rememberedBirthday={birthday} />
+    </>
+  );
 }

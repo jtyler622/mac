@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { needAccount } from "@/components/popups";
 import JointIcon from "@/components/JointIcon";
 import { createClient } from "@/lib/supabase/client";
 import { postError, type Post } from "@/lib/posts";
@@ -11,7 +11,6 @@ export default function VoteButtons({ post, signedIn }: { post: Post; signedIn: 
   const [vote, setVote] = useState(post.my_vote);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const router = useRouter();
   const likes = post.likes - (post.my_vote === 1 ? 1 : 0) + (vote === 1 ? 1 : 0);
   const dislikes = post.dislikes - (post.my_vote === -1 ? 1 : 0) + (vote === -1 ? 1 : 0);
 
@@ -24,7 +23,7 @@ export default function VoteButtons({ post, signedIn }: { post: Post; signedIn: 
   }
 
   async function press(which: 1 | -1) {
-    if (!signedIn) return router.push(`/sign-up?next=${encodeURIComponent(`/posts/${post.id}`)}`);
+    if (!signedIn) return needAccount();
     const before = vote;
     const next = vote === which ? 0 : which;
     setVote(next);
