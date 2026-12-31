@@ -2,12 +2,11 @@ import { isTeam } from "@/lib/posts";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Hearts from "@/components/Hearts";
-import { terpeneColor } from "@/lib/colors";
+import TerpeneCloud from "@/components/TerpeneCloud";
 import JointIcon from "@/components/JointIcon";
 import FavoriteStar from "@/components/FavoriteStar";
 import { activityLabel } from "@/lib/activities";
 import RecentStrains from "@/components/RecentStrains";
-import { terpeneHref } from "@/lib/terpenes";
 import type { RecentStrain } from "@/lib/recent";
 
 export type Terpene = { terpene_id: number; name: string; color: string | null; effects: string[]; five_heart_logs: number; source: string };
@@ -100,18 +99,15 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
             <ol className="terpene-list">
               {terps.map((t) => (
                 <li key={t.terpene_id}>
-                  <span className="terpene-dot" style={{ background: terpeneColor(t.color) }} aria-hidden="true" />
-                  <div>
-                    <p className="terpene-name">
-                      <Link href={terpeneHref(t.name)}>{t.name}</Link>
-                      {t.source === "learned" && (
-                        <span className="learned" title={`On ${t.five_heart_logs} of your 5-heart logs`}>
-                          {own ? "from your 5-heart logs" : "from 5-heart logs"}
-                        </span>
-                      )}
-                    </p>
-                    <div className="tags">{t.effects.map((e) => <span key={e} className="tag small">{e}</span>)}</div>
-                  </div>
+                  <p className="terpene-name">
+                    <TerpeneCloud name={t.name} color={t.color} />
+                    {t.source === "learned" && (
+                      <span className="learned" title={`On ${t.five_heart_logs} of your 5-heart logs`}>
+                        {own ? "from your 5-heart logs" : "from 5-heart logs"}
+                      </span>
+                    )}
+                  </p>
+                  <div className="tags">{t.effects.map((e) => <span key={e} className="tag small">{e}</span>)}</div>
                 </li>
               ))}
             </ol>
