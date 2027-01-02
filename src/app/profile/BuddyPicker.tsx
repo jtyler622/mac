@@ -30,21 +30,22 @@ export default function BuddyPicker({ buddies, using }: { buddies: OwnedBuddy[];
 
   return (
     <section className="card buddies-card" aria-labelledby="buddies-title">
-      <h2 id="buddies-title">Buddies</h2>
-      <p className="muted small">Tap a face to pick who hangs out on your page.</p>
+      <header>
+        <h2 id="buddies-title">Buddies</h2>
+        <Link href="/points" className="small" aria-label="Find more buddies in Points Place">Find more</Link>
+      </header>
       <ul className="buddy-faces">
         {buddies.map((b) => (
           <li key={b.name}>
             <button type="button" className="buddy-face" aria-pressed={picked === b.id} aria-disabled={pending} onClick={() => pick(b)}>
               {/* eslint-disable-next-line @next/next/no-img-element -- small local pictures */}
-              <img src={b.image_path} alt="" width={84} height={84} />
+              <img src={b.image_path} alt="" width={64} height={64} />
               <span>{b.name}</span>
             </button>
           </li>
         ))}
       </ul>
       <p className="small" role="status">{note}</p>
-      <Link href="/points" className="small">Find more buddies in Points Place</Link>
     </section>
   );
 }
