@@ -121,7 +121,7 @@ See [Pricing and spend limits](https://docs.aws.amazon.com/amplify/latest/usergu
 
 - `/journal/new` asks for a package scan or a strain name, then one tap (Smoked, Smoking or Edible). New names are
   added to the list on their own, and a scan's brand, terpenes and lab report are saved with the entry; `?full=1` is the whole form.
-- `check_ins` holds when to ask "How do you feel?" (20 minutes, 30 for an edible). `CheckInPrompt` asks on any page
+- `check_ins` holds when to ask "How do you feel?" (5 minutes, 30 for an edible). `CheckInPrompt` asks on any page
   once it's time.
 - Notifications: a timer in Supabase (`ping_check_ins`, every minute, free) calls `/api/check-ins` only when one is due,
   and `public/sw.js` shows it. The keys and the timer's password live in `push_settings`, which members can't read;

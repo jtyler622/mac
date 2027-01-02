@@ -13,7 +13,6 @@ import RecentStrains from "@/components/RecentStrains";
 import { fetchRecentStrains } from "@/lib/recent";
 import { cloudSizeCookie, readCloudSize } from "@/lib/cloud-size";
 import { feelingsFromLogs, matchTerpenes, type ProfileLog } from "@/lib/terpene-profile";
-import { LOG_METHODS } from "@/lib/check-in";
 import type { LibraryTerpene } from "@/lib/terpenes";
 import JournalView, { type JournalEntry } from "./JournalView";
 import PickedForYou from "./PickedForYou";
@@ -206,15 +205,16 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
 /** After a quick log: when we'll ask how they feel (CheckInPrompt), and the way to get that as a notification. */
 async function AskLater({ logId }: { logId: number }) {
   const supabase = await createClient();
-  const { data } = await supabase.from("check_ins").select("method").eq("log_id", logId).is("done_at", null).maybeSingle();
-  const method = LOG_METHODS.find((m) => m.key === data?.method);
+  const { data } = await supabase.from("check_ins").select("started_at, ask_at").eq("log_id", logId).is("done_at", null).maybeSingle();
+  // The database decides the wait, so read it from there.
+  const minutes = data && Math.round((Date.parse(data.ask_at) - Date.parse(data.started_at)) / 60000);
   return (
     <section className="ask-later" aria-label="Check-in">
-      {method
-        ? <p>We&apos;ll ask how you feel in <strong>{method.minutes} minutes</strong>, here on the site.</p>
+      {minutes
+        ? <p>We&apos;ll ask how you feel in <strong>{minutes} minutes</strong>, here on the site.</p>
         : <p>We couldn&apos;t set a reminder for this one.</p>}
-      {method && <NotifyButton />}
-      <p className="small"><Link href={`/journal/${logId}/feel`}>{method ? "Answer now" : "Add how you feel"}</Link></p>
+      {minutes && <NotifyButton />}
+      <p className="small"><Link href={`/journal/${logId}/feel`}>{minutes ? "Answer now" : "Add how you feel"}</Link></p>
     </section>
   );
 }

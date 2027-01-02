@@ -1713,6 +1713,9 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const file = readFileSync(path.join(root, "supabase/migrations/20261230000150_quick_log.sql"), "utf8");
   await db.exec("reset role");
   await db.exec(file); // safe to run twice
+  const shorter = readFileSync(path.join(root, "supabase/migrations/20270102000340_five_minute_check_in.sql"), "utf8");
+  await db.exec(shorter);
+  await db.exec(shorter); // safe to run twice
   const q1 = "00000000-0000-0000-0000-0000000092a1";
   const q2 = "00000000-0000-0000-0000-0000000092a2";
   await db.exec("update public.invite_settings set invite_only = false");
@@ -1746,7 +1749,7 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
     (select count(*)::int from public.log_tags t where t.log_id = l.id) as tags
     from public.strain_logs l join public.check_ins c on c.log_id = l.id where l.id = ${smoke}`)).rows[0];
   const gotCheck = JSON.stringify({ waits, snoozed, stopped, hidden, answered });
-  if (gotCheck === JSON.stringify({ waits: [20, 30], snoozed: 30, stopped: true, hidden: 0, answered: { hearts: null, notes: "kept", smell: "Pine", done: true, tags: 2 } })) console.log("ok  check-ins: 20 and 30 minutes, \"Not yet\" stops after about 3 hours, private, answers keep the rest of the entry");
+  if (gotCheck === JSON.stringify({ waits: [5, 30], snoozed: 30, stopped: true, hidden: 0, answered: { hearts: null, notes: "kept", smell: "Pine", done: true, tags: 2 } })) console.log("ok  check-ins: 5 and 30 minutes, \"Not yet\" stops after about 3 hours, private, answers keep the rest of the entry");
   else fail(`check-ins wrong: ${gotCheck}`);
 
   const auto = (id, above, below, tied) => one(`select public.place_log_auto(${id}, ${above ?? null}, ${below ?? null}, ${tied ?? null})::int`);
