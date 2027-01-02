@@ -53,7 +53,7 @@ const NOSE: Partial<Record<Anim, { dx: number; dy: number; x: number; y: number 
 };
 const TOP_ROOM = 84; // stays below the top bar
 const RIPPLE = ["#5fb9d6", "#8fd3e8", "#3f93b8"];
-const SMOKE = ["#f4f0ec", "#d9d3ce", "#857c75"];
+const SMOKE = ["#c9c5c2", "#aca7a4", "#6f6a68"]; // grey enough to show on white (JT, 2027-01-02)
 const TELL_AGAIN_MS = 25_000; // how long she swims before she comes up with the same "!"
 
 type Mode = "ground" | "deep" | "surface" | "face";
