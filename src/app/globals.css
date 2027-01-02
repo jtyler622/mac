@@ -266,15 +266,20 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 .tag.small { font-size: 0.75rem; padding: 3px 10px; }
 
 .terpene-card { display: grid; gap: 16px; }
-.profile-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+/* Both columns end level, so the Buddies box never goes past the user card (JT, 2027-01-01). */
+.profile-top { align-items: stretch; }
+.profile-card { align-content: start; }
+.profile-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.profile-side:has(.buddies-card) { grid-template-rows: auto 1fr; }
 /* Buddies on your own profile (JT, 2027-01-01): round faces, tap one to have that buddy on your page. */
-.buddies-card { display: grid; gap: 12px; border: 2px solid var(--olive); }
+.buddies-card { display: grid; align-content: start; gap: 12px; padding-block: 16px; border: 2px solid var(--olive); }
 .buddy-faces { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px 8px; }
+.buddies-card header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .buddies-card [role="status"]:empty { margin-top: -12px; }
-.buddy-face { display: grid; justify-items: center; align-content: start; gap: 8px; width: 100%; padding: 6px 2px; border: 0; border-radius: 16px; background: none; color: var(--text); font: inherit; font-size: 0.9rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
-.buddy-face img { width: 84px; height: 84px; border-radius: 50%; }
+.buddy-face { display: grid; justify-items: center; align-content: start; gap: 8px; width: 100%; padding: 6px 2px; border: 0; border-radius: 16px; background: none; color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.buddy-face img { width: 64px; height: 64px; border-radius: 50%; }
 .buddy-face:hover img { transform: scale(1.04); }
-.buddy-face[aria-pressed="true"] img { box-shadow: 0 0 0 3px var(--white), 0 0 0 7px var(--olive-dark); }
+.buddy-face[aria-pressed="true"] img { box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--olive-dark); }
 .buddy-face[aria-pressed="true"] span::after { content: " ✓"; }
 .buddy-face:focus-visible { outline: 3px solid var(--olive-dark); outline-offset: 2px; }
 .terpene-list { list-style: none; display: grid; gap: 16px; }
