@@ -266,6 +266,17 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 .tag.small { font-size: 0.75rem; padding: 3px 10px; }
 
 .terpene-card { display: grid; gap: 16px; }
+.profile-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+/* Buddies on your own profile (JT, 2027-01-01): round faces, tap one to have that buddy on your page. */
+.buddies-card { display: grid; gap: 12px; border: 2px solid var(--olive); }
+.buddy-faces { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px 8px; }
+.buddies-card [role="status"]:empty { margin-top: -12px; }
+.buddy-face { display: grid; justify-items: center; align-content: start; gap: 8px; width: 100%; padding: 6px 2px; border: 0; border-radius: 16px; background: none; color: var(--text); font: inherit; font-size: 0.9rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.buddy-face img { width: 84px; height: 84px; border-radius: 50%; }
+.buddy-face:hover img { transform: scale(1.04); }
+.buddy-face[aria-pressed="true"] img { box-shadow: 0 0 0 3px var(--white), 0 0 0 7px var(--olive-dark); }
+.buddy-face[aria-pressed="true"] span::after { content: " ✓"; }
+.buddy-face:focus-visible { outline: 3px solid var(--olive-dark); outline-offset: 2px; }
 .terpene-list { list-style: none; display: grid; gap: 16px; }
 /* Each terpene's name sits in a small oval cloud outlined in its color, in place of a dot (TerpeneCloud; JT, 2026-12-30). */
 .terp-oval { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; max-width: 100%; margin-left: -5px; padding: 0.6rem 1.5rem; border-radius: 999px; color: var(--text); line-height: 1.2; text-align: center; text-decoration: none; }
