@@ -15,7 +15,7 @@ export default function FriendsPage() {
   return (
     <>
       <SiteHeader />
-      <main className="page friends-page">
+      <main className="page cloud-page friends-page">
         <Suspense fallback={<p className="muted">Loading your circle…</p>}>
           <Friends />
         </Suspense>

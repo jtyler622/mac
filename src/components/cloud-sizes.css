@@ -1,4 +1,5 @@
 /* Strain clouds that shrink from one to four per row (JT's sketch, 2026-12-18). */
+/* Clouds have no width of their own, so a page of them needs the full width or it shrinks to its heading. */
 .cloud-page { width: 100%; }
 .clouds { list-style: none; display: grid; gap: 22px 28px; margin: 0 auto; align-items: start; }
 .clouds-a { grid-template-columns: minmax(0, 1fr); max-width: 660px; }

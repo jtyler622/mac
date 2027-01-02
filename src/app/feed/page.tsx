@@ -33,7 +33,7 @@ export default function FeedPage() {
   return (
     <>
       <SiteHeader />
-      <main className="page friends-page">
+      <main className="page cloud-page friends-page">
         <Suspense fallback={<p className="muted">Loading the feed…</p>}>
           <Feed />
         </Suspense>

@@ -17,7 +17,7 @@ export default function PostsPage({ searchParams }: PageProps<"/posts">) {
   return (
     <>
       <SiteHeader />
-      <main className="page posts-page">
+      <main className="page cloud-page posts-page">
         <Suspense fallback={<p className="muted">Loading posts…</p>}>
           <Board searchParams={searchParams} />
         </Suspense>
