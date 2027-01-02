@@ -31,6 +31,7 @@ export default function NotifyButton({ settings = false }: { settings?: boolean 
   if (state === "loading") return null;
   return (
     <div className="notify" aria-live="polite">
+      {state === "off" && !settings && <p className="small">Want it on your screen when the site is closed?</p>}
       {state === "off" && <button type="button" className="button-primary small-button" onClick={turnOn} disabled={busy}>🔔 Notify me</button>}
       {state === "on" && (
         <p className="small">

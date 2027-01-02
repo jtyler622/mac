@@ -26,7 +26,7 @@ export default function CheckInPrompt() {
     (async () => {
       const { data: auth } = await supabase.auth.getSession();
       if (!auth.session || stopped) return;
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("check_ins")
         .select("log_id, method, ask_at, strain_logs (strains (name))")
         .is("done_at", null)
@@ -34,9 +34,11 @@ export default function CheckInPrompt() {
         .order("ask_at")
         .limit(1);
       const next = (data as unknown as Row[] | null)?.[0];
-      if (!next || stopped) return;
-      const wait = new Date(next.ask_at).getTime() - Date.now();
-      if (wait <= 0) setDue(next);
+      if (stopped || error) return;
+      const wait = next ? new Date(next.ask_at).getTime() - Date.now() : 0;
+      // Nothing due also clears a card that was answered on another device.
+      setDue(next && wait <= 0 ? next : null);
+      if (!next || wait <= 0) return;
       // Still on this page when the time comes: ask then.
       else timer = setTimeout(() => !stopped && setDue(next), wait);
     })();
@@ -45,6 +47,17 @@ export default function CheckInPrompt() {
       clearTimeout(timer);
     };
   }, [checks]);
+
+  // Phones pause a page's timers while the screen is off or another app is open, so look again on the way back.
+  useEffect(() => {
+    const back = () => document.visibilityState === "visible" && again();
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("pageshow", back);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("pageshow", back);
+    };
+  }, [again]);
 
   useEffect(() => {
     if (!note) return;
