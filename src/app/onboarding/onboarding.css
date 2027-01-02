@@ -52,3 +52,6 @@
   .pc-nav button { padding-inline: 14px; }
 }
 .pc .invite-buttons { justify-content: center; }
+.pc-unsure { width: 100%; margin-top: 12px; }
+.pc-news { background: #fff; border: 1.5px solid #e8dcc6; border-radius: 18px; padding: 10px 16px; margin-bottom: 8px; color: var(--olive-dark); }
+.pc-later { color: #5a5640; display: grid; gap: 4px; justify-items: center; }

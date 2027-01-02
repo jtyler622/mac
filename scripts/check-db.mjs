@@ -467,6 +467,17 @@ await expectError(`select * from public.user_preferences`, "visitor reading cons
 await db.exec(`reset role;`);
 if (peeked === 0) console.log("ok  consumption methods are private to each person");
 else fail("another member can see consumption methods");
+// Profile setup: a person's own half-finished answers, and known "Unsure Yet" questions only.
+await as(b);
+await db.exec(`update public.user_preferences set setup_draft = '{"version":1,"step":"topics"}', unsure = '{strains,avatar}'`);
+await expectError(`update public.user_preferences set unsure = '{rocket}'`, "unknown Unsure Yet question");
+await expectError(`update public.user_preferences set setup_draft = to_jsonb(repeat('x', 9000))`, "oversized profile setup draft");
+const draftStep = await one(`select setup_draft->>'step' from public.user_preferences`);
+await as(a);
+const othersDraft = await one(`select count(*)::int from public.user_preferences where user_id = '${b}'`);
+await db.exec(`reset role;`);
+if (draftStep === "topics" && othersDraft === 0) console.log("ok  profile setup remembers where each person left off, privately");
+else fail(`profile setup draft wrong: ${JSON.stringify({ draftStep, othersDraft })}`);
 const fromStrains = kept.filter((r) => r.kind === "terpene");
 if (emptyOk === 0 && kept.some((r) => r.kind === "effect") && kept.some((r) => r.kind === "activity")
     && fromStrains.length > 0 && fromStrains.every((r) => r.source === "from_logs") && Number(fromStrains[0].terpene_id) === Number(expectTop))
@@ -1415,6 +1426,13 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   const names = (rows) => rows.filter((r) => r.name.startsWith("Zz ")).map((r) => r.name.slice(3));
   const blank = (await picks()).length;
   const forSleep = await picks("{Sleepy}");
+  await db.exec(`reset role; insert into public.profile_picks (user_id, kind, activity_id, rank) select '${uid(0)}', 'activity', id, 1 from public.activities where name = 'Dance'`);
+  await as(uid(0));
+  const danceOnly = (await picks()).length;
+  const sleepAndDance = await picks("{Sleepy}");
+  await db.exec(`delete from public.profile_picks where user_id = '${uid(0)}' and kind = 'activity'`);
+  if (danceOnly === 0 && sleepAndDance.map((r) => r.name).join() !== forSleep.map((r) => r.name).join()) console.log("ok  Picked for you: activities change the order, but never pick a strain by themselves");
+  else fail(`activities in Picked for you wrong: ${danceOnly}`);
   const sleepOk = forSleep.length > 0 && forSleep.every((r) => r.feelings.join() === "Sleepy");
   await db.exec(`insert into public.profile_picks (user_id, kind, terpene_id, rank)
     select '${uid(0)}', 'terpene', id, case name when 'Cedrene' then 1 else 2 end from public.terpenes where name in ('Cedrene', 'Guaiol')`);
