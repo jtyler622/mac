@@ -874,7 +874,7 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   // Dougy's points added a column to posts_page, so the first version can only go back in once that one is out.
   await db.exec("drop function public.posts_page(text, text, text, bigint, text, text, integer, integer)");
   await db.exec(readFileSync(path.join(root, "supabase/migrations/20261227000040_posts.sql"), "utf8"));
-  for (const f of ["180_dougy_points", "190_dougy_likes_more"]) await db.exec(readFileSync(path.join(root, `supabase/migrations/20261230000${f}.sql`), "utf8"));
+  for (const f of ["20261230000180_dougy_points", "20261230000190_dougy_likes_more", "20270102000320_quiet_buddy_points"]) await db.exec(readFileSync(path.join(root, `supabase/migrations/${f}.sql`), "utf8"));
   const [brands, dispos, movies] = [await topic("brands"), await topic("dispos"), await topic("movies")];
   await as(hal);
   res.noTopic = await refused(`select public.create_post(null, 'No topic here', 'hello')`);
@@ -1839,7 +1839,7 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
 {
   await db.exec("reset role");
   // Safe to run twice, and in one go the way the setup file does it.
-  const files = ["20261230000180_dougy_points.sql", "20261230000190_dougy_likes_more.sql"].map((f) => readFileSync(path.join(root, "supabase/migrations", f), "utf8"));
+  const files = ["20261230000180_dougy_points.sql", "20261230000190_dougy_likes_more.sql", "20270102000320_quiet_buddy_points.sql", "20270102000320_quiet_buddy_points.sql"].map((f) => readFileSync(path.join(root, "supabase/migrations", f), "utf8"));
   await db.exec(files.join("\n"));
   const id = (n) => `00000000-0000-0000-0000-0000000093${n}`;
   const [host, writer, other] = [id("c1"), id("c2"), id("c3")];
@@ -1908,6 +1908,13 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   seen.post = (await visit(host, o, [hiddenPost, post])) === `post${post}`;
   await as(host);
   seen.shownPost = await one(`select likes || ' ' || dougy from public.posts_page(null, null, 'new', null, 'all', null, 0, 50) where id = ${post}`);
+  // To the person who got it, other members and visitors it's an ordinary like.
+  seen.quietPost = [];
+  for (const who of [other, writer, null]) {
+    await db.exec("reset role");
+    if (who) await as(who); else await db.exec("set role anon; select set_config('request.jwt.claims', '{}', false)");
+    seen.quietPost.push(await one(`select likes || ' ' || dougy from public.posts_page(null, null, 'new', null, 'all', null, 0, 50) where id = ${post}`));
+  }
   await db.exec("reset role");
   seen.others = await online(host, 60, w);
   seen.onlyFits = [await wasLiked(w), await wasLiked(o)];
@@ -1919,9 +1926,15 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   // One writer gets at most 10 a day from everyone else, however many people he's with.
   for (const who of crowd) { await visit(who, []); await online(who, 28, w); }
   seen.perWriter = await wasLiked(w);
-  const liked = await one(`select log_id from public.buddy_gifts where to_user = '${writer}' limit 1`);
+  const liked = await one(`select log_id from public.buddy_gifts where to_user = '${writer}' and with_user = '${host}' limit 1`);
   await as(host);
   seen.shownLog = await one(`select joint_points || ' ' || dougy from public.log_cards where log_id = ${liked}`);
+  seen.quietLog = [];
+  for (const who of [writer, other]) {
+    await as(who);
+    seen.quietLog.push(await one(`select joint_points || ' ' || dougy from public.log_cards where log_id = ${liked}`), Number(await one(`select count(*) from public.buddy_gifts where log_id = ${liked}`)));
+  }
+  await as(host);
   await expectError(`select public.buddy_match('${writer}', 'log', ${liked})`, "asking what fits someone else");
   await db.exec("reset role");
   seen.wait = wait >= 60 && wait <= 4.5 * 60 * 1.6;
@@ -1957,10 +1970,10 @@ else fail(`how high wrong: ${JSON.stringify(hhRes)}`);
   await db.exec("reset role");
   await db.exec(`delete from auth.users where id in (${everyone.map((u) => `'${u}'`).join()})`);
   const got = JSON.stringify(seen);
-  const want = JSON.stringify({ notAtOnce: "-", nothingYet: "-", waited: true, visit: [3, 0, 1, 0, 1, 0], ownDay: 10, noFit: "-", post: true, shownPost: "1 true",
-    others: 10, onlyFits: [10, 0], team: "-", perWriter: 10, shownLog: "1 true", wait: true, comments: [[true], 1], commentAgain: 1, pages: [1, 0, 2],
+  const want = JSON.stringify({ notAtOnce: "-", nothingYet: "-", waited: true, visit: [3, 0, 1, 0, 1, 0], ownDay: 10, noFit: "-", post: true, shownPost: "1 true", quietPost: ["1 false", "1 false", "1 false"],
+    others: 10, onlyFits: [10, 0], team: "-", perWriter: 10, shownLog: "1 true", quietLog: ["1 false", 0, "1 false", 0], wait: true, comments: [[true], 1], commentAgain: 1, pages: [1, 0, 2],
     pagesNextDay: 1, surprise: [2, 0, 0], privateSurprise: 0, off: "-" });
-  if (got === want) console.log("ok  Dougy's Joint Points: 3 to 5 of their own a visit, others' that fit, first comment of the day, every page, and inside every limit");
+  if (got === want) console.log("ok  Dougy's Joint Points: 3 to 5 of their own a visit, others' that fit, first comment of the day, every page, inside every limit, and ordinary to everyone but the member he's with");
   else fail(`Dougy's Joint Points wrong: ${got}`);
 }
 
