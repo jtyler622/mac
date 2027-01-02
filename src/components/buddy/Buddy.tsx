@@ -117,12 +117,13 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
   const body = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const ripples = useRef<HTMLCanvasElement>(null); // Sheila's water, or the mountain and his sky
+  const behind = useRef<HTMLCanvasElement>(null); // what flies past the mountain, behind the page
   const tap = useRef<HTMLButtonElement>(null);
   const walker = useRef<Mover | null>(null);
   const { name, animal } = BUDDIES[who];
   const [userId, setUserId] = useState<string | null>(null);
   const [waiting, setWaiting] = useState<Tip | null>(null); // the tip behind the "!"
-  const [open, setOpen] = useState<{ tip: Tip | null; left: number; below: boolean; beside: boolean; side: "left" | "right" | null } | null>(null);
+  const [open, setOpen] = useState<{ tip: Tip | null; left: number; below: boolean; beside: boolean; side: "left" | "right" | null; greet: boolean } | null>(null);
   const [news, setNews] = useState(0); // goes up when he has liked something of theirs
   const stay = useBuddyStay() === true;
   const isOpen = open !== null;
@@ -131,7 +132,7 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
   // Before the page is painted, so he's never seen anywhere but where he was on the last one.
   useLayoutEffect(() => {
     const w = who === "mountain"
-      ? new Mountain(layer.current!, body.current!, ripples.current!)
+      ? new Mountain(layer.current!, body.current!, ripples.current!, behind.current!)
       : who === "sheila"
       ? new Swimmer(layer.current!, body.current!, canvas.current!, ripples.current!)
       : new Walker(layer.current!, body.current!, canvas.current!);
@@ -255,10 +256,16 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
     if (refocus) tap.current?.focus();
   }, []);
   useEffect(() => onOtherPopup("buddy", () => close(false)), [close]);
+  // The mountain's box doesn't close when he's tapped again, so a tap anywhere else does it.
+  useEffect(() => {
+    if (!isOpen || who !== "mountain") return;
+    const away = (e: PointerEvent) => !layer.current?.contains(e.target as Node) && close(false);
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [isOpen, who, close]);
   useEffect(() => {
     busy.current = isOpen || stay;
     walker.current?.hold(isOpen || stay);
-    if (!isOpen) walker.current?.quiet?.();
     // He moves for everyone, with Reduce Motion on too (JT, 2026-12-30). There, Stay put stops him completely.
     walker.current?.freeze(stay && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, [isOpen, stay]);
@@ -277,17 +284,20 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
   }
 
   function talk() {
-    if (open) return close(true);
+    // The mountain's box stays while he's being tapped: every tap counts towards his next weather.
+    const first = walker.current?.tap?.();
+    if (open && first === undefined) return close(true);
+    if (open) return setOpen({ ...open, greet: false });
     announcePopup("buddy");
     // Keep the bubble inside the window: over his head, or under him when he's up high.
     const box = body.current!.getBoundingClientRect();
-    const width = Math.min(300, window.innerWidth - 24);
+    const width = Math.min(250, window.innerWidth - 24);
     const x = Math.max(12, Math.min(document.documentElement.clientWidth - width - 12, box.left + box.width / 2 - width / 2));
     // The mountain is so big that it goes next to his peak instead, on the side with the most room.
     const wide = document.documentElement.clientWidth;
     const beside = who === "mountain" && wide >= 700;
-    const next = box.left + box.width / 2 > wide / 2 ? box.width * 0.29 - width : box.width * 0.7;
-    setOpen({ tip: waiting, left: beside ? next : x - box.left, below: who !== "mountain" && box.top < 290, beside, side: walker.current?.side?.() ?? null });
+    const next = box.left + box.width / 2 > wide / 2 ? box.width * 0.24 - width : box.width * 0.76;
+    setOpen({ tip: waiting, left: beside ? next : x - box.left, below: who !== "mountain" && box.top < 290, beside, side: walker.current?.side?.() ?? null, greet: first !== false });
     if (waiting && userId) markSeen(userId, waiting.key);
     setWaiting(null);
     walker.current?.talk();
@@ -303,6 +313,8 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
 
   const called = animal ? `${name} the ${animal}` : name;
   return (
+    <>
+    {who === "mountain" && <canvas ref={behind} className="buddy-behind" aria-hidden="true" />}
     <div ref={layer} className="buddy-layer" style={{ position: "fixed", bottom: 0 }}>
       {who === "sheila" && <canvas ref={ripples} className="buddy-water" aria-hidden="true" />}
       {who === "mountain" && <canvas ref={ripples} className="buddy-sky" aria-hidden="true" />}
@@ -323,21 +335,23 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
         {waiting && !open && <span className="buddy-alert" aria-hidden="true">!</span>}
         {gifting && <Sparkles key={open?.tip?.key} x="50%" y="34%" />}
         {open && (
-          <Bubble key={open.tip?.key ?? "hello"} who={who} tip={open.tip} member={userId !== null} left={open.left} place={open.beside ? " beside" : open.below ? " below" : ""} side={open.side} onSlide={slide} stay={stay} onStay={() => setBuddyStay(!stay)} onClose={close} />
+          <Bubble key={open.tip?.key ?? "hello"} who={who} tip={open.tip} member={userId !== null} left={open.left} place={open.beside ? " beside" : open.below ? " below" : ""} side={open.side} greet={open.greet} onSlide={slide} stay={stay} onStay={() => setBuddyStay(!stay)} onClose={close} />
         )}
       </div>
       <p className="sr-only" role="status">{waiting ? `${name} has something for you.` : ""}</p>
     </div>
+    </>
   );
 }
 
-function Bubble({ who, tip, member, left, place, side, onSlide, stay, onStay, onClose }: {
+function Bubble({ who, tip, member, left, place, side, greet, onSlide, stay, onStay, onClose }: {
   who: BuddyName;
   tip: Tip | null;
   member: boolean;
   left: number;
   place: string;
   side: "left" | "right" | null; // where the mountain stands
+  greet: boolean; // false: only the name and the buttons
   onSlide: () => void;
   stay: boolean;
   onStay: () => void;
@@ -373,8 +387,8 @@ function Bubble({ who, tip, member, left, place, side, onSlide, stay, onStay, on
       <button type="button" className="buddy-close" aria-label={`Close ${name}'s speech bubble`} onClick={() => onClose(true)}>×</button>
       {tip ? (
         <p>{tip.text}</p>
-      ) : member ? (
-        <p>Hey! I look for strains and people that fit your Terpene Profile. When you see a <strong>!</strong> over my head, tap me.</p>
+      ) : !greet ? null : member ? (
+        <p>Hey! {side ? <>I&apos;m {name}. </> : null}I look for strains and people that fit your Terpene Profile. When you see a <strong>!</strong> over my head, tap me.</p>
       ) : (
         <p>Hey! I&apos;m {name}. Make an account and I&apos;ll look for strains that fit you.</p>
       )}
@@ -401,7 +415,7 @@ function Bubble({ who, tip, member, left, place, side, onSlide, stay, onStay, on
         <button type="button" className="link-button" aria-pressed={stay} onClick={onStay}>{stay ? `Let ${them} move` : "Stay put"}</button>
         <button type="button" className="link-button" onClick={() => setBuddyHidden(true)}>Hide {name}</button>
       </div>
-      <p className="muted" style={{ fontSize: "0.78rem" }}>You can change this any time at the bottom of the page.</p>
+      {greet && <p className="muted buddy-note">You can change this any time at the bottom of the page.</p>}
     </section>
   );
 }

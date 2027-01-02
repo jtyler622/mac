@@ -694,5 +694,5 @@
 .rooms-sched-privacy input { width: auto; padding: 0; border: 0; }
 
 /* The buddies' show in a sesh of two (SeshBuddies.tsx): over the bottom of the video, and every tap goes through it. */
-.sr-buddies { position: absolute; left: 50%; bottom: 96px; width: 480px; transform: translateX(-50%); z-index: 3; pointer-events: none; image-rendering: pixelated; }
-@media (max-width: 700px), (max-height: 700px) { .sr-buddies { width: 320px; bottom: 72px; } }
+.sr-buddies { position: absolute; left: 50%; bottom: 96px; width: 405px; transform: translateX(-50%); z-index: 3; pointer-events: none; image-rendering: pixelated; }
+@media (max-width: 700px), (max-height: 700px) { .sr-buddies { width: 270px; bottom: 72px; } }

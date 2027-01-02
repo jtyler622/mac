@@ -529,7 +529,7 @@ export class Swimmer implements Mover {
   }
 
   private resize = () => {
-    this.scale = this.width() < 700 ? 1.5 : 2;
+    this.scale = this.width() < 700 ? 1.25 : 1.5; // about as big as Dougy (JT, 2027-01-01)
     this.body.style.width = this.body.style.height = `${N * this.scale}px`;
     this.ripples.style.width = this.ripples.style.height = `${WATER * this.scale}px`;
     this.fit();

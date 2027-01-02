@@ -4,6 +4,10 @@ import os,random
 from PIL import Image as _I,ImageDraw as _D
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else '/tmp','pix.py')).read())
 OLD=glacier
+# sheets.py draws him smaller than the plan below, with pixels as big as Dougy's: every point times K, and OY further down
+K,OY=globals().get('K',1),globals().get('OY',0)
+if K!=1:W,H,GY=math.ceil(224*K),math.ceil(174*K+OY+2),172*K+OY;Y,X=np.mgrid[0:H,0:W]+.5
+fit=lambda p:[(float(x)*K,float(y)*K+OY) for x,y in p]
 ROCK=[rgb(c) for c in('173642','1f5567','2b7c90','4aa5b5','8ad0d2')]  # crease, shade, middle, sun, ridge edge
 ICY=[rgb(c) for c in('1f5567','8fa9d8','c3d6f2','ffffff','ffffff')]   # the same planes under snow
 CAP=[rgb(c) for c in('5f87a8','93b2cc','b9d0e0','fffaf0','ffffff')]
@@ -19,7 +23,7 @@ def rough(p,amp=.13,least=5,closed=False):
     for a,b in zip(q,q[1:]):o+=go(a,b)
     return o+([] if closed else [q[-1]])
 def poly(p,amp=.13):
-    i=_I.new('1',(W,H));_D.Draw(i).polygon([(round(x),round(y)) for x,y in rough([(float(x),float(y)) for x,y in p],amp,closed=True)],fill=1);return np.array(i)
+    i=_I.new('1',(W,H));_D.Draw(i).polygon([(round(x),round(y)) for x,y in rough(fit(p),amp,closed=True)],fill=1);return np.array(i)
 TOP=(110,40)
 LEFT=[TOP,(102,51),(96,57),(91,68),(83,75),(78,87),(69,95),(64,107),(52,118),(45,130),(32,141),(21,153),(9,166)]
 RIGHT=[TOP,(117,50),(122,54),(128,66),(136,71),(142,84),(152,92),(158,105),(169,115),(177,129),(190,139),(199,153),(211,166)]
@@ -50,16 +54,16 @@ TOPR=[(137,73),(131,77),(129,84),(121,89),(117,94),(114,101),(107,108)]
 ONE=[[(107,108),(106,115),(110,123),(109,131),(103,139),(102,148),(108,157),(107,164),(104,173)]]
 LEGS=[[(107,108),(99,114),(96,122),(94,131),(85,139),(82,147),(81,156),(73,164),(71,173)],[(107,108),(113,114),(115,124),(122,131),(124,140),(125,149),(134,157),(137,164),(138,173)]]
 def near(p):
-    p=spl(p);L=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];d=np.hypot(X[...,None]-p[:,0],Y[...,None]-p[:,1]);k=d.argmin(2)
+    p=spl(fit(p));L=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];d=np.hypot(X[...,None]-p[:,0],Y[...,None]-p[:,1]);k=d.argmin(2)
     return d.min(2),L[k],X-p[k,0],L[-1]
 def peak(f=0,split=False,icy=False,cap=False):
     body=poly(BODY);lev=np.full((H,W),2)
     for t,p in PLANES+CUTS:lev[poly(p,.17)]=t
     i=_I.new('L',(W,H));d=_D.Draw(i)
-    for r in RIDGE:d.line([(round(x),round(y)) for x,y in rough([(float(x),float(y)) for x,y in r],.17)],fill=1)
+    for r in RIDGE:d.line([(round(x),round(y)) for x,y in rough(fit(r),.17)],fill=1)
     e=(np.array(i)>0)&(lev!=1)&(nz(X//5,Y//6,5)>.35);lev[e]=4
     i=_I.new('L',(W,H));d=_D.Draw(i)
-    for r in CREASE:d.line([(round(x),round(y)) for x,y in rough([(float(x),float(y)) for x,y in r],.2,4)],fill=1,width=2)
+    for r in CREASE:d.line([(round(x),round(y)) for x,y in rough(fit(r),.2,4)],fill=1,width=2 if K>.8 else 1)
     lev[np.array(i)>0]=0
     a=np.zeros((H,W,4),np.uint8)
     def fill(m,ra,l):a[m]=np.c_[np.array(ra,np.uint8)[l[m]],np.full(m.sum(),255)]
@@ -70,11 +74,12 @@ def peak(f=0,split=False,icy=False,cap=False):
         l[poly([(117,58),(120,66),(118,76),(115,68)])]=2;fill(sn,CAP,l)
     if not icy:
         for gx,gy,rx,ry in GRASS_:
-            t=Y-gy-np.round((X-gx)*(.3 if gx>110 else -.3)/2)*2;top=ry*np.sqrt(np.clip(1-((X-gx)/rx)**2,0,1))*(.55+.9*nz(X//2,0,int(gx)))
+            side=.3 if gx>110 else -.3;(gx,gy),=fit([(gx,gy)]);rx,ry=rx*K,ry*(.5+K/2)
+            t=Y-gy-np.round((X-gx)*side/2)*2;top=ry*np.sqrt(np.clip(1-((X-gx)/rx)**2,0,1))*(.55+.9*nz(X//2,0,int(gx)))
             m=(t>-top)&(t<=np.round(1+1.5*nz(X//3,1,int(gx))))&(abs(X-gx)<rx)&body;fill(m,GR,np.where(t>0,0,np.where(t<1.6-top,2,1)))
-    D,A,S,L=near(TOPR);wd=1.6+1.5*A/L
+    D,A,S,L=near(TOPR);ww=.25+.75*K;wd=(1.6+1.5*A/L)*ww
     for p in(LEGS if split else ONE):
-        dd,aa,ss,l2=near(p);n=dd<D;D=np.where(n,dd,D);A=np.where(n,aa+L,A);S=np.where(n,ss,S);wd=np.where(n,3.1+(.6 if split else 1.5)*np.clip(aa/l2,0,1),wd)
+        dd,aa,ss,l2=near(p);n=dd<D;D=np.where(n,dd,D);A=np.where(n,aa+L,A);S=np.where(n,ss,S);wd=np.where(n,(3.1+(.6 if split else 1.5)*np.clip(aa/l2,0,1))*ww,wd)
     wd=wd+(nz(np.floor(A/7),0,71)-.5)*1.1
     w=(D<wd)&body;bank=(D>=wd)&(D<wd+1.1)&body;fl=(A-f*2+np.floor(nz(np.round(S/1.6),0,4)*16))%16
     l=np.where(fl<5.5,3,np.where(S>1.4,1,2));l[bank]=0;fill(w|bank,WAT,l)
