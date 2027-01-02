@@ -101,7 +101,7 @@ export default function PointsShop({
       <section id="buy-points" className="pp-section pp-buy" aria-label="Buy Joint Points">
         <h2>Buy Joint Points</h2>
         <p className="muted small">
-          Earn Joint Points by logging strains, getting them on your logs, posts and live sesh comments, catching ducks in Live Sesh, and inviting friends with your personal link. Buying points with a card is coming soon.
+          Earn Joint Points by logging strains, checking in once a day on your journal, getting them on your logs, posts and live sesh comments, catching ducks in Live Sesh, and inviting friends with your personal link. Buying points with a card is coming soon.
         </p>
         <span className="button-ghost pp-merch-soon" aria-disabled="true">💳 Coming soon</span>
       </section>

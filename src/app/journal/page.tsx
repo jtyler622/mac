@@ -15,6 +15,8 @@ import { cloudSizeCookie, readCloudSize } from "@/lib/cloud-size";
 import { feelingsFromLogs, matchTerpenes, type ProfileLog } from "@/lib/terpene-profile";
 import type { LibraryTerpene } from "@/lib/terpenes";
 import JournalView, { type JournalEntry } from "./JournalView";
+import MyJar from "./jar/MyJar";
+import { loadJars } from "./jar/load";
 import PickedForYou from "./PickedForYou";
 import TerpeneProfile from "./TerpeneProfile";
 
@@ -126,6 +128,15 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
     />
   );
 
+  const jars = entries.length > 0
+    ? await loadJars(supabase, auth.claims.sub, {
+      effects: (effects ?? []) as { id: number; name: string }[],
+      goals,
+      entries: new Map(entries.map((e, i) => [e.id, { terpenes: logs[i].terpenes, feelings: logs[i].effects }])),
+      knownFor: new Map(terpenes.map((t) => [t.name, t.known_for])),
+    })
+    : null;
+
   const picked = <Suspense fallback={null}><PickedForYou userId={auth.claims.sub} goals={goals} /></Suspense>;
 
   const sizeChoice = readCloudSize((await cookies()).get(cloudSizeCookie("journal"))?.value);
@@ -180,13 +191,14 @@ async function Journal({ searchParams }: { searchParams: PageProps<"/journal">["
   return (
     <>
       {Number.isInteger(rankId) && rankId > 0 && <RankLoader logId={rankId} userId={auth.claims.sub} />}
-      <JournalView entries={items} sort={top ? "top" : "new"} sizeChoice={sizeChoice}>
+      <JournalView entries={items} sort={top ? "top" : "new"} sizeChoice={sizeChoice} inJars={jars?.open.map((j) => j.strainId) ?? null}>
         {posted && (
           <p className="posted-note" role="status">
             <JointIcon /> <strong>+1 Joint Point</strong> for posting! Spend them in <Link href="/points">Points Place</Link>.
           </p>
         )}
         {posted && Number.isInteger(askId) && askId > 0 && <AskLater logId={askId} />}
+        {jars && <MyJar jars={jars} effects={(effects ?? []) as { id: number; name: string }[]} recent={recent} />}
         {terpeneProfile}
         {picked}
         {top3}

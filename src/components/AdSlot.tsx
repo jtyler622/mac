@@ -13,24 +13,24 @@ const DESKTOP = "(min-width: 1100px)";
 // Tall ads (300x600, 160x600) only when the window is tall enough to show them whole.
 const TALL_OK = 560;
 
-/** Rotating ad slot, bottom-left on desktop. Ads come from the `ads` table; with none running, it shows a house ad. */
-export default function AdSlot() {
+/** Rotating ad slot, bottom-left on desktop, or in the page itself on phones and tablets (inline). Ads come from the `ads` table; with none running, it shows a house ad. */
+export default function AdSlot({ inline = false }: { inline?: boolean }) {
   const [ads, setAds] = useState<Ad[] | null>(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [hovering, setHovering] = useState(false);
   const counted = useRef(new Set<number>());
 
-  // Load running ads once, only on desktop.
+  // Load running ads once, only where this slot shows.
   useEffect(() => {
-    if (!window.matchMedia(DESKTOP).matches) return;
+    if (window.matchMedia(DESKTOP).matches === inline) return;
     let gone = false;
     createClient()
       .from("ads")
       .select("id, advertiser, image_url, link_url, alt_text, width, height, weight")
       .then(({ data }) => {
         if (gone) return;
-        const fits = ((data ?? []) as Ad[]).filter((a) => a.height < 600 || window.innerHeight >= TALL_OK);
+        const fits = ((data ?? []) as Ad[]).filter((a) => a.height < 600 || !inline && window.innerHeight >= TALL_OK);
         // Heavier weight = more turns in the rotation; shuffle so no one is always first.
         const pool = fits.flatMap((a) => Array.from({ length: a.weight }, () => a)).sort(() => Math.random() - 0.5);
         // People who prefer less motion get a still ad they can step through by hand.
@@ -38,7 +38,7 @@ export default function AdSlot() {
         setAds(pool);
       });
     return () => { gone = true; };
-  }, []);
+  }, [inline]);
 
   const current = ads && ads.length > 0 ? ads[index % ads.length] : null;
 
@@ -60,7 +60,7 @@ export default function AdSlot() {
 
   return (
     <aside
-      className="ad-rail"
+      className={inline ? "ad-inline" : "ad-rail"}
       aria-label="Advertisement"
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}

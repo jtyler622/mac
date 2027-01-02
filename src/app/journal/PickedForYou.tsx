@@ -9,7 +9,7 @@ import "./picked-for-you.css";
  * terpenes, feelings, ratings and how they consume. The matching rules are picked_for_you() in
  * supabase/migrations/20261230000160_picked_for_you.sql; no AI is involved.
  */
-export default async function PickedForYou({ userId, goals }: { userId: string; goals: string[] }) {
+export default async function PickedForYou({ userId, goals, quiet = false }: { userId: string; goals: string[]; /** Show nothing when there are no picks. */ quiet?: boolean }) {
   const supabase = await createClient();
   const [{ data, error }, { data: prefs }] = await Promise.all([
     supabase.rpc("picked_for_you", { goals }),
@@ -18,6 +18,7 @@ export default async function PickedForYou({ userId, goals }: { userId: string; 
   // Needs supabase-m22-picked-for-you.sql; without it, the row stays away.
   if (error) return null;
   const picks = (data ?? []) as Pick[];
+  if (quiet && picks.length === 0) return null;
   const forms = lookFor((prefs?.consumption_methods ?? []) as string[]);
 
   return (

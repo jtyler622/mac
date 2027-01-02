@@ -2052,6 +2052,63 @@ for (const [name, sql] of [["Dougy", "20261230000200_dougy_picture.sql"], ["Shei
   else fail(`Indica Mountain wrong: ${JSON.stringify(got)}`);
 }
 
+// "In my jar": one jar per strain, one check-in a day, 1 point a day for either answer, and only the owner sees it.
+// The question of the day is posted once, by a team account, and only when there is one.
+{
+  const [u, v, team] = ["f1", "f2", "f3"].map((n) => `00000000-0000-0000-0000-0000000093${n}`);
+  // Checks above re-run older points files, so this one goes last again.
+  await db.exec("reset role; update public.invite_settings set invite_only = false");
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20270102000360_in_my_jar.sql"), "utf8"));
+  for (const [id, name] of [[u, "jar_owner"], [v, "jar_other"]]) await db.exec(signUp(id, name, "1990-01-01"));
+  const s = await one("select min(id)::int from public.strains");
+  const log = await one(`insert into public.strain_logs (user_id, strain_id) values ('${u}', ${s}) returning id::int`);
+  await as(u);
+  const day = "(now() at time zone 'utc')::date";
+  const points = async () => { await db.exec("reset role"); const n = await one(`select public.points_earned('${u}')`); await as(u); return n; };
+  const got = [await points()];
+  await db.exec(`select public.start_check_in(${log}, 'edible')`);
+  got.push(await one("select count(*)::int from public.jars"));
+  await db.exec(`reset role; delete from public.check_ins where log_id = ${log}`);
+  await as(u);
+  await db.exec(`select public.start_check_in(${log}, 'smoked')`);
+  const jar = await one("select min(id)::int from public.jars");
+  got.push((await one(`select public.open_jar(${log})::int`)) === jar);
+  await db.exec(`select public.jar_check_in(null, ${day}, 9)`);
+  got.push(await points());
+  await db.exec(`select public.jar_check_in(${jar}, ${day}, 21, '{1,2}')`);
+  await db.exec(`select public.jar_check_in(${jar}, ${day}, 22, '{2}')`);
+  got.push(await points(), await one("select string_agg(hour || ':' || effect_ids::text, ',') from public.jar_check_ins"));
+  await expectError(`select public.jar_check_in(${jar}, ${day} + 5, 9, '{1}')`, "a check-in on a made-up day");
+  await expectError(`select public.jar_check_in(${jar}, ${day}, 9, '{}')`, "a jar check-in with no feeling");
+  await expectError(`insert into public.daily_check_ins values ('${u}', current_date - 1)`, "giving yourself daily points");
+  await as(v);
+  got.push(await one("select count(*)::int from public.jars"), await one("select count(*)::int from public.jar_check_ins"));
+  await expectError(`select public.jar_check_in(${jar}, ${day}, 9, '{1}')`, "checking in to someone else's jar");
+  await expectError(`select public.close_jar(${jar})`, "emptying someone else's jar");
+  got.push((await db.query("select * from public.today_question()")).rows.length);
+  await db.exec("reset role");
+  await db.exec(signUp(team, "tratra", "1990-01-01"));
+  await db.exec(`update public.profiles set is_demo = true where id = '${team}'`);
+  await as(v);
+  const q = (await db.query("select * from public.today_question()")).rows[0];
+  await db.exec(`select public.add_post_comment(${q.post_id}, 'The Princess Bride')`);
+  const again = (await db.query("select * from public.today_question()")).rows[0];
+  got.push(again.post_id === q.post_id, again.answers, again.answered, again.latest[0]?.body);
+  await as(u);
+  await db.exec(`select public.close_jar(${jar}); select public.rate_jar(${jar}, 'yes')`);
+  await expectError(`select public.jar_check_in(${jar}, ${day}, 9, '{1}')`, "checking in to an empty jar");
+  got.push(await points());
+  await db.exec(`reset role; delete from public.strain_logs where id = ${log}`);
+  await as(u);
+  got.push(await one("select count(*)::int from public.jars"), await points());
+  await db.exec(`reset role; update public.daily_questions set asked_on = null; delete from auth.users where id in ('${u}', '${v}', '${team}')`);
+  await db.exec(readFileSync(path.join(root, "supabase/migrations/20270102000360_in_my_jar.sql"), "utf8"));
+  if ((await one("select count(*)::int from public.daily_questions")) !== 60) fail("running the jar file twice should keep 60 questions");
+  const want = [1, 0, true, 2, 2, "21:{2}", 0, 0, 0, true, 1, true, "The Princess Bride", 2, 0, 1];
+  if (JSON.stringify(got) === JSON.stringify(want)) console.log("ok  jars are private, pay 1 point a day either way, and the daily question is posted once");
+  else fail(`In my jar wrong: ${JSON.stringify(got)}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");

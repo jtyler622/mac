@@ -1,3 +1,4 @@
+import { localNow } from "@/lib/jar";
 import type { createClient } from "@/lib/supabase/client";
 
 /**
@@ -7,6 +8,7 @@ import type { createClient } from "@/lib/supabase/client";
 export type Tip =
   | { kind: "strain"; key: string; strainId: number; strain: string; text: string; strong: boolean }
   | { kind: "member"; key: string; username: string; name: string; text: string }
+  | { kind: "jar"; key: string; text: string }
   | { kind: "gift"; key: string; href: string | null; text: string };
 
 type CircleRow = {
@@ -53,12 +55,25 @@ export async function loadGifts(supabase: ReturnType<typeof createClient>, userI
   });
 }
 
+/** "How's it treating you today?", once a day, when something is in their jar and they haven't checked in. */
+async function jarTip(supabase: ReturnType<typeof createClient>, userId: string): Promise<Tip[]> {
+  const { day } = localNow();
+  const [jars, today] = await Promise.all([
+    supabase.from("jars").select("strains (name)").eq("user_id", userId).is("closed_at", null).order("id", { ascending: false }).limit(1),
+    supabase.from("jar_check_ins").select("id").eq("user_id", userId).eq("day", day).limit(1),
+  ]);
+  const name = (jars.data as unknown as { strains: { name: string } | null }[] | null)?.[0]?.strains?.name;
+  if (!name || today.error || today.data.length) return [];
+  return [{ kind: "jar", key: `j${day}`, text: `How's ${name} treating you today? Check in on your jar and it'll tell you something new. Days off count too!` }];
+}
+
 /**
  * Up to a handful of tips, taking turns: a friend's strain, a strain that fits, then a member with the same terpenes.
  * Joint Points from him come first. Uses the same matching as My Circle, Picked for you and Suggested friends. Anything that fails is just left out.
  */
 export async function loadTips(supabase: ReturnType<typeof createClient>, userId: string): Promise<Tip[]> {
   const gifts = loadGifts(supabase, userId).catch(() => []);
+  const jar = jarTip(supabase, userId).catch(() => []);
   const { data: effects } = await supabase
     .from("profile_picks").select("effects (name)").eq("user_id", userId).eq("kind", "effect").order("rank");
   const goals = ((effects ?? []) as unknown as { effects: { name: string } | null }[]).flatMap((e) => (e.effects ? [e.effects.name] : []));
@@ -91,7 +106,7 @@ export async function loadTips(supabase: ReturnType<typeof createClient>, userId
     text: `${p.display_name} matches your profile! They've been logging strains with ${onProfile(p.shared_terpenes)}.`,
   }));
 
-  const tips: Tip[] = await gifts;
+  const tips: Tip[] = [...(await gifts), ...(await jar)];
   for (let i = 0; i < 6; i++) for (const row of [friends, strains, members]) if (row[i]) tips.push(row[i]);
   return tips.filter((t, i) => tips.findIndex((o) => o.key === t.key) === i);
 }

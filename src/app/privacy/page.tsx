@@ -23,6 +23,9 @@ export default function PrivacyPage() {
           your To Try list, profile picks, avatar, friends, Joint Points and anything else you post.</li>
         <li><strong>Quick logs:</strong> when you tap Smoked, Smoking or Edible, we keep which one and the time, so we know when
           to ask how you feel. Only you can see that.</li>
+        <li><strong>Your jar:</strong> when you check in on a strain, we keep the feelings you pick, the day and the hour, and the
+          days you say you&apos;re not having any. Only you can see that. Your answers to the daily question are comments on
+          Posts, so everyone can see those.</li>
         <li><strong>Notifications:</strong> if you turn them on, we keep the address your browser gives us for sending them to
           that device. We delete it when you turn them off or sign out there. They never name a strain.</li>
         <li><strong>Invite links:</strong> if you make a personal invite link, anyone who opens it sees the name you put on it.
