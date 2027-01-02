@@ -210,7 +210,9 @@ async function AskLater({ logId }: { logId: number }) {
   const method = LOG_METHODS.find((m) => m.key === data?.method);
   return (
     <section className="ask-later" aria-label="Check-in">
-      {method && <p>We&apos;ll ask how you feel in <strong>{method.minutes} minutes</strong>.</p>}
+      {method
+        ? <p>We&apos;ll ask how you feel in <strong>{method.minutes} minutes</strong>, here on the site.</p>
+        : <p>We couldn&apos;t set a reminder for this one.</p>}
       {method && <NotifyButton />}
       <p className="small"><Link href={`/journal/${logId}/feel`}>{method ? "Answer now" : "Add how you feel"}</Link></p>
     </section>
