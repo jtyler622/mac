@@ -27,7 +27,7 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 export class Mountain implements Mover {
   speed = 1; // the preview can hurry his slide
   private x = 0; // the left edge of his box in the window, in his own pixels
-  private side: Side = "right";
+  private to: Side = "right";
   private scale = 2;
   private t = 0;
   private up = 0; // how far the sun and clouds have come up, 0 to 1
@@ -38,7 +38,6 @@ export class Mountain implements Mover {
   private sky: Sky = "sun";
   private skyAt = 0;
   private bow = 0;
-  private dance = 0; // ticks left
   private stayPut = false;
   private frozen = false;
   private clouds: Cloud[] = [];
@@ -53,10 +52,11 @@ export class Mountain implements Mover {
   start() {
     loadAll();
     const before = lastPlace<Where>("mountain");
-    this.side = before?.side ?? "right";
+    this.to = before?.side ?? "right";
     this.resize();
-    this.x = before && Number.isFinite(before.x) ? Math.max(this.end("left"), Math.min(this.end("right"), before.x / this.scale)) : this.end(this.side);
-    this.forget = keepPlace<Where>("mountain", () => ({ x: this.x * this.scale, side: this.side, up: 0 }));
+    this.x = before && Number.isFinite(before.x) ? Math.max(this.end("left"), Math.min(this.end("right"), before.x / this.scale)) : this.end(this.to);
+    if (this.sliding) this.ice = this.split = 1; // still on his way from the page before
+    this.forget = keepPlace<Where>("mountain", () => ({ x: this.x * this.scale, side: this.to, up: 0 }));
     window.addEventListener("resize", this.resize);
     sheet().addEventListener("load", this.draw);
     this.draw();
@@ -78,19 +78,21 @@ export class Mountain implements Mover {
   /** He stands still anyway. A slide waits while someone points at him or reads his speech bubble. */
   hold(on: boolean) {
     this.stayPut = on;
-    if (!on) this.wake(false);
   }
 
   freeze(on: boolean) {
     this.frozen = on;
   }
 
-  news(strong: boolean) {
-    this.dance = strong ? 60 : 0;
-  }
+  /** The "!" over his peak is enough: he stays peaceful until someone taps him. */
+  news() {}
 
   talk() {
     this.wake(true);
+  }
+
+  quiet() {
+    this.wake(false);
   }
 
   setNew() {}
@@ -117,16 +119,16 @@ export class Mountain implements Mover {
 
   /** Off to the other side, like a glacier. */
   slide(side: Side) {
-    this.side = side;
+    this.to = side;
     this.wake(false);
   }
 
-  get where() {
-    return this.side;
+  side() {
+    return this.to;
   }
 
   get sliding() {
-    return this.x !== this.end(this.side);
+    return this.x !== this.end(this.to);
   }
 
   /** Sends a cloud over to a like button. done is called when its weather reaches it. */
@@ -146,15 +148,14 @@ export class Mountain implements Mover {
   private tick = () => {
     if (document.hidden || this.frozen) return;
     this.t++;
-    const far = this.end(this.side) - this.x;
+    const far = this.end(this.to) - this.x;
     const going = far !== 0;
     // Before he sets off he ices over, and when he's there he thaws.
     this.ice = toward(this.ice, going ? 1 : 0, 0.02);
-    const head = (this.awake || this.bright || this.dance > 0) && !going;
+    const head = (this.awake || this.bright) && !going;
     this.up = toward(this.up, head ? 1 : 0, 0.05);
     this.split = toward(this.split, head || this.ice > 0 ? 1 : 0, 0.05);
-    if (this.dance > 0) this.dance--;
-    if (going && this.ice >= 1 && !this.stayPut && this.up === 0) this.x = toward(this.x, this.end(this.side), SLIDE * this.speed);
+    if (going && this.ice >= 1 && !this.stayPut && this.up === 0) this.x = toward(this.x, this.end(this.to), SLIDE * this.speed);
     if (head) {
       const i = WEATHER.findIndex(([s]) => s === this.sky);
       if (this.t - this.skyAt > WEATHER[i][1]) this.weather(WEATHER[(i + 1) % WEATHER.length][0]);
@@ -172,7 +173,7 @@ export class Mountain implements Mover {
     if (--this.nextFlyer <= 0) {
       const kind = icy ? "wind" : (["wind", "bird", "duck"] as const)[Math.floor(Math.random() * 3)];
       // When he slides, the wind blows against him.
-      const v = kind === "wind" ? (icy ? (this.side === "left" ? 4 : -4) : 2) : kind === "duck" ? -1.6 : 1.1;
+      const v = kind === "wind" ? (icy ? (this.to === "left" ? 4 : -4) : 2) : kind === "duck" ? -1.6 : 1.1;
       this.flyers.push({ kind, v, x: v > 0 ? -50 : wide + 50, y: icy ? 20 + Math.random() * 110 : 14 + Math.random() * 44, n: 3 });
       this.nextFlyer = icy ? 14 : 90 + Math.random() * 90;
     }
@@ -231,7 +232,7 @@ export class Mountain implements Mover {
   private resize = () => {
     const there = !this.sliding;
     const w = this.width();
-    this.scale = w < 700 ? 1 : w < 1100 ? 1.5 : 2;
+    this.scale = w < 700 || window.innerHeight < 560 ? 1 : w < 1100 || window.innerHeight < 700 ? 1.5 : 2;
     this.canvas.width = Math.ceil(w / this.scale);
     this.canvas.height = H;
     this.canvas.style.width = `${this.canvas.width * this.scale}px`;
@@ -239,7 +240,7 @@ export class Mountain implements Mover {
     this.body.style.width = `${W * this.scale}px`;
     this.body.style.height = `${H * this.scale}px`;
     for (const c of this.clouds) c.box.style.width = c.box.style.height = `${64 * this.scale}px`;
-    this.x = there ? this.end(this.side) : Math.max(this.end("left"), Math.min(this.end("right"), this.x));
+    this.x = there ? this.end(this.to) : Math.max(this.end("left"), Math.min(this.end("right"), this.x));
     this.draw();
   };
 
@@ -258,7 +259,7 @@ export class Mountain implements Mover {
     rainbow(g, x, 0, this.bow);
     if (this.up > 0) {
       const k = ease(this.up);
-      const glad = this.bright || this.dance > 0;
+      const glad = this.bright;
       const sway = glad ? Math.sin(t / 5) * 4 : Math.sin(t / 14);
       bit(g, glad || this.sky === "bow" ? "bright" : "sun", x + PEAK.x + sway, 24 + (1 - k) * 66 - (glad ? Math.abs(Math.sin(t / 5)) * 2 : 0), Math.floor(t / 3) % 8);
       const clouds = [[-26, 29, "cloud", 32], [27, 22, "cloud2", 28]] as const;
@@ -278,7 +279,7 @@ export class Mountain implements Mover {
 
   private glacier(g: CanvasRenderingContext2D) {
     const { x, t, ice } = this;
-    const left = this.side === "left";
+    const left = this.to === "left";
     const moving = this.sliding && ice >= 1 && !this.stayPut;
     const out = Math.max(0, Math.min(1, (ice - 0.5) * 2));
     if (out > 0.6) bit(g, "balls", left ? x + 205 : x + 16, H - 21 + (moving ? Math.floor(t / 4) % 2 : 0), 0, left);

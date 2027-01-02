@@ -85,7 +85,7 @@ export async function getJoinPass(roomId: string, wantCamera: boolean): Promise<
 
   const [{ data: room }, { data: me }, { data: borderRows }, { data: camOk }] = await Promise.all([
     supabase.from("sesh_rooms").select("ends_at").eq("id", roomId).single(),
-    supabase.from("profiles").select("username, display_name, avatars(image_path)").eq("id", uid).single(),
+    supabase.from("profiles").select("username, display_name, avatars(image_path), buddies(name)").eq("id", uid).single(),
     // Your Sesh Room border from Points Place (none until you buy one; ignored if the SQL isn't run yet).
     supabase.rpc("my_sesh_border"),
     // Open seshes: people who walked in watch and chat until the host invites them on camera.
@@ -110,12 +110,13 @@ export async function getJoinPass(roomId: string, wantCamera: boolean): Promise<
   const full = camerasTaken >= MAX_ON_CAMERA;
   const onCamera = wantCamera && !full && canCam;
   const avatar = (me?.avatars as { image_path?: string } | null)?.image_path ?? null;
+  const buddy = (me?.buddies as { name?: string } | null)?.name ?? null; // none picked means Dougy
   const secondsLeft = Math.floor((new Date(room?.ends_at ?? Date.now()).getTime() - Date.now()) / 1000);
   const token = await joinToken({
     room: roomId,
     identity: uid,
     name: me?.username ?? "someone",
-    metadata: JSON.stringify({ username: me?.username, displayName: me?.display_name, avatar, border }),
+    metadata: JSON.stringify({ username: me?.username, displayName: me?.display_name, avatar, border, buddy }),
     onCamera,
     secondsLeft,
   });

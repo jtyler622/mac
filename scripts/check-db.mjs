@@ -2009,6 +2009,35 @@ for (const [name, sql] of [["Dougy", "20261230000200_dougy_picture.sql"], ["Shei
   else fail(`Sheila the buddy wrong: ${JSON.stringify(got)}`);
 }
 
+// Indica Mountain: only the oldest admin has him; nobody else can see, buy or pick him, even after the seed runs again.
+{
+  const [u, later, other] = ["e3", "e4", "e5"].map((n) => `00000000-0000-0000-0000-0000000093${n}`);
+  const file = readFileSync(path.join(root, "supabase/migrations/20270102000310_mountain_buddy.sql"), "utf8");
+  await db.exec("reset role; update public.invite_settings set invite_only = false; update public.profiles set role = 'member' where role = 'admin'");
+  for (const [id, name] of [[u, "site_owner"], [later, "second_admin"], [other, "some_member"]]) await db.exec(signUp(id, name, "1990-01-01"));
+  await db.exec(`update public.invite_settings set invite_only = true;
+    update public.profiles set role = 'admin', created_at = now() - interval '5 years' where id = '${u}'; update public.profiles set role = 'admin' where id = '${later}'`);
+  await db.exec(file);
+  const item = (await db.query("select id, buddy_id from public.shop_items where kind = 'buddy' and name = 'Indica Mountain'")).rows[0];
+  const sees = async (id) => { await as(id); return one("select count(*)::int from public.shop_items where name = 'Indica Mountain'"); };
+  const has = async (id) => { await db.exec("reset role"); return (await one(`select buddy_id from public.profiles where id = '${id}'`)) === item.buddy_id; };
+  const got = [await has(u), await has(later), await has(other), await sees(u), await sees(later), await sees(other)];
+  await db.exec(`reset role; insert into public.buddy_gifts (to_user, points) values ('${other}', 420)`);
+  await db.exec(readFileSync(path.join(root, "supabase/seed.sql"), "utf8"));
+  await as(other);
+  got.push(await one(`select public.buy_shop_item(${item.id}::smallint)`), await one(`select public.set_buddy(${item.buddy_id}::smallint)`), await sees(other));
+  // Going back to Dougy sticks when the file runs again, and he can be picked again.
+  await as(u);
+  got.push(await one("select public.set_buddy(null)"));
+  await db.exec("reset role"); await db.exec(file);
+  got.push(await has(u));
+  await as(u);
+  got.push(await one(`select public.set_buddy(${item.buddy_id}::smallint)`), await has(u));
+  await db.exec(`reset role; delete from auth.users where id in ('${u}', '${later}', '${other}')`);
+  if (JSON.stringify(got) === JSON.stringify([true, false, false, 1, 0, 0, "unavailable", "locked", 0, "ok", false, "ok", true])) console.log("ok  Indica Mountain is only on the oldest admin's account, and hidden from everyone else");
+  else fail(`Indica Mountain wrong: ${JSON.stringify(got)}`);
+}
+
 await db.close();
 if (process.exitCode) console.error("Database check failed.");
 else console.log("Database check passed.");
