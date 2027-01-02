@@ -35,6 +35,15 @@ export default function PrivacyPage() {
           don&apos;t send your name, username or email. We don&apos;t save the chat on our servers, only how many questions
           AI answered for you each day. It stays in your browser tab until you clear it, sign out or close the tab. Anthropic may keep
           messages for a limited time under its own policies.</li>
+        <li><strong>Live seshes:</strong> your camera and microphone are only on when you choose to go on camera, and you can turn
+          them off at any time. The video and sound go through LiveKit to the people in the room. We don&apos;t record seshes. We do
+          keep each room&apos;s title, topic and comments, and who was invited, kicked or banned. A check for nudity runs on your own device,
+          so those pictures aren&apos;t sent anywhere. If it turns your camera off, we keep a note that it did.</li>
+        <li><strong>Clips:</strong> anyone in a live sesh can save about the last 15 seconds as a clip, which can include you if
+          you&apos;re on camera or talking. Saved clips are stored with us. Only the person who made the clip, the host and our team can see it,
+          unless the host posts it to their profile, where any member can.</li>
+        <li><strong>Reports and messages to us:</strong> if you report someone or use Contact Us, we keep what you wrote, who it was
+          about and what we did about it. Only our team sees reports.</li>
         <li><strong>Team accounts:</strong> accounts with a &ldquo;Let&apos;s Sesh team&rdquo; tag are run by us to start conversations.</li>
         <li><strong>Online status:</strong> when you&apos;re signed in, we note when you were last active so your friends can
           see who&apos;s online.</li>
@@ -58,7 +67,9 @@ export default function PrivacyPage() {
       <h2>Who can see your information</h2>
       <p>
         Your username, avatar, profile and strain logs can be seen by other members, and posts in the Feed can be seen by
-        visitors who have confirmed they&apos;re 21+. Your email address and birthday are never shown to anyone.
+        visitors who have confirmed they&apos;re 21+. Any member can watch and chat in an open live sesh. Only invited
+        members can enter a private one. Visitors can only see a live sesh&apos;s topic and how busy it is, plus the title, host
+        and time of a sesh someone has scheduled. Your email address and birthday are never shown to anyone.
       </p>
 
       <h2>Services we use</h2>
@@ -69,6 +80,7 @@ export default function PrivacyPage() {
         <li>Google (optional sign-in)</li>
         <li>Cloudflare Turnstile (robot check)</li>
         <li>Resend (account emails)</li>
+        <li>LiveKit (carrying live sesh video and sound)</li>
         <li>Your browser&apos;s notification service, run by Google, Apple, Mozilla or Microsoft (only if you turn notifications on;
           the message itself is encrypted on the way to your device)</li>
         <li>Anthropic (reading package labels and lab reports when you scan and answering your questions in the Sesh Helper chat)</li>
@@ -78,6 +90,7 @@ export default function PrivacyPage() {
       <h2>Your choices</h2>
       <ul>
         <li>You can change your profile, picks and logs at any time, and delete your logs.</li>
+        <li>You can delete a clip you made, or one on your profile. If you&apos;re in a clip and want it gone, ask the host or email us.</li>
         <li>You can ask us for a copy of your information, or to delete your account and everything in it, by emailing{" "}
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</li>
         <li>If you signed in with Google, you can also remove our access in your Google Account settings.</li>

@@ -97,7 +97,7 @@ export default function Discover({
       <div className="discover-row">
         <h3>Popular Stats</h3>
         <p className="muted small">This week on Let&apos;s Sesh.</p>
-        <ul className="discover-list">
+        <ul className="discover-list" tabIndex={0} aria-label="Popular Stats">
           {stats.filter((s) => s.value).map((s) => (
             <li key={s.label} className="discover-cloud stat">
               <FluffyCloud width={200} height={150} />

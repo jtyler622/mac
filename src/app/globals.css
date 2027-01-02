@@ -3,6 +3,7 @@
   --olive-dark: #514b2b;
   --olive: #757044; /* was #817b4d; darkened so white button text passes WCAG AA (5:1) */
   --orange: #db9553;
+  --orange-dark: #8f5117; /* orange words on white or cream: passes WCAG AA */
   --mauve: #8a5a72; /* was #a16f86; darkened so links pass WCAG AA on cream (5:1) */
   --cream: #fff5eb;
   --white: #ffffff;
@@ -396,7 +397,7 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 .shop-picker .hint { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
 
 /* Suggested (not yet picked) smells: greyed out until tapped */
-.chip.ghost { border-style: dashed; color: #9a9483; background: transparent; }
+.chip.ghost { border-style: dashed; color: #6f6a58; background: transparent; }
 .chip.ghost:hover { color: var(--olive); border-color: var(--olive); }
 .smell-input {
   margin-top: 10px; width: 100%; font: inherit; padding: 10px 14px;
@@ -483,7 +484,7 @@ h3 { font-size: 1.1rem; color: var(--olive-dark); font-weight: 600; }
 
 /* Feed */
 .sotw { display: grid; gap: 8px; text-align: left; border: 2px solid #f0c64a; }
-.eyebrow { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--orange); }
+.eyebrow { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--orange-dark); }
 .sotw .tag.glow { transform: scale(1.06); }
 .sotw-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; margin-top: 6px; }
 .sotw-notes { display: grid; gap: 10px; flex: 1; min-width: 240px; }
@@ -801,18 +802,20 @@ span.chip { display: inline-flex; align-items: center; cursor: default; }
 .pp-section { margin-top: 30px; }
 #buy-points { scroll-margin-top: 90px; }
 .pp-section h2 { font-size: 1.2rem; margin-bottom: 10px; }
-.pp-phase { font-size: 0.72rem; font-weight: 600; color: var(--orange); text-transform: uppercase; letter-spacing: 0.04em; margin-left: 6px; }
+.pp-phase { font-size: 0.72rem; font-weight: 600; color: var(--orange-dark); text-transform: uppercase; letter-spacing: 0.04em; margin-left: 6px; }
 .pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
 .pp-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 14px; border-radius: 32px; background: var(--white); border: 1.5px solid #e6dcc8; text-align: center; }
 .pp-item img { border-radius: 50%; }
 .pp-item.owned { border-color: var(--olive); background: #f6f4ea; }
-.pp-item.soon { opacity: 0.75; }
+.pp-item.soon { border-style: dashed; }
+.pp-item.soon .pp-swatch { opacity: 0.75; }
+.pp-ask { display: grid; justify-items: center; gap: 6px; font-weight: 600; color: var(--olive-dark); }
 .pp-price { font-weight: 700; color: var(--olive-dark); }
 .pp-note { color: var(--olive-dark); }
 .pp-swatch { width: 84px; height: 56px; border-radius: 999px; border: 2px solid #5b5640; background: var(--white); }
 .pp-swatch.pp-border { border: 5px double var(--orange); border-radius: 18px; }
 .pp-merch .button-primary, .pp-merch-soon { display: inline-block; margin-top: 8px; text-decoration: none; }
-.pp-merch-soon { opacity: 0.7; cursor: default; }
+.pp-merch-soon { border-style: dashed; cursor: default; }
 
 /* ---------- Package scan (Log a strain) ---------- */
 .pkg-scan { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 auto 12px; max-width: 520px; }

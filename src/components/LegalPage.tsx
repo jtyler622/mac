@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import BrandCloud from "./BrandCloud";
 
-export const LEGAL_UPDATED = "December 17, 2026";
+export const LEGAL_UPDATED = "January 2, 2027";
 export const CONTACT_EMAIL = "admin@connectandsesh.com";
 
 // Shared frame for the Privacy Policy, Terms and Disclaimer pages. These pages skip the age gate
