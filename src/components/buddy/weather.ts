@@ -257,7 +257,7 @@ export class Mountain implements Mover {
   private resize = () => {
     const there = !this.sliding;
     const w = this.width();
-    this.scale = w < 700 || window.innerHeight < 560 ? 1.5 : 2; // the same pixels as Dougy's
+    this.scale = w < 700 || window.innerHeight < 560 ? 1.25 : 2; // on phones a little under Dougy's pixels, or he fills half the page
     for (const c of [this.canvas, this.behind]) {
       c.width = Math.ceil(w / this.scale);
       c.height = H;
