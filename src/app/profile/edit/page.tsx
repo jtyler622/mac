@@ -24,7 +24,7 @@ export default function EditProfilePage() {
         </div>
         <section className="card narrow" aria-labelledby="notify-title" style={{ marginTop: 24 }}>
           <h2 id="notify-title">Notifications</h2>
-          <p className="muted small">We ask how you feel 5 minutes after a quick log, or 30 for an edible. Notifications never name a strain.</p>
+          <p className="muted small">We ask how you feel 5 minutes after you tap Smoking, or 30 after Edible. Notifications never name a strain.</p>
           <NotifyButton settings />
         </section>
         <RoomBans />

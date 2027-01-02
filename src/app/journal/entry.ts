@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type CheckInEntry = {
   id: number;
+  /** Logged in the last 24 hours. */
+  recent: boolean;
   strainName: string;
   hearts: number | null;
   notes: string;
@@ -23,7 +25,7 @@ export async function loadCheckInEntry(supabase: SupabaseClient, logId: number, 
   const [{ data }, { data: terpenes }] = await Promise.all([
     supabase
       .from("strain_logs")
-      .select("id, hearts, notes, smells, strains (name), log_tags (id, kind, terpene_id, effect_id)")
+      .select("id, created_at, hearts, notes, smells, strains (name), log_tags (id, kind, terpene_id, effect_id)")
       .eq("id", logId)
       .eq("user_id", userId)
       .order("id", { referencedTable: "log_tags" })
@@ -31,7 +33,7 @@ export async function loadCheckInEntry(supabase: SupabaseClient, logId: number, 
     supabase.from("terpenes").select("id, smells"),
   ]);
   type Row = {
-    id: number; hearts: number | null; notes: string | null; smells: string[] | null; strains: { name: string } | null;
+    id: number; created_at: string; hearts: number | null; notes: string | null; smells: string[] | null; strains: { name: string } | null;
     log_tags: { kind: string; terpene_id: number | null; effect_id: number | null }[];
   };
   const row = data as unknown as Row | null;
@@ -39,6 +41,7 @@ export async function loadCheckInEntry(supabase: SupabaseClient, logId: number, 
   const smellsOf = new Map(((terpenes ?? []) as { id: number; smells: string[] | null }[]).map((t) => [t.id, t.smells ?? []]));
   return {
     id: row.id,
+    recent: Date.now() - Date.parse(row.created_at) < 86400000,
     strainName: row.strains?.name ?? "Unknown strain",
     hearts: row.hearts,
     notes: row.notes ?? "",

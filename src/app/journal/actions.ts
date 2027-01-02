@@ -268,7 +268,9 @@ export async function quickLog(input: {
   const { error: timerError } = await supabase.rpc("start_check_in", { log: id, how: input.method });
   // The entry is saved either way; without the timer, feelings can still be added from the journal.
   if (timerError) console.error("start_check_in failed", timerError);
-  redirect(input.method === "smoking" ? `/journal/${id}/smell` : `/journal?posted=1&ask=${id}`);
+  // Still smoking: smell and taste first. Already smoked: how they feel, right away (JT, 2027-01-02). Edibles need time.
+  const next = { smoking: `/journal/${id}/smell`, smoked: `/journal/${id}/feel?posted=1`, edible: `/journal?posted=1&ask=${id}` };
+  redirect(next[input.method]);
 }
 
 /** "Smell/taste?", asked while they're still smoking (JT, 2026-12-30). */
@@ -285,7 +287,13 @@ export async function saveSmells(logId: number, smells: string[]): Promise<{ err
 /** Saves the "How do you feel?" answer, then on to the full form (`more`) or "Which do you like more?". */
 export async function saveCheckIn(
   logId: number,
-  input: { effectIds: number[]; hearts: number | null; smells: string[]; note: string; more: boolean },
+  input: {
+    effectIds: number[]; hearts: number | null; smells: string[]; note: string; more: boolean;
+    /** "How high are you?" and whether it shows next to their username; null when they didn't say. */
+    high?: { level: number; share: boolean } | null;
+    /** Straight after logging, so the journal still has to say "+1 Joint Point". */
+    fresh?: boolean;
+  },
 ): Promise<{ error: string }> {
   const effectIds = ids(input.effectIds, MAX_FEELINGS);
   if (!Number.isInteger(logId)) return { error: "Entry not found." };
@@ -304,8 +312,24 @@ export async function saveCheckIn(
   const { data: log } = await supabase
     .from("strain_logs").update({ smells: cleanSmells(input.smells) }).eq("id", logId).eq("user_id", auth.claims.sub)
     .select("strain_id, hearts").maybeSingle();
+  const high = input.high;
+  if (high && Number.isInteger(high.level) && high.level >= 1 && high.level <= 4) {
+    // The same status as on the Feed. The feelings are saved either way.
+    const { error: highError } = await supabase.rpc("set_my_high", { new_level: high.level, share: high.share === true });
+    if (highError) console.error("set_my_high failed", highError);
+  }
   if (input.more) redirect(`/journal/${logId}/edit`);
-  redirect(log ? await afterSave(supabase, logId, auth.claims.sub, log.strain_id, log.hearts) : "/journal");
+  const next = log ? await afterSave(supabase, logId, auth.claims.sub, log.strain_id, log.hearts) : "/journal";
+  redirect(input.fresh === true ? `${next}${next.includes("?") ? "&" : "?"}posted=1` : next);
+}
+
+/** "Skip", straight after tapping Smoked: on to the journal, and no reminder later. */
+export async function skipCheckIn(logId: number): Promise<{ error: string }> {
+  if (!Number.isInteger(logId)) return { error: "Entry not found." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("finish_check_in", { log: logId });
+  if (error) console.error("finish_check_in failed", error);
+  redirect("/journal?posted=1");
 }
 
 /** "Not yet" on an edible: asks again in 30 minutes, for about 3 hours. */

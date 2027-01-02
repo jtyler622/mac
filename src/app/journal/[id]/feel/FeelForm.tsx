@@ -2,17 +2,27 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import HighPicker from "@/components/HighPicker";
 import HeartPicker from "@/components/HeartPicker";
 import { MAX_FEELINGS } from "@/lib/check-in";
-import { notYet, saveCheckIn } from "../../actions";
+import { notYet, saveCheckIn, skipCheckIn } from "../../actions";
 import type { CheckInEntry } from "../../entry";
 import SmellBox from "../../SmellBox";
 import "../../quick-log.css";
 
 type Named = { id: number; name: string };
 
-export default function FeelForm({ entry, effects, askHit }: { entry: CheckInEntry; effects: Named[]; askHit: boolean }) {
+/** `high` is null when it's too late to ask how high they are. `fresh` = straight after tapping Smoked. */
+export default function FeelForm({ entry, effects, askHit, high, fresh }: {
+  entry: CheckInEntry;
+  effects: Named[];
+  askHit: boolean;
+  high: { shared: boolean } | null;
+  fresh: boolean;
+}) {
   const [step, setStep] = useState<"hit" | "feel" | "later" | "stopped">(askHit ? "hit" : "feel");
+  const [level, setLevel] = useState<number | null>(null);
+  const [shareHigh, setShareHigh] = useState(high?.shared ?? false);
   const [picked, setPicked] = useState(entry.effectIds);
   // Only hearts tapped here are sent, so an automatic rating isn't mistaken for theirs.
   const [hearts, setHearts] = useState<number | null>(null);
@@ -29,7 +39,18 @@ export default function FeelForm({ entry, effects, askHit }: { entry: CheckInEnt
     }
     setError(null);
     startSaving(async () => {
-      const result = await saveCheckIn(entry.id, { effectIds: picked, hearts, smells, note, more });
+      const result = await saveCheckIn(entry.id, {
+        effectIds: picked, hearts, smells, note, more, fresh,
+        high: level === null ? null : { level, share: shareHigh },
+      });
+      if (result?.error) setError(result.error);
+    });
+  }
+
+  function skip() {
+    setError(null);
+    startSaving(async () => {
+      const result = await skipCheckIn(entry.id);
       if (result?.error) setError(result.error);
     });
   }
@@ -72,7 +93,20 @@ export default function FeelForm({ entry, effects, askHit }: { entry: CheckInEnt
   return (
     <div className="check-in-form">
       <h1>How do you feel?</h1>
-      <p className="muted">{entry.strainName}</p>
+      <p className="muted">{fresh ? <><strong>{entry.strainName}</strong> is saved.</> : entry.strainName}</p>
+      {high && (
+        <div className="feel-high">
+          <h2 id="feel-high">How high are you? <span className="muted small">(optional)</span></h2>
+          <HighPicker level={level} onPick={(n) => setLevel(n === level ? null : n)} disabled={saving} labelledBy="feel-high" />
+          {level !== null && (
+            <label className="feel-share">
+              <input type="checkbox" checked={shareHigh} onChange={(e) => setShareHigh(e.target.checked)} />
+              Show it next to my username for 24 hours
+            </label>
+          )}
+        </div>
+      )}
+      {high && <h2>Feelings</h2>}
       <div className="chips tight feel-chips" role="group" aria-label={`Feelings, up to ${MAX_FEELINGS}`}>
         {effects.map((e) => {
           const on = picked.includes(e.id);
@@ -98,6 +132,7 @@ export default function FeelForm({ entry, effects, askHit }: { entry: CheckInEnt
       <textarea id="feel-note" className="feel-note" rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-actions">
+        {fresh && <button type="button" className="button-ghost" onClick={skip} disabled={saving}>Skip</button>}
         <button type="button" className="button-ghost" onClick={() => save(true)} disabled={saving}>Save, then add brand and shop</button>
         <button type="button" className="button-primary" onClick={() => save(false)} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
       </div>
