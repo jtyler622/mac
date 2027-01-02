@@ -44,7 +44,7 @@ export const useBuddyStay = () => useSyncExternalStore<boolean | null>(listen, (
 export const BUDDIES = {
   dougy: { name: "Dougy", animal: "orangutan", them: "him" },
   sheila: { name: "Sheila", animal: "turtle", them: "her" },
-  mountain: { name: "Indica Mountain", animal: "", them: "him" }, // only on JT's account for now (shop_items.private)
+  mountain: { name: "Indica Mountain", animal: "", them: "him" },
 } as const;
 export type BuddyName = keyof typeof BUDDIES;
 

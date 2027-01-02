@@ -50,7 +50,7 @@ const markSeen = (userId: string, key: string) => {
  * clouds. When he has a tip he shows a "!" and waves; tapping him opens his speech bubble. Every
  * few minutes he likes a post or log on the page; the database decides when and which.
  * Members who swapped points for Sheila the turtle can have her instead. She does the same things in her own way.
- * So does Indica Mountain, who stands at one side of the page. He's only on JT's account for now.
+ * So does Indica Mountain, who stands at one side of the page.
  */
 export default function Buddy() {
   const pathname = usePathname();
