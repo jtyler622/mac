@@ -3,7 +3,10 @@
 .buddy-layer { left: 0; width: 100%; height: 0; z-index: 39; pointer-events: none; overflow-x: clip; overflow-y: visible; }
 .buddy-body { position: absolute; left: 0; top: 0; will-change: transform; }
 .buddy-body canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-.buddy-tap { position: absolute; left: 25%; top: 14%; width: 50%; height: 84%; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; pointer-events: auto; }
+.buddy-tap { position: absolute; left: 25%; top: 14%; width: 50%; height: 84%; padding: 0; border: 0; border-radius: 16px; background: none; cursor: grab; pointer-events: auto; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* Dragging starts on the buddy itself. Those that only move along the bottom leave up and down to the page's own scrolling. */
+.buddy-body.mountain .buddy-tap, .buddy-body.sheila[data-where="ground"] .buddy-tap { touch-action: pan-y pinch-zoom; }
+.buddy-body[data-carried] .buddy-tap { cursor: grabbing; }
 /* In the air he passes over things, so taps go through him. */
 .buddy-body[data-where="air"] .buddy-tap { pointer-events: none; }
 .buddy-tap:focus-visible { outline: 3px solid var(--mauve); outline-offset: 2px; }
@@ -42,7 +45,10 @@
 .buddy-note { font-size: 0.74rem; }
 .buddy-actions .button-primary { width: auto; min-height: 40px; padding: 6px 14px; font-size: 0.85rem; }
 .buddy-actions a:not(.button-primary) { color: var(--mauve); display: inline-block; padding: 10px 0; }
-.buddy-foot { display: flex; justify-content: space-between; gap: 14px; margin-top: 6px; border-top: 1px solid #ece3cf; font-size: 0.8rem; }
+.buddy-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-top: 6px; border-top: 1px solid #ece3cf; font-size: 0.8rem; }
+.buddy-arrows { display: flex; gap: 6px; margin-top: 6px; }
+.buddy-arrows button { width: 44px; height: 44px; border: 2px solid #14100f; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 1.1rem; cursor: pointer; }
+.buddy-arrows button:focus-visible { outline: 3px solid var(--mauve); outline-offset: 2px; }
 .buddy-foot button { min-height: 36px; font-size: inherit; }
 .buddy-close { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 1.2rem; cursor: pointer; }
 .buddy-close:focus-visible { outline: 3px solid var(--orange); outline-offset: -4px; }

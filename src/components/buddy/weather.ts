@@ -5,8 +5,9 @@ import { keepPlace, lastPlace } from "./place";
 /**
  * How Indica Mountain lives on the page (JT, 2027-01-01): he stands still at the left or the right of the window while his
  * stream runs and tiny birds, ducks and wind pass by: in front of the page close to him, behind it further away. Tapped,
- * the sun and two clouds come up as his head and stay, and the stream splits into legs. A few more taps change his weather. Sent to the other side, he ices over and slides there as slowly as a
- * glacier. To like something he sends a cloud over, with different weather each time.
+ * the sun and two clouds come up as his head and stay, and the stream splits into legs. A few more taps change his weather.
+ * Dragged along the bottom, or sent to the other side, he ices over and slides there as slowly as a glacier. Taps on the
+ * way work as always, and nothing but Stay put stops him. To like something he sends a cloud over, with different weather each time.
  */
 const TICK_MS = 80;
 const SLIDE = 0.5; // his own pixels per tick
@@ -17,7 +18,7 @@ const WEATHER = ["sun", "cloudy", "bow", "snow"] as const; // in this order, as 
 type Sky = (typeof WEATHER)[number];
 const NEAR = W / 2 + 34; // birds, ducks and wind are in front of the page this far from his middle
 export type Side = "left" | "right";
-type Where = { x: number; side: Side; up: number; awake: boolean; sky: Sky; taps: number; there?: boolean };
+type Where = { x: number; goal: number; up: number; awake: boolean; sky: Sky; taps: number; there?: boolean };
 
 type Cloud = { box: HTMLCanvasElement; x: number; y: number; age: number; over: number; fade: number; gift: (typeof GIFTS)[number]; button: Element; done: (() => void) | null };
 type Flyer = { kind: "duck" | "bird" | "wind"; x: number; y: number; v: number; n: number };
@@ -28,7 +29,10 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 export class Mountain implements Mover {
   speed = 1; // the preview can hurry his slide
   private x = 0; // the left edge of his box in the window, in his own pixels
-  private to: Side = "right";
+  private goal = 1; // where he belongs along the bottom: 0 is all the way left, 1 all the way right
+  private left = true; // which way he slides, or slid last
+  private ghost = 0; // how clearly the place he's being dragged to shows
+  private carried = false;
   private scale = 2;
   private t = 0;
   private up = 0; // how far the sun and clouds have come up, 0 to 1
@@ -58,18 +62,19 @@ export class Mountain implements Mover {
   start() {
     loadAll();
     const before = lastPlace<Where>("mountain");
-    this.to = before?.side ?? "right";
+    if (before && Number.isFinite(before.goal)) this.goal = before.goal;
     this.resize();
-    this.x = before && !before.there && Number.isFinite(before.x) ? Math.max(this.end("left"), Math.min(this.end("right"), before.x / this.scale)) : this.end(this.to);
+    this.x = before && !before.there && Number.isFinite(before.x) ? this.inside(before.x / this.scale) : this.end();
+    this.left = this.end() < this.x;
     if (this.sliding) this.ice = this.split = 1; // still on his way from the page before
     if (before?.awake) {
       this.awake = true;
       this.sky = before.sky;
       this.skyAt = -999;
       this.taps = before.taps;
-      if (!this.sliding) this.settle();
+      this.settle();
     }
-    this.forget = keepPlace<Where>("mountain", () => ({ x: this.x * this.scale, side: this.to, up: 0, awake: this.awake, sky: this.sky, taps: this.taps, there: !this.sliding }));
+    this.forget = keepPlace<Where>("mountain", () => ({ x: this.x * this.scale, goal: this.goal, up: 0, awake: this.awake, sky: this.sky, taps: this.taps, there: !this.sliding }));
     window.addEventListener("resize", this.resize);
     // A scrollbar that comes or goes changes the page's width without a resize of the window.
     this.fit = new ResizeObserver(() => this.width() !== this.wide && this.resize());
@@ -92,7 +97,7 @@ export class Mountain implements Mover {
     sheet().removeEventListener("load", this.draw);
   }
 
-  /** He stands still anyway. A slide waits while someone points at him or reads his speech bubble. */
+  /** Told to stay put: a slide waits. */
   hold(on: boolean) {
     this.stayPut = on;
   }
@@ -154,15 +159,40 @@ export class Mountain implements Mover {
 
   /** Off to the other side, like a glacier. */
   slide(side: Side) {
-    this.to = side; // the sun goes down until he's there
+    this.goal = side === "left" ? 0 : 1;
   }
 
-  side() {
-    return this.to;
+  side(): Side {
+    return this.goal < 0.5 ? "left" : "right";
   }
 
   get sliding() {
-    return this.x !== this.end(this.to);
+    return this.x !== this.end();
+  }
+
+  // ---- Dragged: he shows faintly where he'll end up, and slides there at his own speed
+
+  along() {
+    return true;
+  }
+
+  grab() {
+    this.carried = true;
+    return true;
+  }
+
+  drag(left: number) {
+    this.goal = (this.inside(left / this.scale) - this.end(0)) / (this.end(1) - this.end(0));
+    this.ghost = 1;
+    this.draw();
+  }
+
+  drop() {
+    this.carried = false;
+  }
+
+  nudge(right: number) {
+    this.drag(this.end() * this.scale + right);
   }
 
   /** Sends a cloud over to a like button. done is called when its weather reaches it. */
@@ -182,14 +212,16 @@ export class Mountain implements Mover {
   private tick = () => {
     if (document.hidden || this.frozen) return;
     this.t++;
-    const far = this.end(this.to) - this.x;
+    const far = this.end() - this.x;
     const going = far !== 0;
+    if (going) this.left = far < 0;
+    if (!this.carried) this.ghost = toward(this.ghost, 0, 0.04);
     // Before he sets off he ices over, and when he's there he thaws.
     this.ice = toward(this.ice, going ? 1 : 0, 0.02);
-    const head = (this.awake || this.bright) && !going;
+    const head = this.awake || this.bright;
     this.up = toward(this.up, head ? 1 : 0, 0.05);
     this.split = toward(this.split, head || this.ice > 0 ? 1 : 0, 0.05);
-    if (going && this.ice >= 1 && !this.stayPut && this.up === 0) this.x = toward(this.x, this.end(this.to), SLIDE * this.speed);
+    if (going && this.ice >= 1 && !this.stayPut) this.x = toward(this.x, this.end(), SLIDE * this.speed);
     this.bow = toward(this.bow, head && this.up === 1 && this.sky === "bow" ? 1 : 0, 0.06);
     this.over = toward(this.over, this.sky === "cloudy" ? 1 : 0, 0.05);
     this.pass();
@@ -204,7 +236,7 @@ export class Mountain implements Mover {
     if (--this.nextFlyer <= 0) {
       const kind = icy ? "wind" : (["wind", "bird", "duck"] as const)[Math.floor(Math.random() * 3)];
       // When he slides, the wind blows against him.
-      const v = kind === "wind" ? (icy ? (this.to === "left" ? 4 : -4) : 2) : kind === "duck" ? -1.6 : 1.1;
+      const v = kind === "wind" ? (icy ? (this.left ? 4 : -4) : 2) : kind === "duck" ? -1.6 : 1.1;
       this.flyers.push({ kind, v, x: v > 0 ? -50 : wide + 50, y: icy ? 12 + Math.random() * 80 : 12 + Math.random() * 34, n: 3 });
       this.nextFlyer = icy ? 14 : 90 + Math.random() * 90;
     }
@@ -258,7 +290,9 @@ export class Mountain implements Mover {
   // ---- Where he is, and drawing
 
   private width = () => document.documentElement.clientWidth;
-  private end = (side: Side) => (side === "left" ? -3 : Math.round(this.wide / this.scale) - W + 6);
+  /** The left edge of his box when he's this far along the bottom. */
+  private end = (goal = this.goal) => Math.round(-3 + goal * (Math.round(this.wide / this.scale) - W + 9));
+  private inside = (x: number) => Math.max(this.end(0), Math.min(this.end(1), x));
 
   private resize = () => {
     const there = !this.sliding;
@@ -273,7 +307,7 @@ export class Mountain implements Mover {
     this.body.style.width = `${W * this.scale}px`;
     this.body.style.height = `${H * this.scale}px`;
     for (const c of this.clouds) c.box.style.width = c.box.style.height = `${64 * this.scale}px`;
-    this.x = there ? this.end(this.to) : Math.max(this.end("left"), Math.min(this.end("right"), this.x));
+    this.x = there ? this.end() : this.inside(this.x);
     this.draw();
   };
 
@@ -288,6 +322,11 @@ export class Mountain implements Mover {
     const back = this.behind.getContext("2d");
     back?.clearRect(0, 0, this.behind.width, H);
     if (back) this.sights(back, false);
+    if (this.ghost > 0 && this.sliding) {
+      g.globalAlpha = this.ghost * 0.4;
+      mountain(g, this.end(), 0, t / 2, this.split, 0);
+      g.globalAlpha = 1;
+    }
     rainbow(g, x, 0, this.bow);
     if (this.up > 0) {
       const k = ease(this.up);
@@ -333,8 +372,7 @@ export class Mountain implements Mover {
   }
 
   private glacier(g: CanvasRenderingContext2D) {
-    const { x, t, ice } = this;
-    const left = this.to === "left";
+    const { x, t, ice, left } = this;
     const moving = this.sliding && ice >= 1 && !this.stayPut;
     const out = Math.max(0, Math.min(1, (ice - 0.5) * 2));
     if (out > 0.6) bit(g, "balls", left ? x + W - 13 : x + 11, H - 15 + (moving ? Math.floor(t / 4) % 2 : 0), 0, left);

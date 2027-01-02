@@ -46,10 +46,12 @@ const HURRY_MS = 20_000;
 const LONELY_MS = 10 * 60_000; // this long without a tap and he sits down
 const TOUCHED = "sesh-buddy-touched";
 const AWAY = "sesh-buddy-away";
+const BAR = 84; // the top bar: he can't be dropped behind it
+const HUNG = 56; // ticks he stays where he was dropped: 8 seconds
 const SMALLEST = 76; // the narrowest cloud he holds: four across on a phone
 
 type Side = 1 | -1;
-type Where = "ground" | "wall" | "air" | "cloud";
+type Where = "ground" | "wall" | "air" | "cloud" | "hung"; // hung: right where someone dropped him
 type Spot = { x: number; up: number; rect: DOMRect };
 /**
  * side: which side of the cloud he holds, or 0 for its bottom edge.
@@ -132,6 +134,7 @@ export class Walker implements Mover {
   private isHappy = false;
   private held = false;
   private frozen = false;
+  private carried = false; // someone is dragging him
   private looking = 0; // ticks left to find something to hold near where he was on the page before
   private forget = () => {};
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -183,6 +186,10 @@ export class Walker implements Mover {
       this.goal = Math.min(last.goal, Math.max(0, this.wallTop()));
       if (last.anim === "climb") this.set("climb");
       else this.rest("hang", last.left);
+    } else if (last.where === "hung") {
+      this.where = "hung";
+      this.set("dangle");
+      this.left = last.left;
     } else {
       // He was on a cloud, or on his way to one, and it isn't here. He hangs on right there and looks for another.
       this.where = "air";
@@ -218,6 +225,65 @@ export class Walker implements Mover {
       if (on) this.set("idle");
       else this.rest("idle", 4);
     }
+  }
+
+  // ---- Dragged and dropped
+
+  along() {
+    return false;
+  }
+
+  /** He can be picked up anywhere, and dangles from the pointer. */
+  grab() {
+    this.carried = true;
+    this.where = "hung";
+    this.looking = this.hops = 0;
+    this.grip = this.jump = null;
+    this.recent = [];
+    touch();
+    if (this.anim !== "dangle") this.set("dangle");
+    this.draw();
+    return true;
+  }
+
+  drag(left: number, top: number) {
+    this.x = this.clamp(left);
+    this.up = this.reachable(window.innerHeight - FLOOR * this.scale - top);
+    this.draw();
+  }
+
+  /** He stays where he's dropped for a while, and then goes on from there. Close to the floor he stands on it, at a side he holds it. */
+  drop() {
+    this.carried = false;
+    const side: Side = this.x + (N / 2) * this.scale > this.width() / 2 ? 1 : -1;
+    if (this.up < 20 * this.scale) {
+      this.land();
+      this.rest("idle", 20);
+    } else if (this.up <= this.wallTop() && Math.abs(this.x - this.edge(side)) < 8 * this.scale) {
+      this.where = "wall";
+      this.dir = side;
+      this.heading = side > 0 ? -1 : 1;
+      this.x = this.edge(side);
+      this.rest("hang", 32);
+    } else this.left = HUNG;
+    this.draw();
+  }
+
+  nudge(right: number, down: number) {
+    const top = window.innerHeight - FLOOR * this.scale - this.up;
+    this.grab();
+    this.drag(this.x + right, top + down);
+    this.drop();
+  }
+
+  private reachable = (up: number) => Math.max(0, Math.min(window.innerHeight - BAR - (FLOOR - HAND.y) * this.scale, up));
+
+  private onHung() {
+    if (this.held) return;
+    if (this.errand) return this.leave();
+    if (--this.left > 0) return;
+    this.looking = 1;
+    this.look();
   }
 
   /** Told to stay put by someone with Reduce Motion on: not even his breathing moves. */
@@ -325,6 +391,7 @@ export class Walker implements Mover {
     this.body.style.width = this.body.style.height = `${N * this.scale}px`;
     this.x = this.clamp(this.x);
     if (this.where === "wall") this.x = this.edge(this.dir);
+    if (this.where === "hung") this.up = this.reachable(this.up);
     this.draw();
   };
 
@@ -347,7 +414,9 @@ export class Walker implements Mover {
 
   private tick() {
     this.frame++;
+    if (this.carried) return this.draw();
     if (this.looking > 0) this.look();
+    else if (this.where === "hung") this.onHung();
     else if (this.where === "air") this.fly();
     else if (this.where === "cloud") this.onCloud();
     else if (this.where === "wall") this.onWall();

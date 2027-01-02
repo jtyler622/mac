@@ -5,7 +5,7 @@ import { keepPlace, lastPlace } from "./place";
 /**
  * How Sheila the 8-bit turtle moves (JT, 2026-12-30): she rests in her shell at the bottom of the window, turns
  * around, and dives into the page as if it were water. She spends most of her time under it, as a see-through blue
- * shape, and now and then comes up to swim with smoke coming out of her nostrils. When she has something to tell she
+ * shape, and now and then comes up to swim with smoke rings rising from her two nostrils. When she has something to tell she
  * dives quickly, and only her face in her sunglasses comes up to speak.
  * Her pictures come from scripts/buddies/draw_sheila.py; the numbers below must match it. The ripples and smoke are
  * drawn here, on a canvas of their own behind her. Nothing on the page itself changes.
@@ -44,16 +44,16 @@ const ANIMS = {
 type Anim = keyof typeof ANIMS;
 const SWIMS = { 0: "swim", 45: "swim45", 90: "swim90" } as const;
 type Heading = 0 | 45 | 90 | 135 | 180;
-/** Where her nose is while she swims: the way she faces, and the middle of her shell in the picture. */
+/** While she swims: the way she faces, and the spot between her two nostrils in the picture. */
 const NOSE: Partial<Record<Anim, { dx: number; dy: number; x: number; y: number }>> = {
-  rise: { dx: 0, dy: -1, x: 40, y: 47 },
-  swim: { dx: 0, dy: -1, x: 40, y: 47 },
-  swim45: { dx: 0.707, dy: -0.707, x: 35.8, y: 45.5 },
-  swim90: { dx: 1, dy: 0, x: 34, y: 42 },
+  rise: { dx: 0, dy: -1, x: 40, y: 5 },
+  swim: { dx: 0, dy: -1, x: 40, y: 5 },
+  swim45: { dx: 0.707, dy: -0.707, x: 63, y: 15 },
+  swim90: { dx: 1, dy: 0, x: 73, y: 38 },
 };
 const TOP_ROOM = 84; // stays below the top bar
 const RIPPLE = ["#5fb9d6", "#8fd3e8", "#3f93b8"];
-const SMOKE = ["#f4f0ec", "#d9d3ce", "#a59d97"];
+const SMOKE = ["#c9c5c2", "#aca7a4", "#6f6a68"]; // grey enough to show on white (JT, 2027-01-02)
 const TELL_AGAIN_MS = 25_000; // how long she swims before she comes up with the same "!"
 
 type Mode = "ground" | "deep" | "surface" | "face";
@@ -82,6 +82,8 @@ export class Swimmer implements Mover {
   private held = false;
   private frozen = false;
   private talking = false; // her speech bubble is open
+  private carried = false; // someone is dragging her
+  private wake = 0; // pixels she was dragged since the last ripple
   private telling = false; // there's a "!" nobody has tapped yet
   private toldAt = 0;
   private errand: (() => void) | null = null;
@@ -171,6 +173,7 @@ export class Swimmer implements Mover {
         await this.wait(200);
         while (this.held) await this.play("cool");
         await this.play("peek", { back: true });
+        await this.leap(); // the tap sends her into the page, without another rest (JT, 2027-01-02)
       });
     } else {
       this.begin(async () => {
@@ -181,6 +184,63 @@ export class Swimmer implements Mover {
         await this.roam();
       });
     }
+  }
+
+  // ---- Dragged and dropped
+
+  /** In her shell she only slides along the bottom. In the water she can go anywhere. */
+  along() {
+    return this.mode === "ground";
+  }
+
+  grab() {
+    if (this.gone) return false;
+    this.finish(); // on her way to like something: it still counts
+    this.carried = true;
+    this.fade = 1;
+    const { mode } = this;
+    this.begin(async () => {
+      if (mode === "ground") {
+        this.rest();
+        while (this.carried) await this.wait(100);
+        return; // and her day starts again with a rest
+      }
+      // She keeps paddling, and stays a little while where she was dropped.
+      const anim = mode === "face" ? "look" : mode === "surface" ? "swim" : this.anim.startsWith("deep") ? this.anim : "deep90";
+      do await this.play(anim);
+      while (this.carried);
+      await this.play(anim, { loops: 4 });
+      while (this.held) await this.play(anim);
+      if (mode === "face") {
+        this.toldAt = Date.now();
+        await this.sink();
+      } else if (mode === "surface") await this.under();
+      await this.roam(mode !== "deep");
+    });
+    return true;
+  }
+
+  drag(left: number, top: number) {
+    const { x, y } = this;
+    this.x = left;
+    this.y = top;
+    this.fit();
+    if (this.mode !== "ground") {
+      this.wake += Math.hypot(this.x - x, this.y - y);
+      if (this.wake > 70) {
+        this.wake = 0;
+        this.ring(0, 44, false);
+      }
+    }
+    this.draw();
+  }
+
+  drop() {
+    this.carried = false;
+  }
+
+  nudge(right: number, down: number) {
+    this.drag(this.x + right, this.y + down);
   }
 
   setNew() {}
@@ -263,7 +323,7 @@ export class Swimmer implements Mover {
   /** A stretch of rest at the bottom, sometimes a look around, then into the water. */
   private async day() {
     this.rest();
-    await this.wait(between(3000, 5000));
+    await this.wait(between(11000, 13000)); // 8 seconds longer than before (JT, 2027-01-02)
     while (this.held) await this.wait(400);
     if (Math.random() < 0.4) {
       await this.play("wiggle");
@@ -275,6 +335,10 @@ export class Swimmer implements Mover {
       await this.wait(1200);
       while (this.held) await this.wait(400);
     }
+    await this.leap();
+  }
+
+  private async leap() {
     await this.dive();
     await this.wait(500);
     await this.roam();
@@ -578,8 +642,7 @@ export class Swimmer implements Mover {
     this.wet = busy;
     if (this.portal > 0) this.drawPortal(g);
     for (const o of this.rings) this.drawRing(g, o, HALF + (o.x - cx) / s, HALF + (o.y - cy) / s);
-    // Outlines first, so the puffs of one stream melt together.
-    for (const edge of [1.2, 0]) for (const p of this.puffs) this.drawPuff(g, p, Math.round(HALF + (p.x - cx) / s), Math.round(HALF + (p.y - cy) / s), edge);
+    for (const p of this.puffs) for (const edge of [1, 0]) this.drawPuff(g, p, Math.round(HALF + (p.x - cx) / s), Math.round(HALF + (p.y - cy) / s), edge);
   };
 
   private drawPortal(g: CanvasRenderingContext2D) {
@@ -607,42 +670,40 @@ export class Swimmer implements Mover {
     }
   }
 
-  /** Two streams from her nostrils that curl to the sides, drift up and break apart. */
+  /** Smoke rings, one nostril and then the other. They grow, drift apart and rise until they're gone. */
   private smoke() {
     const nose = NOSE[this.anim];
     const s = this.scale;
-    if (nose && !this.gone && this.mode === "surface" && (this.anim !== "rise" || this.frame > 3) && this.breath++ % 26 < 18) {
+    if (nose && !this.gone && this.mode === "surface" && (this.anim !== "rise" || this.frame > 3) && this.breath++ % 7 === 0) {
       const dx = this.flip ? -nose.dx : nose.dx;
       const { dy } = nose;
-      const x = this.flip ? N - nose.x : nose.x;
-      for (const side of [-1, 1]) {
-        const [px, py] = [-dy * side, dx * side];
-        this.puffs.push({
-          x: this.x + (x + dx * 39 + px * 4) * s, y: this.y + (nose.y + dy * 39 + py * 4) * s,
-          vx: (dx * 3.3 + px * 1.5) * s, vy: (dy * 3.3 + py * 1.5) * s, age: 0, r: 1.6, k: Math.random() * 9,
-        });
-      }
+      const side = this.breath % 14 === 1 ? -1 : 1;
+      const [px, py] = [-dy * side, dx * side];
+      this.puffs.push({
+        x: this.x + ((this.flip ? N - nose.x : nose.x) + px * 2.5) * s, y: this.y + (nose.y + py * 2.5) * s,
+        vx: (dx * 2.6 + px * 1.3) * s, vy: (dy * 1.2 + py * 1.3) * s, age: 0, r: 2, k: Math.random() * 9,
+      });
     }
     for (const p of this.puffs) {
       p.age++;
-      p.x += p.vx + Math.sin(p.age * 0.35 + p.k) * 0.5 * s;
-      p.y += p.vy - 0.35 * s;
-      p.vx *= 0.89;
-      p.vy *= 0.89;
-      p.r += 0.24;
+      p.x += p.vx + Math.sin(p.age * 0.3 + p.k) * 0.25 * s;
+      p.y += p.vy - 2.1 * s;
+      p.vx *= 0.9;
+      p.vy *= 0.9;
+      p.r = Math.min(7, p.r + 0.35);
     }
-    this.puffs = this.puffs.filter((p) => p.age < 30);
+    this.puffs = this.puffs.filter((p) => p.age < 32);
   }
 
+  /** One smoke ring: a light O with a grey edge, so it shows on any page. It breaks up at the end. */
   private drawPuff(g: CanvasRenderingContext2D, p: Puff, px: number, py: number, edge: number) {
-    const r = p.r + edge;
-    const R = Math.ceil(r);
+    const R = Math.ceil(p.r + 2);
     for (let j = -R; j <= R; j++)
       for (let i = -R; i <= R; i++) {
-        const d = i * i + j * j;
-        if (d > r * r) continue;
-        if (p.age > 13 && (((i + px) * 3 + (j + py) * 5) & 7) < (p.age - 13) * 0.5) continue;
-        g.fillStyle = edge ? SMOKE[2] : d < r * r * 0.35 && j <= 0 ? SMOKE[0] : SMOKE[1];
+        const off = Math.hypot(i, j) - p.r;
+        if (off > 0.75 + edge || off < -0.75 - (p.r > 3.5 ? edge : 0)) continue; // a small one keeps its hole open
+        if (p.age > 22 && ((i * 3 + j * 5) & 7) < (p.age - 22) * 0.8) continue;
+        g.fillStyle = edge ? SMOKE[2] : i + j <= 0 ? SMOKE[0] : SMOKE[1];
         g.fillRect(px + i, py + j, 1, 1);
       }
   }

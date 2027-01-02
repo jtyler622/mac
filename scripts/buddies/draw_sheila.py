@@ -118,12 +118,18 @@ def model(P):
         return [('head', lambda p: ell(p, 0, np.array([9.8, 9.8, 9.]))), ('shades', lambda p: wings(p))]
     if P.head > .02:
         h = P.head; e = 1 if P.up == 'back' else P.up
-        c = np.array([0, 17 + 15 * h + 3 * h * (1 - e), 1 + 14 * h * (1 - e) + 9 * h * e]) - ([0, 3 * h, -6 * h] if P.up == 'back' else 0)
+        c = np.array([0, 17 + 15 * h + 3 * h * (1 - e), 1 + 14 * h * (1 - e) + 9 * h * e]) - ([0, 8 * h, -6 * h] if P.up == 'back' else 0)
         skin.append(lambda p: cap(p, (0, 13, 0), c - [0, 2, 1.5], 5, 4.6))
-        out.append(('head', lambda p: ell(p, c, np.array([9.8, 9.8, 9.]))))
-        def shades(p):
-            q = turned(p - c, P.up); d = wings(q)
+        def head(p):
+            d = ell(p, c, np.array([9.8, 9.8, 9.]))
             if P.up != 'back': return d
+            # seen from behind, the tip of her snout sticks out past the shades, so her nostrils show
+            return np.minimum(d, ell(turned(p - c, P.up), np.array([0, 11., 1.]), np.array([5.8, 9., 4.6])))
+        out.append(('head', head))
+        def shades(p):
+            q = turned(p - c, P.up)
+            if P.up != 'back': return wings(q)
+            d = wings(q + [0, 2, 0])
             q[:, 0] = np.abs(q[:, 0])                          # the arms of the glasses, hooked over the sides of her head
             return np.minimum(d, cap(q, (9.2, 7, 5), (8.6, 0, 4.5), .7, .5))
         out.append(('shades', shades))
@@ -179,9 +185,10 @@ def colour(name, p, P):
             ink[:] = False; smile = -36 + (aa / 34)**2 * 11
             ink |= (np.abs(b - smile) < 2.7) & (aa < 40)
             if P.mouth: ink |= (b < smile) & (b > smile - 17 * P.mouth * np.sqrt(np.clip(1 - (aa / 24)**2, 0, 1))) & (aa < 24)
-            ink |= (np.abs(b + 14) < 2.2) & (np.abs(aa - 8) < 2)
+            ink |= (np.abs(b + 14) < 3.6) & (np.abs(aa - 8.5) < 3.4)
             return m, glint, ink
-        ink |= (np.abs(b + 12) < 4) & (np.abs(aa - 9) < 3.5)
+        if P.up == 'back': ink[:] = np.hypot(np.abs(q[:, 0]) - 2.5, q[:, 1] - 14.8) < 1.15   # two small nostrils on top of her snout
+        else: ink |= (np.abs(b + 12) < 4) & (np.abs(aa - 9) < 3.5)
     return m, glint, ink
 
 def noise(a, b, s=0):
