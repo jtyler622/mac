@@ -1,0 +1,5 @@
+/* The open mason jar (MasonJar.tsx). The bottom padding, for the little clouds, is set in the component. */
+.mason-jar { position: relative; width: 100%; max-width: 400px; margin: 0 auto; padding: 104px 30px 48px; }
+.mason-jar > svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 8px 14px rgba(81, 75, 43, 0.16)); pointer-events: none; }
+.jar-in { position: relative; display: grid; gap: 8px; justify-items: center; align-content: center; text-align: center; line-height: 1.45; min-height: 236px; }
+@media (min-width: 480px) { .mason-jar { padding-inline: 42px; } }

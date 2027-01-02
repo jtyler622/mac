@@ -83,7 +83,7 @@ export default function TermsPage() {
 
       <h2>Joint Points</h2>
       <p>
-        Joint Points are a fun way to show appreciation. You earn one for each strain you log (deleting a log takes its point back) and one each time someone gives your log, post or live sesh comment a Joint Point. You also earn them for each friend who makes their own account with your personal invite link (making extra accounts yourself doesn&apos;t count). They have no cash value, can&apos;t be bought, sold or exchanged for
+        Joint Points are a fun way to show appreciation. You earn one for each strain you log (deleting a log takes its point back), one for each day you check in on your journal, whether or not you had any, and one each time someone gives your log, post or live sesh comment a Joint Point. You also earn them for each friend who makes their own account with your personal invite link (making extra accounts yourself doesn&apos;t count). They have no cash value, can&apos;t be bought, sold or exchanged for
         money, and can only be spent in Points Place. We can change how points work, and points may be removed if they were
         earned by breaking these terms.
       </p>

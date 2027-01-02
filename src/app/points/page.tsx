@@ -17,7 +17,7 @@ export default function PointsPage() {
         <div className="page-title">
           <div>
             <h1>Points Place</h1>
-            <p className="muted">Earn 1 Joint Point for every strain you log, plus every one people give your logs, posts and live sesh comments, then swap them for new looks.</p>
+            <p className="muted">Earn 1 Joint Point for every strain you log and every day you check in on your journal, plus every one people give your logs, posts and live sesh comments, then swap them for new looks.</p>
           </div>
         </div>
         <Suspense fallback={<p className="muted">Loading…</p>}>

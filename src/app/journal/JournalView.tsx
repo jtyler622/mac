@@ -11,6 +11,7 @@ import CloudSizePicker, { useCloudSize } from "@/components/CloudSizePicker";
 import FilterIcon from "@/components/icons/FilterIcon";
 import ToTryIcon from "@/components/icons/ToTryIcon";
 import { CLOUD_SIZES, type CloudSizeChoice } from "@/lib/cloud-size";
+import { createClient } from "@/lib/supabase/client";
 import { strainLooks } from "@/lib/cloud-look";
 
 export type JournalEntry = {
@@ -48,7 +49,7 @@ const unique = (names: string[]) => [...new Set(names)].sort((a, b) => a.localeC
  * shrink from one to four per row as the journal grows. Everything in between (Terpene
  * Profile, favorites, recent strains) steps aside while a filter is on.
  */
-export default function JournalView({ entries, sort, sizeChoice, children }: { entries: JournalEntry[]; sort: "new" | "top"; sizeChoice: CloudSizeChoice; children: ReactNode }) {
+export default function JournalView({ entries, sort, sizeChoice, inJars = null, children }: { entries: JournalEntry[]; sort: "new" | "top"; sizeChoice: CloudSizeChoice; /** Strains that are in a jar; null when jars can't be used yet. */ inJars?: number[] | null; children: ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
@@ -63,6 +64,13 @@ export default function JournalView({ entries, sort, sizeChoice, children }: { e
   // Something else to compare it with.
   const comparable = (e: JournalEntry) => entries.some((o) => o.strainId !== e.strainId);
   const looks = strainLooks(shown.slice(0, limit).map((e) => e.cloud), CLOUD_SIZES.find((s) => s.size === size)?.perRow);
+
+  async function putInJar(id: number) {
+    const { error } = await createClient().rpc("open_jar", { log: id });
+    if (error) return;
+    router.refresh();
+    window.scrollTo({ top: 0 });
+  }
 
   function set(change: Partial<Filter>) {
     setFilter((f) => ({ ...f, ...change }));
@@ -180,6 +188,9 @@ export default function JournalView({ entries, sort, sizeChoice, children }: { e
                         <Link href={`/journal?rank=${e.id}`} scroll={false} className="link-button" onClick={(ev) => ev.currentTarget.closest("dialog")?.close()}>
                           Compare to rate
                         </Link>
+                      )}
+                      {inJars && e.strainId !== null && !inJars.includes(e.strainId) && (
+                        <button type="button" className="link-button" onClick={(ev) => { ev.currentTarget.closest("dialog")?.close(); void putInJar(e.id); }}>Put in my jar</button>
                       )}
                       {e.cloud.effects.length === 0 && <Link href={`/journal/${e.id}/feel`} className="link-button">Add feelings</Link>}
                       <Link href={`/journal/${e.id}/edit`} className="link-button">Edit</Link>

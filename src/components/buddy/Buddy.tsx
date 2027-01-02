@@ -491,6 +491,7 @@ function Bubble({ who, tip, member, left, place, side, greet, along, onNudge, on
           </>
         )}
         {tip?.kind === "gift" && tip.href && <Link href={tip.href}>See it</Link>}
+        {tip?.kind === "jar" && <Link href="/journal" className="button-primary" onClick={() => onClose(false)}>Check in</Link>}
         {side && <button type="button" className="button-ghost" onClick={onSlide}>Slide to the {side === "left" ? "right" : "left"}</button>}
         {!member && <Link href="/sign-up" className="button-primary">Sign up</Link>}
       </div>
