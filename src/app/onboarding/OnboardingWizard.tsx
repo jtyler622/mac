@@ -1,48 +1,48 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { terpeneColor } from "@/lib/colors";
-import { METHODS, UNSURE, type MethodKey } from "@/lib/consumption";
+import { METHODS, UNSURE } from "@/lib/consumption";
 import { FIRST_FEELINGS } from "@/lib/feelings";
 import { saveOnboarding, type SavedTerpene } from "./actions";
 import MethodIcon from "./MethodIcon";
 import { activityLabel } from "@/lib/activities";
-import { HOME_PATH } from "@/lib/home";
+import { QUESTIONS, SETUP_VERSION, type Answers, type Draft, type Named, type Question } from "@/lib/setup";
+import { FIRST_TOPICS } from "./first-topics";
 import BrandCloud from "@/components/BrandCloud";
 import FluffyCloud from "@/components/FluffyCloud";
 import InviteLink from "@/components/InviteLink";
 import "./onboarding.css";
 
 type Terpene = { id: number; name: string; effect_words: string; smells: string[]; color: string | null; onboarding: boolean; effectIds: number[] };
-type Named = { id: number; name: string };
 type Avatar = { id: number; name: string; image_path: string };
-type Buddy = { id: number; name: string; blurb: string; image_path: string };
+type Activity = Named & { onboarding: boolean };
+type Topic = Named & { slug: string };
 
 export type OnboardingData = {
+  userId: string;
   displayName: string;
-  username: string;
-  /** true when "Redo your picks" from Settings: also asks activities, and skips the invite. */
-  redo: boolean;
+  /** "Change your picks" from Settings: they've done the setup, so no draft and no invite. */
+  editing: boolean;
+  /** They had a profile before this setup existed. */
+  returning: boolean;
+  /** Where to go at the end. */
+  goTo: string;
   terpenes: Terpene[];
   effects: Named[];
-  activities: Named[];
+  activities: Activity[];
+  topics: Topic[];
   avatars: Avatar[];
-  buddies: Buddy[];
   popularStrains: Named[];
-  current: {
-    methods: MethodKey[];
-    terpeneIds: number[];
-    effectIds: number[];
-    activityIds: number[];
-    strains: Named[];
-    avatarId: number | null;
-    buddyId: number | null;
-  };
+  /** The step they left off at, if any. */
+  startAt: string | null;
+  answers: Answers;
+  unsure: Question[];
 };
 
-type Step = "method" | "effects" | "strains" | "terpenes" | "avatar" | "activities" | "buddy" | "invite";
+type Step = Question | "invite";
 
 const MAX_TERPENES = 3;
 const MAX_FEELINGS = 3;
@@ -54,24 +54,37 @@ function toggle(list: number[], id: number, max: number) {
   return [...list, id];
 }
 
-export default function OnboardingWizard({ data }: { data: OnboardingData }) {
-  const router = useRouter();
-  const steps = useMemo<Step[]>(() => {
-    const s: Step[] = ["method", "effects", "strains", "terpenes", "avatar"];
-    if (data.redo) s.push("activities");
-    if (data.buddies.length > 0) s.push("buddy");
-    if (!data.redo) s.push("invite");
-    return s;
-  }, [data.redo, data.buddies.length]);
+const isEmpty = (q: Question, a: Answers) =>
+  ({
+    method: !a.methods.length,
+    effects: !a.effectIds.length,
+    activities: !a.activityIds.length,
+    topics: !a.topicIds.length,
+    strains: !a.strains.length,
+    terpenes: !a.terpeneIds.length,
+    avatar: a.avatarId === null,
+  })[q];
 
-  const [step, setStep] = useState(0);
-  const [methods, setMethods] = useState<MethodKey[]>(data.current.methods);
-  const [strains, setStrains] = useState<Named[]>(data.current.strains);
-  const [terpeneIds, setTerpeneIds] = useState<number[]>(data.current.terpeneIds);
-  const [effectIds, setEffectIds] = useState<number[]>(data.current.effectIds);
-  const [activityIds, setActivityIds] = useState<number[]>(data.current.activityIds);
-  const [avatarId, setAvatarId] = useState<number | null>(data.current.avatarId ?? data.avatars[0]?.id ?? null);
-  const [buddyId, setBuddyId] = useState<number | null>(data.current.buddyId);
+const CLEARED: { [Q in Question]: Partial<Answers> } = {
+  method: { methods: [] },
+  effects: { effectIds: [] },
+  activities: { activityIds: [] },
+  topics: { topicIds: [] },
+  strains: { strains: [] },
+  terpenes: { terpeneIds: [] },
+  avatar: { avatarId: null },
+};
+
+export default function OnboardingWizard({ initial }: { initial: OnboardingData }) {
+  // Finishing refreshes the page behind this, so hold on to what it opened with.
+  const [data] = useState(initial);
+  const steps = useMemo<Step[]>(() => [...QUESTIONS, ...(data.editing ? [] : (["invite"] as const))], [data.editing]);
+
+  const [step, setStep] = useState(() => Math.max(0, steps.indexOf(data.startAt as Step)));
+  const [answers, setAnswers] = useState<Answers>(data.answers);
+  const [unsure, setUnsure] = useState<Question[]>(() =>
+    QUESTIONS.filter((q) => isEmpty(q, data.answers) && (data.editing || data.unsure.includes(q))),
+  );
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<"steps" | "done" | "entering">("steps");
   const [savedTerpenes, setSavedTerpenes] = useState<SavedTerpene[]>([]);
@@ -79,6 +92,53 @@ export default function OnboardingWizard({ data }: { data: OnboardingData }) {
 
   const current = steps[step];
   const isLast = step === steps.length - 1;
+  const answered = current === "invite" || unsure.includes(current) || !isEmpty(current, answers);
+
+  /** Changes one answer. Picking something takes "Unsure Yet" off that question. */
+  function setter<K extends keyof Answers>(q: Question, key: K) {
+    return (change: (old: Answers[K]) => Answers[K]) => {
+      setAnswers((a) => ({ ...a, [key]: change(a[key]) }));
+      setUnsure((u) => u.filter((x) => x !== q));
+    };
+  }
+  function toggleUnsure(q: Question) {
+    if (unsure.includes(q)) return setUnsure((u) => u.filter((x) => x !== q));
+    setAnswers((a) => ({ ...a, ...CLEARED[q] }));
+    setUnsure((u) => [...u, q]);
+  }
+
+  // Save as they go, so leaving partway picks up at the same step with the same answers.
+  const waiting = useRef<Draft | null>(null);
+  const sending = useRef<Promise<unknown>>(Promise.resolve());
+  const sendDraft = useCallback(() => {
+    const draft = waiting.current;
+    if (!draft) return;
+    waiting.current = null;
+    // One at a time, so an older answer never lands on top of a newer one. If it can't be saved
+    // (no connection, or the SQL hasn't run), they can still carry on.
+    sending.current = sending.current.then(() =>
+      createClient().from("user_preferences").upsert({ user_id: data.userId, setup_draft: draft }).then(undefined, () => {}),
+    );
+  }, [data.userId]);
+  const opened = useRef(true);
+  const lastStep = useRef(step);
+  useEffect(() => {
+    if (opened.current) {
+      opened.current = false;
+      return;
+    }
+    if (data.editing || phase !== "steps" || saving) return;
+    waiting.current = { version: SETUP_VERSION, step: steps[step], answers, unsure };
+    const moved = lastStep.current !== step;
+    lastStep.current = step;
+    const timer = setTimeout(sendDraft, moved ? 0 : 500);
+    return () => clearTimeout(timer);
+  }, [answers, unsure, step, steps, phase, saving, data.editing, sendDraft]);
+  useEffect(() => {
+    const leaving = () => sendDraft();
+    window.addEventListener("pagehide", leaving);
+    return () => window.removeEventListener("pagehide", leaving);
+  }, [sendDraft]);
 
   // On a new step, start at the top and let screen readers read its heading.
   const card = useRef<HTMLDivElement>(null);
@@ -97,29 +157,28 @@ export default function OnboardingWizard({ data }: { data: OnboardingData }) {
   function finish() {
     setError(null);
     startSaving(async () => {
-      const result = await saveOnboarding({
-        methods,
-        terpeneIds,
-        effectIds,
-        activityIds,
-        strainIds: strains.map((s) => s.id),
-        avatarId,
-        buddyId,
-      });
-      if (result.error) {
-        setError(result.error);
-        return;
+      waiting.current = null;
+      await sending.current;
+      const { strains, ...rest } = answers;
+      try {
+        const result = await saveOnboarding({ ...rest, strainIds: strains.map((s) => s.id), unsure });
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        setSavedTerpenes(result.terpenes ?? []);
+        setPhase("done");
+      } catch {
+        setError("We couldn't reach Let's Sesh. Check your connection and try again.");
       }
-      setSavedTerpenes(result.terpenes ?? []);
-      setPhase("done");
     });
   }
 
   function enter() {
     setPhase("entering");
     setTimeout(() => {
-      router.push(data.redo ? "/profile" : HOME_PATH);
-      router.refresh();
+      // A full page load: nothing from before the setup lingers, and this page starts over next time.
+      window.location.assign(data.editing ? "/profile" : data.goTo);
     }, 1800);
   }
 
@@ -136,9 +195,11 @@ export default function OnboardingWizard({ data }: { data: OnboardingData }) {
   }
 
   if (phase === "done") {
-    const avatar = data.avatars.find((a) => a.id === avatarId);
-    const liked = METHODS.filter((m) => methods.includes(m.key)).map((m) => m.name);
-    const feelings = effectIds.flatMap((id) => data.effects.find((e) => e.id === id)?.name ?? []);
+    const avatar = data.avatars.find((a) => a.id === answers.avatarId);
+    const liked = METHODS.filter((m) => answers.methods.includes(m.key)).map((m) => m.name);
+    const feelings = answers.effectIds.flatMap((id) => data.effects.find((e) => e.id === id)?.name ?? []);
+    const doing = answers.activityIds.flatMap((id) => data.activities.find((a) => a.id === id)?.name ?? []);
+    const into = answers.topicIds.flatMap((id) => data.topics.find((t) => t.id === id)?.name ?? []);
     return (
       <div ref={card} className="pc-wrap">
         <Cloud seed={11} className="pc-done">
@@ -148,6 +209,10 @@ export default function OnboardingWizard({ data }: { data: OnboardingData }) {
           <dl className="pc-sum">
             {liked.length > 0 && <div><dt>You like to use</dt><dd>{liked.join(" · ")}</dd></div>}
             {feelings.length > 0 && <div><dt>You want to feel</dt><dd>{feelings.join(" · ")}</dd></div>}
+            {doing.length > 0 && <div><dt>While you sesh</dt><dd>{doing.join(" · ")}</dd></div>}
+            {into.length > 0 && (
+              <div><dt>You&apos;re into</dt><dd>{into.slice(0, 5).join(" · ")}{into.length > 5 ? ` · ${into.length - 5} more` : ""}</dd></div>
+            )}
             {savedTerpenes.length > 0 ? (
               <div>
                 <dt>Your Terpene Profile</dt>
@@ -180,42 +245,63 @@ export default function OnboardingWizard({ data }: { data: OnboardingData }) {
           ))}
         </ol>
 
-      {current === "method" && <MethodStep picked={methods} setPicked={setMethods} />}
+        {step === 0 && !data.editing && data.returning && (
+          <p className="pc-news">Profiles got an upgrade! Your old picks are filled in, so check them and add what&apos;s new.</p>
+        )}
 
-      {current === "effects" && <FeelingStep effects={data.effects} picked={effectIds} setPicked={setEffectIds} />}
+        {current === "method" && <MethodStep picked={answers.methods} setPicked={setter("method", "methods")} />}
+        {current === "effects" && <FeelingStep effects={data.effects} picked={answers.effectIds} setPicked={setter("effects", "effectIds")} />}
+        {current === "activities" && (
+          <section>
+            <h1>Select your favorite activities while you sesh</h1>
+            <p className="muted">Pick up to {MAX_ACTIVITIES}.</p>
+            <ChipList
+              what="activities"
+              items={data.activities.map((a) => ({ id: a.id, label: activityLabel(a.name), first: a.onboarding }))}
+              picked={answers.activityIds}
+              max={MAX_ACTIVITIES}
+              setPicked={setter("activities", "activityIds")}
+            />
+          </section>
+        )}
+        {current === "topics" && (
+          <section>
+            <h1>Select the topics you&apos;re into</h1>
+            <p className="muted">Pick all that you like. You&apos;ll follow them in Posts.</p>
+            <ChipList
+              what="topics"
+              items={data.topics.map((t) => ({ id: t.id, label: t.name, first: FIRST_TOPICS.includes(t.slug) }))}
+              picked={answers.topicIds}
+              setPicked={setter("topics", "topicIds")}
+            />
+          </section>
+        )}
+        {current === "strains" && <StrainStep popular={data.popularStrains} picked={answers.strains} setPicked={setter("strains", "strains")} />}
+        {current === "terpenes" && (
+          <TerpeneStep
+            terpenes={data.terpenes}
+            effects={data.effects}
+            feelingIds={answers.effectIds}
+            picked={answers.terpeneIds}
+            setPicked={setter("terpenes", "terpeneIds")}
+          />
+        )}
+        {current === "avatar" && (
+          <AvatarStep avatars={data.avatars} avatarId={answers.avatarId} setAvatarId={(id) => setter("avatar", "avatarId")(() => id)} />
+        )}
+        {current === "invite" && <InviteStep />}
 
-      {current === "strains" && <StrainStep popular={data.popularStrains} picked={strains} setPicked={setStrains} />}
-
-      {current === "terpenes" && (
-        <TerpeneStep terpenes={data.terpenes} effects={data.effects} feelingIds={effectIds} picked={terpeneIds} setPicked={setTerpeneIds} />
-      )}
-
-      {current === "avatar" && <AvatarStep avatars={data.avatars} avatarId={avatarId} setAvatarId={setAvatarId} />}
-
-      {current === "activities" && (
-        <section>
-          <h1>Select your favorite activities while you sesh</h1>
-          <p className="muted">Pick up to {MAX_ACTIVITIES}. These help pair you with strains that fit what you enjoy.</p>
-          <div className="chips pc-mid">
-            {data.activities.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                className={`chip cloud-chip ${activityIds.includes(a.id) ? "selected" : ""}`}
-                aria-pressed={activityIds.includes(a.id)}
-                onClick={() => setActivityIds((l) => toggle(l, a.id, MAX_ACTIVITIES))}
-              >
-                {activityLabel(a.name)}
-              </button>
-            ))}
-          </div>
-          <p className="count">{activityIds.length} of {MAX_ACTIVITIES} picked</p>
-        </section>
-      )}
-
-      {current === "buddy" && <BuddyStep buddies={data.buddies} buddyId={buddyId} setBuddyId={setBuddyId} />}
-
-      {current === "invite" && <InviteStep />}
+        {current !== "invite" && (
+          <button
+            type="button"
+            className={`pc-tile pc-wide pc-unsure ${unsure.includes(current) ? "selected" : ""}`}
+            aria-pressed={unsure.includes(current)}
+            onClick={() => toggleUnsure(current)}
+          >
+            <MethodIcon method={UNSURE} />
+            <strong>Unsure Yet</strong>
+          </button>
+        )}
 
       {error && <p className="form-error" role="alert">{error}</p>}
 
@@ -228,22 +314,26 @@ export default function OnboardingWizard({ data }: { data: OnboardingData }) {
           <span />
         )}
         <div className="wizard-nav-right">
-          {!isLast && (
-            <button type="button" className="button-ghost cloud-button" onClick={() => setStep(step + 1)}>
-              Skip
-            </button>
-          )}
           <button
             type="button"
             className="button-primary"
-            disabled={saving}
+            disabled={saving || !answered}
             onClick={() => (isLast ? finish() : setStep(step + 1))}
           >
-            {isLast ? (saving ? "Saving…" : current === "invite" ? "Done" : "Save") : "Next"}
+            {isLast ? (saving ? "Saving…" : current === "invite" ? "Finish" : "Save") : "Next"}
           </button>
         </div>
       </div>
+      {!answered && <p className="muted small" role="status">Pick at least one, or choose Unsure Yet.</p>}
       </Cloud>
+      {data.editing ? (
+        <p className="small"><Link href="/profile/edit">Back to Settings</Link></p>
+      ) : (
+        <form action="/auth/sign-out" method="post" className="pc-later small">
+          <p>Your answers save as you go, so you can come back to this.</p>
+          <button type="submit" className="link-button">Sign out</button>
+        </form>
+      )}
     </div>
   );
 }
@@ -258,12 +348,54 @@ function Cloud({ seed, className = "", children }: { seed: number; className?: s
   );
 }
 
-function MethodStep({ picked, setPicked }: { picked: MethodKey[]; setPicked: (fn: (l: MethodKey[]) => MethodKey[]) => void }) {
-  const unsure = picked.includes(UNSURE);
+/** Chips to pick from, with the less common ones behind a "More" button. */
+function ChipList({
+  what,
+  items,
+  picked,
+  setPicked,
+  max = Infinity,
+}: {
+  what: string;
+  items: { id: number; label: string; first: boolean }[];
+  picked: number[];
+  setPicked: (fn: (l: number[]) => number[]) => void;
+  max?: number;
+}) {
+  const [all, setAll] = useState(false);
+  // Anything already picked stays in view, even with the rest hidden.
+  const shown = items.filter((i) => i.first || all || picked.includes(i.id));
+  return (
+    <>
+      <div className="chips pc-mid">
+        {shown.map((i) => (
+          <button
+            key={i.id}
+            type="button"
+            className={`chip cloud-chip ${picked.includes(i.id) ? "selected" : ""}`}
+            aria-pressed={picked.includes(i.id)}
+            disabled={!picked.includes(i.id) && picked.length >= max}
+            onClick={() => setPicked((l) => toggle(l, i.id, max))}
+          >
+            {i.label}
+          </button>
+        ))}
+        {items.some((i) => !i.first) && (
+          <button type="button" className="chip pc-more" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? `Fewer ${what} −` : `More ${what} +`}
+          </button>
+        )}
+      </div>
+      <p className="count">{picked.length}{max < Infinity ? ` of ${max}` : ""} picked</p>
+    </>
+  );
+}
+
+function MethodStep({ picked, setPicked }: { picked: string[]; setPicked: (fn: (l: string[]) => string[]) => void }) {
   return (
     <section>
       <h1>Select your consumption method</h1>
-      <p className="muted">Pick all that you like.</p>
+      <p className="muted">Pick all that you like. Only you can see these.</p>
       <div className="pc-tiles">
         {METHODS.map((m) => (
           <button
@@ -271,24 +403,13 @@ function MethodStep({ picked, setPicked }: { picked: MethodKey[]; setPicked: (fn
             type="button"
             className={`pc-tile ${picked.includes(m.key) ? "selected" : ""}`}
             aria-pressed={picked.includes(m.key)}
-            onClick={() =>
-              setPicked((l) => (l.includes(m.key) ? l.filter((k) => k !== m.key) : [...l.filter((k) => k !== UNSURE), m.key]))
-            }
+            onClick={() => setPicked((l) => (l.includes(m.key) ? l.filter((k) => k !== m.key) : [...l, m.key]))}
           >
             <MethodIcon method={m.key} />
             <strong>{m.name}</strong>
             <small>{m.hint}</small>
           </button>
         ))}
-        <button
-          type="button"
-          className={`pc-tile pc-wide ${unsure ? "selected" : ""}`}
-          aria-pressed={unsure}
-          onClick={() => setPicked(() => (unsure ? [] : [UNSURE]))}
-        >
-          <MethodIcon method={UNSURE} />
-          <strong>I don&apos;t know</strong>
-        </button>
       </div>
     </section>
   );
@@ -370,7 +491,7 @@ function StrainStep({
   return (
     <section>
       <h1>Select your favorite strains</h1>
-      <p className="muted">Pick up to 3. New to this? Skip it.</p>
+      <p className="muted">Pick up to 3.</p>
       <input
         className="search cloud-search"
         type="search"
@@ -531,7 +652,7 @@ function TerpeneStep({
     <section>
       <h1>Select your favorite terpenes</h1>
       <p className="muted">
-        Pick up to {MAX_TERPENES}, or skip and we&apos;ll pick from your answers.
+        Pick up to {MAX_TERPENES}. With Unsure Yet, we&apos;ll pick from your other answers.
       </p>
       {matches.length > 0 && (
         <>
@@ -585,52 +706,11 @@ function TerpeneStep({
   );
 }
 
-function BuddyStep({
-  buddies,
-  buddyId,
-  setBuddyId,
-}: {
-  buddies: Buddy[];
-  buddyId: number | null;
-  setBuddyId: (id: number) => void;
-}) {
-  const index = Math.max(0, buddies.findIndex((b) => b.id === buddyId));
-  const b = buddies[index];
-  const go = (delta: number) => setBuddyId(buddies[(index + delta + buddies.length) % buddies.length].id);
-  return (
-    <section className="avatar-step">
-      <h1>Buddy selection</h1>
-      <p className="muted">
-        Your Buddy can help you navigate the site, or just be cool. They&apos;re each unique and can be swapped anytime.
-      </p>
-      <div className="carousel">
-        <button type="button" className="carousel-arrow" aria-label="Previous buddy" onClick={() => go(-1)}>
-          ←
-        </button>
-        <button
-          type="button"
-          className={`buddy-pick ${buddyId === b.id ? "selected" : ""}`}
-          aria-pressed={buddyId === b.id}
-          onClick={() => setBuddyId(b.id)}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- small local images */}
-          <img src={b.image_path} alt="" width={140} height={140} />
-          <strong>{b.name}</strong>
-          {b.blurb && <small>{b.blurb}</small>}
-        </button>
-        <button type="button" className="carousel-arrow" aria-label="Next buddy" onClick={() => go(1)}>
-          →
-        </button>
-      </div>
-    </section>
-  );
-}
-
 function InviteStep() {
   return (
     <section>
       <h1>Invite a friend</h1>
-      <p className="muted">It&apos;s better together. Your personal link is the way in for new friends, and you can find it anytime from the ☁️ Friends button.</p>
+      <p className="muted">This one&apos;s optional. It&apos;s better together. Your personal link is the way in for new friends, and you can find it anytime from the ☁️ Friends button.</p>
       <InviteLink open />
     </section>
   );
