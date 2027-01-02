@@ -3,7 +3,6 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import InviteLink from "@/components/InviteLink";
 import { startRoom } from "../actions";
 
 export type CirclePerson = { user_id: string; username: string; display_name: string; avatar_path: string | null; relation: string };
@@ -99,14 +98,14 @@ export default function StartRoomForm({ username, topics, circle, lockedOut, ini
                   </label>
                 </div>
                 <span className="room-field-help">
-                  {privacy === "open" ? "Anyone can watch and chat. Only people you invite go on camera." : "Only people you invite can come in."}
+                  {privacy === "open" ? "Anyone can watch and chat. You can go live on your own, and only people you invite go on camera." : "Only people you invite can come in."}
                 </span>
               </fieldset>
 
               <fieldset className="room-field">
-                <legend className="room-field-label">Invite friends <span className="room-field-count">{invited.size} picked</span></legend>
+                <legend className="room-field-label">Invite friends (optional) <span className="room-field-count">{invited.size} picked</span></legend>
                 {circle.length === 0 ? (
-                  <p className="muted small">No friends to invite yet. Add some with the cloud button in the corner.</p>
+                  <p className="muted small">No friends needed. You can start on your own.</p>
                 ) : (
                   <>
                     <span className="room-field-help">You can invite more once you&apos;re live.</span>
@@ -129,7 +128,6 @@ export default function StartRoomForm({ username, topics, circle, lockedOut, ini
                     </ul>
                   </>
                 )}
-                <InviteLink />
               </fieldset>
 
               <p className="room-clip-note small">✂️ Anyone in the room can clip the last 15 seconds. You choose what gets posted.</p>
