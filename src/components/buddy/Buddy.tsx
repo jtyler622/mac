@@ -22,6 +22,7 @@ import "./buddy.css";
 const AWAY = /^\/(journal\/(new|\d+)|rooms\/(?!clips)[^/]+|posts\/new|onboarding|reports)/;
 const FIRST_TIP_MS = 8000;
 const NEXT_TIP_MS = 60_000;
+const STEP = 60; // pixels a buddy moves with the arrows in the speech bubble
 const PAGES = ["/feed", "/posts", "/journal", "/rooms", "/terpenes", "/friends", "/points", "/profile"];
 const TOUR = "sesh-buddy-tour-";
 const SEEN = "sesh-buddy-seen-";
@@ -112,6 +113,9 @@ const likeable = () =>
     button,
   }));
 
+/** Where the speech bubble goes next to the buddy, and how the buddy can move from there. */
+type Spot = { left: number; below: boolean; beside: boolean; side: "left" | "right" | null; along: boolean };
+
 function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
   const layer = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -123,7 +127,9 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
   const { name, animal } = BUDDIES[who];
   const [userId, setUserId] = useState<string | null>(null);
   const [waiting, setWaiting] = useState<Tip | null>(null); // the tip behind the "!"
-  const [open, setOpen] = useState<{ tip: Tip | null; left: number; below: boolean; beside: boolean; side: "left" | "right" | null; greet: boolean } | null>(null);
+  const [open, setOpen] = useState<({ tip: Tip | null; greet: boolean } & Spot) | null>(null);
+  const press = useRef<{ x: number; y: number; on: boolean } | null>(null); // the pointer is down on them; on: and dragging
+  const dragged = useRef(false); // the click that ends a drag isn't a tap
   const [news, setNews] = useState(0); // goes up when he has liked something of theirs
   const stay = useBuddyStay() === true;
   const isOpen = open !== null;
@@ -248,7 +254,8 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
     };
   }, [userId, pathname]);
 
-  const hold = (on: boolean) => walker.current?.hold(on || isOpen || stay);
+  // Nothing stops the mountain's slide but Stay put (JT, 2027-01-02).
+  const hold = (on: boolean) => walker.current?.hold((who !== "mountain" && (on || isOpen)) || stay);
 
   const close = useCallback((refocus: boolean) => {
     setOpen(null);
@@ -265,17 +272,89 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
   }, [isOpen, who, close]);
   useEffect(() => {
     busy.current = isOpen || stay;
-    walker.current?.hold(isOpen || stay);
+    walker.current?.hold((who !== "mountain" && isOpen) || stay);
     // He moves for everyone, with Reduce Motion on too (JT, 2026-12-30). There, Stay put stops him completely.
     walker.current?.freeze(stay && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, [isOpen, stay]);
+  }, [isOpen, stay, who]);
+
+  /** Keeps the bubble inside the window: over their head, or under them when they're up high. */
+  const spot = useCallback((now?: Spot): Spot => {
+    const box = body.current!.getBoundingClientRect();
+    const wide = document.documentElement.clientWidth;
+    const width = Math.min(250, window.innerWidth - 24);
+    const along = walker.current?.along() ?? false;
+    const side = walker.current?.side?.() ?? null;
+    if (who === "mountain" && wide >= 700) {
+      // The mountain is so big that it goes next to his peak instead, on the side with the most room. It stays there while he slides, as long as it fits.
+      const onLeft = box.width * 0.24 - width;
+      const onRight = box.width * 0.76;
+      const fits = now?.beside && box.left + now.left >= 12 && box.left + now.left + width <= wide - 12;
+      return { left: fits ? now.left : box.left + box.width / 2 > wide / 2 ? onLeft : onRight, below: false, beside: true, side, along };
+    }
+    const x = Math.max(12, Math.min(wide - width - 12, box.left + box.width / 2 - width / 2));
+    return { left: Math.round(x - box.left), below: who !== "mountain" && box.top < 290, beside: false, side, along };
+  }, [who]);
+  const follow = useCallback(() => setOpen((o) => {
+    if (!o) return o;
+    const next = spot(o);
+    return (Object.keys(next) as (keyof Spot)[]).every((k) => next[k] === o[k]) ? o : { ...o, ...next };
+  }), [spot]);
+  // His bubble comes along while he slides.
+  useEffect(() => {
+    if (!isOpen || who !== "mountain") return;
+    const timer = setInterval(follow, 300);
+    return () => clearInterval(timer);
+  }, [isOpen, who, follow]);
   const gifting = open?.tip?.kind === "gift";
   useEffect(() => walker.current?.happy(gifting), [gifting]);
   useEffect(() => {
     if (waiting?.kind === "gift" && who === "dougy") Walker.loadHappy();
   }, [waiting, who]);
 
+  // ---- Dragging. A press that hardly moves is still a tap.
+
+  function pressed(e: React.PointerEvent) {
+    dragged.current = false;
+    if (!e.isPrimary || e.button !== 0) return;
+    press.current = { x: e.clientX, y: e.clientY, on: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  const grip = useRef({ x: 0, y: 0 }); // where on their box the pointer holds them
+  function moved(e: React.PointerEvent) {
+    const p = press.current;
+    const w = walker.current;
+    if (!p || !e.isPrimary || !w) return;
+    if (!p.on) {
+      // Along the bottom only sideways counts: on a phone, up and down scrolls the page (touch-action in buddy.css).
+      const far = Math.hypot(e.clientX - p.x, w.along() ? 0 : e.clientY - p.y);
+      if (far < (e.pointerType === "mouse" ? 5 : 9)) return;
+      const box = body.current!.getBoundingClientRect();
+      if (!w.grab()) return void (press.current = null);
+      grip.current = { x: p.x - box.left, y: p.y - box.top };
+      p.on = dragged.current = true;
+      body.current!.dataset.carried = "";
+      if (who === "mountain") setBuddyStay(false);
+      else if (isOpen) close(false);
+    }
+    w.drag(e.clientX - grip.current.x, e.clientY - grip.current.y);
+  }
+
+  function letGo() {
+    if (press.current?.on) walker.current?.drop();
+    press.current = null;
+    delete body.current?.dataset.carried;
+  }
+
+  /** The arrows in the speech bubble, for everyone who can't or doesn't want to drag. */
+  function nudge(right: number, down: number) {
+    if (who === "mountain") setBuddyStay(false);
+    walker.current?.nudge(right * STEP, down * STEP);
+    follow();
+  }
+
   function tapped(e: React.MouseEvent) {
+    if (dragged.current && e.detail > 0) return void (dragged.current = false);
     // A button or link of the site behind him comes first, so he's never in the way. (detail is 0 for the keyboard.)
     const behind = e.detail > 0 && !open ? controlAt(e.clientX, e.clientY, layer.current!) : null;
     if (!behind) return talk();
@@ -289,15 +368,7 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
     if (open && first === undefined) return close(true);
     if (open) return setOpen({ ...open, greet: false });
     announcePopup("buddy");
-    // Keep the bubble inside the window: over his head, or under him when he's up high.
-    const box = body.current!.getBoundingClientRect();
-    const width = Math.min(250, window.innerWidth - 24);
-    const x = Math.max(12, Math.min(document.documentElement.clientWidth - width - 12, box.left + box.width / 2 - width / 2));
-    // The mountain is so big that it goes next to his peak instead, on the side with the most room.
-    const wide = document.documentElement.clientWidth;
-    const beside = who === "mountain" && wide >= 700;
-    const next = box.left + box.width / 2 > wide / 2 ? box.width * 0.24 - width : box.width * 0.76;
-    setOpen({ tip: waiting, left: beside ? next : x - box.left, below: who !== "mountain" && box.top < 290, beside, side: walker.current?.side?.() ?? null, greet: first !== false });
+    setOpen({ tip: waiting, greet: first !== false, ...spot() });
     if (waiting && userId) markSeen(userId, waiting.key);
     setWaiting(null);
     walker.current?.talk();
@@ -327,6 +398,9 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
           aria-label={waiting ? `${called} has something for you` : called}
           aria-expanded={isOpen}
           onClick={tapped}
+          onPointerDown={pressed}
+          onPointerMove={moved}
+          onLostPointerCapture={letGo}
           onPointerEnter={(e) => e.pointerType === "mouse" && hold(true)}
           onPointerLeave={() => hold(false)}
           onFocus={(e) => e.currentTarget.matches(":focus-visible") && hold(true)}
@@ -335,7 +409,7 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
         {waiting && !open && <span className="buddy-alert" aria-hidden="true">!</span>}
         {gifting && <Sparkles key={open?.tip?.key} x="50%" y="34%" />}
         {open && (
-          <Bubble key={open.tip?.key ?? "hello"} who={who} tip={open.tip} member={userId !== null} left={open.left} place={open.beside ? " beside" : open.below ? " below" : ""} side={open.side} greet={open.greet} onSlide={slide} stay={stay} onStay={() => setBuddyStay(!stay)} onClose={close} />
+          <Bubble key={open.tip?.key ?? "hello"} who={who} tip={open.tip} member={userId !== null} left={open.left} place={open.beside ? " beside" : open.below ? " below" : ""} side={open.side} greet={open.greet} along={open.along} onNudge={nudge} onSlide={slide} stay={stay} onStay={() => setBuddyStay(!stay)} onClose={close} />
         )}
       </div>
       <p className="sr-only" role="status">{waiting ? `${name} has something for you.` : ""}</p>
@@ -344,7 +418,14 @@ function OnPage({ who, pathname }: { who: BuddyName; pathname: string }) {
   );
 }
 
-function Bubble({ who, tip, member, left, place, side, greet, onSlide, stay, onStay, onClose }: {
+const ARROWS = [
+  { to: "left", sign: "←", right: -1, down: 0 },
+  { to: "up", sign: "↑", right: 0, down: -1 },
+  { to: "down", sign: "↓", right: 0, down: 1 },
+  { to: "right", sign: "→", right: 1, down: 0 },
+] as const;
+
+function Bubble({ who, tip, member, left, place, side, greet, along, onNudge, onSlide, stay, onStay, onClose }: {
   who: BuddyName;
   tip: Tip | null;
   member: boolean;
@@ -352,6 +433,8 @@ function Bubble({ who, tip, member, left, place, side, greet, onSlide, stay, onS
   place: string;
   side: "left" | "right" | null; // where the mountain stands
   greet: boolean; // false: only the name and the buttons
+  along: boolean; // only to the left and right
+  onNudge: (right: number, down: number) => void;
   onSlide: () => void;
   stay: boolean;
   onStay: () => void;
@@ -362,6 +445,7 @@ function Bubble({ who, tip, member, left, place, side, greet, onSlide, stay, onS
   const titleId = useId();
   const [adding, setAdding] = useState<"no" | "busy" | "done">("no");
   const [error, setError] = useState<string | null>(null);
+  const [arrows, setArrows] = useState(false);
 
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
 
@@ -410,9 +494,17 @@ function Bubble({ who, tip, member, left, place, side, greet, onSlide, stay, onS
         {side && <button type="button" className="button-ghost" onClick={onSlide}>Slide to the {side === "left" ? "right" : "left"}</button>}
         {!member && <Link href="/sign-up" className="button-primary">Sign up</Link>}
       </div>
+      {arrows && (
+        <div className="buddy-arrows" role="group" aria-label={`Move ${name}`}>
+          {ARROWS.filter((a) => !along || a.down === 0).map((a) => (
+            <button key={a.to} type="button" aria-label={`Move ${name} ${a.to}`} onClick={() => onNudge(a.right, a.down)}>{a.sign}</button>
+          ))}
+        </div>
+      )}
       {error && <p className="buddy-error" role="alert">{error}</p>}
       <div className="buddy-foot">
         <button type="button" className="link-button" aria-pressed={stay} onClick={onStay}>{stay ? `Let ${them} move` : "Stay put"}</button>
+        <button type="button" className="link-button" aria-expanded={arrows} onClick={() => setArrows(!arrows)}>Move</button>
         <button type="button" className="link-button" onClick={() => setBuddyHidden(true)}>Hide {name}</button>
       </div>
       {greet && <p className="muted buddy-note">You can change this any time at the bottom of the page.</p>}

@@ -21,4 +21,16 @@ export interface Mover {
   /** For a buddy that stands on one side of the page: where that is, and sending them to the other one. */
   side?(): "left" | "right";
   slide?(to: "left" | "right"): void;
+
+  // Dragging (JT, 2027-01-02). Every buddy has its own rules for where it can go.
+  /** True when they can only be moved along the bottom of the window right now. */
+  along(): boolean;
+  /** Someone starts dragging them. False if they can't be picked up at this moment. */
+  grab(): boolean;
+  /** Where the top left corner of their box would be, in the window, if it followed the pointer. */
+  drag(left: number, top: number): void;
+  /** Let go. */
+  drop(): void;
+  /** The same without dragging: a step this many pixels to the right and down. */
+  nudge(right: number, down: number): void;
 }

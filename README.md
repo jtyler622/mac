@@ -112,6 +112,11 @@ See [Pricing and spend limits](https://docs.aws.amazon.com/amplify/latest/usergu
 - He moves for everyone, with Reduce Motion on too (JT's call); the rest of the site still follows that setting. **Stay put**
   and **Hide Dougy** are in his bubble and at the bottom of every page, and are remembered on the device (`settings.ts`).
 
+- Buddies can be dragged. Each one has its own rules in its mover (`along`, `grab`, `drag`, `drop`, `nudge` in `mover.ts`):
+  Dougy goes anywhere, Sheila anywhere in the water but only along the bottom in her shell, and the mountain slides to the
+  spot at his own speed. **Move** in the bubble does the same with arrows, for people who can't drag. On a phone, up and
+  down on a buddy that only moves along the bottom scrolls the page (`touch-action` in `buddy.css`).
+
 ## Quick logging and automatic ratings
 
 - `/journal/new` asks for a package scan or a strain name, then one tap (Smoked, Smoking or Edible). New names are
