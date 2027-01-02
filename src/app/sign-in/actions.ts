@@ -4,6 +4,7 @@ import { HOME_PATH } from "@/lib/home";
 
 import { redirect } from "next/navigation";
 import { safeNextPath } from "@/lib/age";
+import { setupDone } from "@/lib/setup";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { type FormState, text } from "@/lib/forms";
@@ -28,10 +29,8 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
     return { error: "That email and password don't match.", values };
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("onboarded_at")
-    .eq("id", data.user.id)
-    .single();
-  redirect(profile?.onboarded_at ? safeNextPath(text(form, "next") || HOME_PATH) : "/onboarding");
+  const next = safeNextPath(text(form, "next") || HOME_PATH);
+  // Not through the profile setup yet: do that first, then carry on to where they were going.
+  if (!setupDone(data.user.user_metadata)) redirect(next === "/" ? "/onboarding" : `/onboarding?next=${encodeURIComponent(next)}`);
+  redirect(next);
 }

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { setupDone } from "@/lib/setup";
 import { SUPABASE_KEY, SUPABASE_URL, supabaseConfigured } from "./config";
 
 /**
@@ -8,7 +9,7 @@ import { SUPABASE_KEY, SUPABASE_URL, supabaseConfigured } from "./config";
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
-  if (!supabaseConfigured) return { response, userId: null as string | null, needsProfile: false };
+  if (!supabaseConfigured) return { response, userId: null as string | null, needsProfile: false, needsSetup: false };
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
     cookies: {
@@ -28,5 +29,6 @@ export async function updateSession(request: NextRequest) {
   // Email sign-ups carry a birthday from the start; a Google sign-up gets one on /welcome.
   const meta = (data?.claims?.user_metadata ?? {}) as Record<string, unknown>;
   const needsProfile = Boolean(userId) && !meta.birthday;
-  return { response, userId, needsProfile };
+  const needsSetup = Boolean(userId) && !setupDone(meta);
+  return { response, userId, needsProfile, needsSetup };
 }
