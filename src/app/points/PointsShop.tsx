@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import JointIcon from "@/components/JointIcon";
-import { buddyNamed, setBuddyHidden, showBuddy } from "@/components/buddy/settings";
+import { pickBuddy as saveBuddy } from "@/components/buddy/settings";
 import { createClient } from "@/lib/supabase/client";
 
 export type ShopItem = {
@@ -61,10 +61,8 @@ export default function PointsShop({
   function pickBuddy(item: ShopItem | null) {
     setNote(null);
     start(async () => {
-      const { data, error } = await createClient().rpc("set_buddy", { buddy: item?.buddy_id ?? null });
-      if (error || data !== "ok") return setNote({ id: item?.id ?? -2, text: "Couldn't change your buddy. Try again." });
-      showBuddy(buddyNamed(item?.name));
-      setBuddyHidden(false);
+      const ok = await saveBuddy(item?.buddy_id ?? null, item?.name ?? null);
+      if (!ok) return setNote({ id: item?.id ?? -2, text: "Couldn't change your buddy. Try again." });
       router.refresh();
     });
   }

@@ -62,6 +62,15 @@ export function showBuddy(who: BuddyName) {
 /** Which buddy is on the page. Null while the page is still loading. */
 export const useBuddy = () => useSyncExternalStore<BuddyName | null>(listen, shown, () => null);
 
+/** Saves who is on this member's page (null = Dougy) and brings them out, also when the buddy was hidden. False if it didn't save. */
+export async function pickBuddy(id: number | null, name: string | null) {
+  const { data, error } = await createClient().rpc("set_buddy", { buddy: id });
+  if (error || data !== "ok") return false;
+  showBuddy(buddyNamed(name));
+  setBuddyHidden(false);
+  return true;
+}
+
 let checkedFor: string | null | undefined;
 /** Looks up which buddy this member picked, once per visit. Visitors have Dougy. */
 export async function checkBuddy() {

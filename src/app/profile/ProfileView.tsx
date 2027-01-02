@@ -48,10 +48,12 @@ export type ProfileViewProps = {
   jointPoints?: { sent: number; received: number } | null;
   /** The last few different strains they logged. */
   recent?: RecentStrain[];
+  /** The buddy picker, under the Terpene Profile on your own profile. */
+  buddies?: ReactNode;
 };
 
-/** The profile layout: profile and Terpene Profile side by side, Favorite Strains below. */
-export default function ProfileView({ displayName, username, avatar, feelings, activities, terpenes: terps, favorites: favs, own = true, action, jointPoints, recent = [] }: ProfileViewProps) {
+/** The profile layout: profile and Terpene Profile (with Buddies under it) side by side, Favorite Strains below. */
+export default function ProfileView({ displayName, username, avatar, feelings, activities, terpenes: terps, favorites: favs, own = true, action, jointPoints, recent = [], buddies }: ProfileViewProps) {
   return (
     <div className="profile">
       <section className="profile-top">
@@ -91,29 +93,32 @@ export default function ProfileView({ displayName, username, avatar, feelings, a
           {own ? <Link href="/profile/edit" className="button-ghost">⚙️ Settings</Link> : action}
         </div>
 
-        <div className="card terpene-card">
-          <h2>Terpene Profile</h2>
-          {terps.length === 0 ? (
-            <p className="muted">{own ? "Pick your terpenes to build your Terpene Profile." : "No Terpene Profile yet."}</p>
-          ) : (
-            <ol className="terpene-list">
-              {terps.map((t) => (
-                <li key={t.terpene_id}>
-                  <p className="terpene-name">
-                    <TerpeneCloud name={t.name} color={t.color} />
-                    {t.source === "learned" && (
-                      <span className="learned" title={`On ${t.five_heart_logs} of your 5-heart logs`}>
-                        {own ? "from your 5-heart logs" : "from 5-heart logs"}
-                      </span>
-                    )}
-                  </p>
-                  <div className="tags">{t.effects.map((e) => <span key={e} className="tag small">{e}</span>)}</div>
-                </li>
-              ))}
-            </ol>
-          )}
-          {own && <p className="muted small">Terpenes on strains you rate 5 hearts more than once move to the top.</p>}
-          <Link href="/terpenes" className="button-ghost terp-library-cta">Explore the Terpene Library →</Link>
+        <div className="profile-side">
+          <div className="card terpene-card">
+            <h2>Terpene Profile</h2>
+            {terps.length === 0 ? (
+              <p className="muted">{own ? "Pick your terpenes to build your Terpene Profile." : "No Terpene Profile yet."}</p>
+            ) : (
+              <ol className="terpene-list">
+                {terps.map((t) => (
+                  <li key={t.terpene_id}>
+                    <p className="terpene-name">
+                      <TerpeneCloud name={t.name} color={t.color} />
+                      {t.source === "learned" && (
+                        <span className="learned" title={`On ${t.five_heart_logs} of your 5-heart logs`}>
+                          {own ? "from your 5-heart logs" : "from 5-heart logs"}
+                        </span>
+                      )}
+                    </p>
+                    <div className="tags">{t.effects.map((e) => <span key={e} className="tag small">{e}</span>)}</div>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {own && <p className="muted small">Terpenes on strains you rate 5 hearts more than once move to the top.</p>}
+            <Link href="/terpenes" className="button-ghost terp-library-cta">Explore the Terpene Library →</Link>
+          </div>
+          {buddies}
         </div>
       </section>
 
