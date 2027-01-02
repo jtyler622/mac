@@ -14,7 +14,7 @@ export default function RecentStrains({ items, own = true, title = "Recent Strai
       {items.length === 0 ? (
         <p className="muted small">{own ? "Strains you log will show up here." : "Nothing logged yet."}</p>
       ) : (
-        <ul className="recent-row">
+        <ul className="recent-row" tabIndex={own ? undefined : 0} aria-label={own ? undefined : title}>
           {items.map((r) => (
             <li key={r.strainId} className="recent-cloud">
               {own ? <Link href={`/journal/${r.logId}/edit`}>{r.name}</Link> : <span>{r.name}</span>}

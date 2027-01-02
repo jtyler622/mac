@@ -39,8 +39,10 @@ export function ageOn(year: number, month: number, day: number, today: Date = ne
 
 /** Only allow redirects back to a path on this site. */
 export function safeNextPath(next: unknown): string {
-  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) {
-    return "/";
-  }
-  return next;
+  if (typeof next !== "string" || !next.startsWith("/")) return "/";
+  // Read it the way a browser will, and keep only what stays here.
+  const here = "https://here.invalid";
+  const url = URL.canParse(next, here) ? new URL(next, here) : null;
+  if (!url || url.origin !== here || url.pathname.startsWith("//")) return "/";
+  return url.pathname + url.search + url.hash;
 }

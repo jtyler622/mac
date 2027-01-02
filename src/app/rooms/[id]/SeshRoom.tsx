@@ -278,7 +278,7 @@ export default function SeshRoom(props: {
             {left ? <p className="sr-left">{left}</p> : null}
             <p className="sr-join-title">{isHost ? "Ready to go live?" : `Join ${room.hostUsername}'s Sesh Room`}</p>
             <p className="muted small">
-              ✂️ Clips are on: anyone here can save the last 15 seconds. {isOrigHost ? "You" : room.hostUsername} decides which clips get posted.
+              ✂️ Clips are on: anyone here can save the last 15 seconds. {isOrigHost ? "You decide" : `${room.hostUsername} decides`} which clips get posted.
             </p>
             {!videoReady ? (
               <p className="age-error">Live video isn&apos;t switched on yet (the LiveKit keys still need to be added). Comments work.</p>

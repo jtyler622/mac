@@ -9,7 +9,8 @@
 .sc-sized { width: 100%; margin-inline: auto; aspect-ratio: 10 / 6.6; }
 
 /* The name is centered and the star sits right at its end without pushing it over. */
-.sc-title { position: relative; max-width: 100%; padding: 0 24px; }
+/* At least 24px tall even when the name is small, so it's safe to tap. */
+.sc-title { position: relative; max-width: 100%; padding: 0 24px; display: grid; align-content: center; min-height: 24px; }
 .sc-name { overflow-wrap: break-word; text-wrap: balance; }
 .sc-name-end { position: relative; display: inline-block; max-width: 100%; }
 .sc-name-open { all: unset; position: absolute; inset: 0 22px; cursor: pointer; border-radius: 8px; }

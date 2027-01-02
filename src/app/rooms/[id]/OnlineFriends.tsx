@@ -9,7 +9,7 @@ import { inviteToRoom } from "../actions";
 
 type Friend = { user_id: string; username: string; display_name: string; avatar_path: string | null; relation: string; online: boolean };
 
-/** Sesh Rooms side bar (JT): opens to show which friends are online. Hosts can invite them in one tap. */
+/** Sesh Rooms side bar (JT): opens to show which friends are online. Starts closed, because open it covers the top comments. Hosts can invite them in one tap. */
 export default function OnlineFriends({ roomId, isHost }: { roomId: string; isHost: boolean }) {
   const supabase = useMemo(() => createClient(), []);
   const [friends, setFriends] = useState<Friend[] | null>(null);
@@ -34,7 +34,7 @@ export default function OnlineFriends({ roomId, isHost }: { roomId: string; isHo
   };
 
   return (
-    <SideDrawer title="Friends online" tabLabel="Friends" storageKey="sesh-friends" badge={friends?.length ?? null} defaultOpen>
+    <SideDrawer title="Friends online" tabLabel="Friends" storageKey="sesh-friends" badge={friends?.length ?? null}>
       {friends === null ? (
         <p className="muted small">Checking who&apos;s around…</p>
       ) : friends.length === 0 ? (

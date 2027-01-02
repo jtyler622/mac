@@ -20,7 +20,7 @@ function Footer() {
     <footer className="site-footer">
       <nav aria-label="Legal">
         <Link href="/privacy">Privacy Policy</Link> · <Link href="/termsofservice">Terms of Service</Link> ·{" "}
-        <Link href="/disclaimer">Disclaimer</Link>
+        <Link href="/disclaimer">Disclaimer</Link> · <Link href="/contact">Contact Us</Link>
       </nav>
       <p>For adults 21+. Let&apos;s Sesh doesn&apos;t sell cannabis.</p>
       {/* The buddy moves for everyone, so there's always a still place to stop them. */}

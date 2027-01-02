@@ -45,6 +45,8 @@ export default function PointsShop({
 }) {
   const router = useRouter();
   const [note, setNote] = useState<{ id: number; text: string } | null>(null);
+  // The item waiting on "Yes, swap": spending points can't be undone.
+  const [asking, setAsking] = useState<number | null>(null);
   const [pending, start] = useTransition();
 
   // Sesh Room borders: pick which one frames your video box (or none).
@@ -68,6 +70,7 @@ export default function PointsShop({
   }
 
   function buy(item: ShopItem) {
+    setAsking(null);
     setNote(null);
     start(async () => {
       const { data, error } = await createClient().rpc("buy_shop_item", { item: item.id });
@@ -161,8 +164,14 @@ export default function PointsShop({
                         )
                       ) : mine ? (
                         <Link href="/profile/edit" className="chip cloud-chip selected">Owned · use it</Link>
+                      ) : i.available && asking === i.id ? (
+                        <div className="pp-ask" role="group" aria-label={`Swap ${i.price} Joint Points for ${i.name}?`}>
+                          <span>Swap {i.price} points?</span>
+                          <button type="button" className="chip cloud-chip selected" autoFocus disabled={pending} onClick={() => buy(i)}>Yes, swap</button>
+                          <button type="button" className="chip cloud-chip" onClick={() => setAsking(null)}>Not now</button>
+                        </div>
                       ) : i.available ? (
-                        <button type="button" className="chip cloud-chip" disabled={pending || !afford} onClick={() => buy(i)}>
+                        <button type="button" className="chip cloud-chip" disabled={pending || !afford} onClick={() => { setNote(null); setAsking(i.id); }}>
                           {afford ? "Swap points" : `Need ${i.price - balance.balance} more`}
                         </button>
                       ) : (
