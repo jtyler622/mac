@@ -118,7 +118,7 @@ export default function QuickLog({ initial }: { initial: Strain | null }) {
           </button>
         ))}
       </div>
-      <p className="muted small">One tap saves it. We&apos;ll ask how you feel later.</p>
+      <p className="muted small">One tap saves it. Then we&apos;ll ask how you feel.</p>
       {error && <p className="form-error" role="alert">{error}</p>}
       <p className="quick-links">
         <Link href={`/journal/new?full=1${strain ? `&strain=${strain.id}` : ""}`}>Add every detail</Link>

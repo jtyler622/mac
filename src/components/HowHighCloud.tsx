@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { HIGH_LEVELS, highLabel } from "@/lib/high";
+import { highLabel } from "@/lib/high";
 import FluffyCloud from "./FluffyCloud";
-import Joint from "./Joint";
+import HighPicker from "./HighPicker";
 
 type Mode = "pick" | "share" | "done";
 
@@ -120,29 +120,7 @@ export default function HowHighCloud() {
         ) : (
           <>
             <h2 id="how-high-title" className="how-high-title">How High Are You?</h2>
-            <div className="how-high-joints" role="radiogroup" aria-labelledby="how-high-title">
-              {HIGH_LEVELS.map((h) => {
-                const on = level !== null && h.level <= level;
-                const picked = level === h.level;
-                return (
-                  <button
-                    key={h.level}
-                    type="button"
-                    role="radio"
-                    aria-checked={picked}
-                    className={`how-high-pick${on ? " on" : ""}${picked ? " picked" : ""}`}
-                    disabled={busy}
-                    onClick={() => pick(h.level)}
-                    title={picked ? "Tap again to clear" : undefined}
-                  >
-                    <span className="how-high-icons" aria-hidden="true">
-                      {Array.from({ length: h.level }, (_, i) => <Joint key={i} lit={on} size={h.level > 2 ? 24 : 30} />)}
-                    </span>
-                    <span className="how-high-label">{h.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <HighPicker level={level} onPick={pick} disabled={busy} labelledBy="how-high-title" />
             <p className="how-high-note" aria-live="polite">
               {error ?? (level !== null ? "Tap your pick again to clear it." : "Optional. Resets every 24 hours.")}
             </p>
