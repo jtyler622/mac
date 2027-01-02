@@ -32,7 +32,7 @@ export type LogCardData = {
   effects: string[];
   activities: string[];
   joint_points: number;
-  /** Dougy liked it (counted in joint_points). Missing until supabase-m23 has run. */
+  /** The viewer's own buddy liked it (counted in joint_points). Everyone else sees an ordinary point. Missing until supabase-m23 has run. */
   dougy?: boolean;
   given_by_me: boolean;
   /** Added by the strain-clouds SQL; missing until it has run. */

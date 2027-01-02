@@ -22,7 +22,7 @@ export function useDougyGift(kind: GiftKind, id: number) {
   return fresh;
 }
 
-/** His face beside the count, so nobody mistakes his Joint Point for a member's. fresh: he left it just now. */
+/** His face beside the count, only for the member he's with; to everyone else it's an ordinary Joint Point (JT, 2027-01-01). fresh: he left it just now. */
 export default function DougyLike({ fresh }: { fresh: boolean }) {
   return (
     <span className="dougy-like" title="Dougy gave this a Joint Point">
@@ -33,7 +33,7 @@ export default function DougyLike({ fresh }: { fresh: boolean }) {
   );
 }
 
-/** Which of these comments Dougy liked, and a way to look again after posting one. Needs supabase-m24-dougy-likes-more.sql. */
+/** Which of these comments the viewer's own buddy liked. Needs supabase-m24-dougy-likes-more.sql. */
 export function useLikedComments(ids: number[]) {
   const [liked, setLiked] = useState<number[]>([]);
   const all = ids.join();

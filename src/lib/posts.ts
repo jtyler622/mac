@@ -23,7 +23,7 @@ export type Post = {
   mine: boolean;
   saved: boolean;
   hidden: boolean;
-  /** Dougy liked it (counted in likes). Missing until supabase-m23 has run. */
+  /** The viewer's own buddy liked it (counted in likes). Everyone else sees an ordinary like. Missing until supabase-m23 has run. */
   dougy?: boolean;
 };
 export type PostTopic = { id: number; slug: string; name: string; detail: string | null; kind: "topic" | "brand" | "dispensary"; posts: number; following: string[]; subtopics: string[] };

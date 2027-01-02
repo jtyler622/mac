@@ -33,7 +33,8 @@ const count = (points: number) => `${points === 1 ? "a" : points} Joint Point${p
 export const everyPageTip = (id: number, points: number): Tip => ({ kind: "gift", key: `g${id}`, href: null, text: `You looked at every page today! Here's ${count(points)} for the tour.` });
 
 /**
- * Joint Points Dougy gave them: a surprise if today is a day for one, and his likes on their logs and posts this week.
+ * Joint Points their own Dougy gave them: a surprise if today is a day for one, and his likes on their logs and posts this
+ * week. One from someone else's buddy looks like any other point, so it isn't mentioned (the database leaves it out).
  * Needs supabase-m24-dougy-likes-more.sql; without it there are none.
  */
 export async function loadGifts(supabase: ReturnType<typeof createClient>, userId: string): Promise<Tip[]> {

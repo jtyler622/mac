@@ -102,6 +102,8 @@ See [Pricing and spend limits](https://docs.aws.amazon.com/amplify/latest/usergu
   member's first comment of the day; `buddy_every_page` rewards looking at every page (`PAGES` in `Buddy.tsx`); and
   `buddy_surprise` gives a couple of points now and then. Every limit is checked in the database. Change them, or untick `gives_points` to
   stop him, in Supabase > Table Editor > `buddy_settings`.
+- Only the member he's with can tell that a point came from him; to everyone else, the person who got it included, it's
+  an ordinary Joint Point (`20270102000320_quiet_buddy_points.sql`). The same goes for the other buddies.
 - His pictures come from `python3 scripts/buddies/draw_dougy.py OUT_DIR` (needs Pillow and NumPy); copy `dougy.png` and
   `dougy-happy.png` to `public/buddies/`. The frame numbers in `motion.ts` must match the script.
 - `motion.ts` also has his moods: he runs when he has a strong match, and sits scratching his head on pages with no

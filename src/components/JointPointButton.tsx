@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 let staffCheck: Promise<boolean> | null = null;
 const amStaff = () => (staffCheck ??= Promise.resolve(createClient().rpc("is_staff")).then(({ data }) => data === true, () => false));
 
-/** Give (or take back) a Joint Point on someone else's log. Admins and moderators can on their own too. dougy: Dougy liked it. */
+/** Give (or take back) a Joint Point on someone else's log. Admins and moderators can on their own too. dougy: the viewer's own buddy liked it, which only they can see. */
 export default function JointPointButton({ logId, count, given, own, dougy = false }: { logId: number; count: number; given: boolean; own: boolean; dougy?: boolean }) {
   const [state, setState] = useState({ count, given });
   const fresh = useDougyGift("log", logId);

@@ -19,7 +19,7 @@ export type JournalEntry = {
   starred: boolean;
   coaUrl: string | null;
   jointPoints: number;
-  /** Dougy liked it (counted in jointPoints). */
+  /** Their own buddy liked it (counted in jointPoints). */
   dougy: boolean;
   cloud: StrainCloudData;
 };
