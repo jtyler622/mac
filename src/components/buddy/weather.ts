@@ -17,7 +17,7 @@ const WEATHER = ["sun", "cloudy", "bow", "snow"] as const; // in this order, as 
 type Sky = (typeof WEATHER)[number];
 const NEAR = W / 2 + 34; // birds, ducks and wind are in front of the page this far from his middle
 export type Side = "left" | "right";
-type Where = { x: number; side: Side; up: number; awake: boolean; sky: Sky; taps: number };
+type Where = { x: number; side: Side; up: number; awake: boolean; sky: Sky; taps: number; there?: boolean };
 
 type Cloud = { box: HTMLCanvasElement; x: number; y: number; age: number; over: number; fade: number; gift: (typeof GIFTS)[number]; button: Element; done: (() => void) | null };
 type Flyer = { kind: "duck" | "bird" | "wind"; x: number; y: number; v: number; n: number };
@@ -33,6 +33,8 @@ export class Mountain implements Mover {
   private t = 0;
   private up = 0; // how far the sun and clouds have come up, 0 to 1
   private split = 0;
+  private wide = 0; // the page's width he was last fitted to
+  private fit?: ResizeObserver;
   private ice = 0;
   private awake = false;
   private bright = false;
@@ -58,7 +60,7 @@ export class Mountain implements Mover {
     const before = lastPlace<Where>("mountain");
     this.to = before?.side ?? "right";
     this.resize();
-    this.x = before && Number.isFinite(before.x) ? Math.max(this.end("left"), Math.min(this.end("right"), before.x / this.scale)) : this.end(this.to);
+    this.x = before && !before.there && Number.isFinite(before.x) ? Math.max(this.end("left"), Math.min(this.end("right"), before.x / this.scale)) : this.end(this.to);
     if (this.sliding) this.ice = this.split = 1; // still on his way from the page before
     if (before?.awake) {
       this.awake = true;
@@ -67,8 +69,11 @@ export class Mountain implements Mover {
       this.taps = before.taps;
       if (!this.sliding) this.settle();
     }
-    this.forget = keepPlace<Where>("mountain", () => ({ x: this.x * this.scale, side: this.to, up: 0, awake: this.awake, sky: this.sky, taps: this.taps }));
+    this.forget = keepPlace<Where>("mountain", () => ({ x: this.x * this.scale, side: this.to, up: 0, awake: this.awake, sky: this.sky, taps: this.taps, there: !this.sliding }));
     window.addEventListener("resize", this.resize);
+    // A scrollbar that comes or goes changes the page's width without a resize of the window.
+    this.fit = new ResizeObserver(() => this.width() !== this.wide && this.resize());
+    this.fit.observe(document.documentElement);
     sheet().addEventListener("load", this.draw);
     this.draw();
     this.timer = setInterval(this.tick, TICK_MS);
@@ -83,6 +88,7 @@ export class Mountain implements Mover {
     this.clouds = [];
     this.forget();
     window.removeEventListener("resize", this.resize);
+    this.fit?.disconnect();
     sheet().removeEventListener("load", this.draw);
   }
 
@@ -252,11 +258,11 @@ export class Mountain implements Mover {
   // ---- Where he is, and drawing
 
   private width = () => document.documentElement.clientWidth;
-  private end = (side: Side) => (side === "left" ? -3 : Math.round(this.width() / this.scale) - W + 6);
+  private end = (side: Side) => (side === "left" ? -3 : Math.round(this.wide / this.scale) - W + 6);
 
   private resize = () => {
     const there = !this.sliding;
-    const w = this.width();
+    const w = (this.wide = this.width());
     this.scale = w < 700 || window.innerHeight < 560 ? 1.25 : 2; // on phones a little under Dougy's pixels, or he fills half the page
     for (const c of [this.canvas, this.behind]) {
       c.width = Math.ceil(w / this.scale);
