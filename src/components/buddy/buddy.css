@@ -57,14 +57,16 @@
 /* Out of the way while the camera is reading a package. */
 body:has(.pkg-scan-camera) .buddy-layer { visibility: hidden; }
 /* Indica Mountain: he and his sky are drawn on one strip as wide as the window; his box is only there for taps, which
-   land on the mountain itself (and on his sun while he's awake), never next to him. */
-.buddy-sky { position: absolute; left: 0; bottom: 0; max-width: none; image-rendering: pixelated; }
+   land on the mountain itself (and on his sun), never next to him. */
+/* will-change: his own layer, like the other buddies have, so a phone never puts him under the page's scrolling parts. */
+.buddy-sky { position: absolute; left: 0; bottom: 0; max-width: none; image-rendering: pixelated; will-change: transform; }
 /* Further away from him, the birds and the wind go behind the page: over its background, under every post and card. */
 .buddy-behind { position: fixed; left: 0; bottom: 0; z-index: -1; max-width: none; pointer-events: none; image-rendering: pixelated; }
 @media print { .buddy-behind { display: none; } }
+/* Not on phones: what's close to him nearly fills the width there, and JT's iPhone showed him behind the posts (2027-01-02). */
+@media (max-width: 699px), (max-height: 559px) { .buddy-behind { display: none; } }
 .buddy-cloud { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
-.buddy-body.mountain .buddy-tap { inset: 0; width: 100%; height: 100%; border-radius: 0; clip-path: polygon(49% 25%, 63% 43%, 95% 94%, 95% 100%, 4% 100%, 4% 94%, 35% 45%); }
-.buddy-body.mountain.awake .buddy-tap { clip-path: polygon(32% 3%, 68% 3%, 68% 48%, 95% 95%, 95% 100%, 4% 100%, 4% 94%, 32% 48%); }
+.buddy-body.mountain .buddy-tap { inset: 0; width: 100%; height: 100%; border-radius: 0; clip-path: polygon(32% 3%, 68% 3%, 68% 48%, 95% 95%, 95% 100%, 4% 100%, 4% 94%, 32% 48%); }
 .buddy-body.mountain .buddy-tap:focus-visible { outline: none; background: rgba(255, 216, 77, 0.45); }
 .buddy-body.mountain .buddy-alert { top: 13%; margin-left: -14px; }
 .buddy-bubble.beside { bottom: 45%; }

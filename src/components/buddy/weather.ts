@@ -4,8 +4,9 @@ import { keepPlace, lastPlace } from "./place";
 
 /**
  * How Indica Mountain lives on the page (JT, 2027-01-01): he stands still at the left or the right of the window while his
- * stream runs and tiny birds, ducks and wind pass by: in front of the page close to him, behind it further away. Tapped,
- * the sun and two clouds come up as his head and stay, and the stream splits into legs. A few more taps change his weather.
+ * stream runs and tiny birds, ducks and wind pass by: in front of the page close to him, behind it further away. The sun is
+ * out from the start, with one cloud in front of it that just covers his peak (JT, 2027-01-02). Tapped, his stream splits
+ * into legs and stays that way. A few more taps change his weather.
  * Dragged along the bottom, or sent to the other side, he ices over and slides there as slowly as a glacier. Taps on the
  * way work as always, and nothing but Stay put stops him. To like something he sends a cloud over, with different weather each time.
  */
@@ -35,17 +36,16 @@ export class Mountain implements Mover {
   private carried = false;
   private scale = 2;
   private t = 0;
-  private up = 0; // how far the sun and clouds have come up, 0 to 1
-  private split = 0;
+    private split = 0;
   private wide = 0; // the page's width he was last fitted to
   private fit?: ResizeObserver;
   private ice = 0;
   private awake = false;
   private bright = false;
-  private sky: Sky = "sun";
+  private sky: Sky = "cloudy";
   private skyAt = 0;
   private bow = 0;
-  private over = 0; // how far the cloud has come in front of the sun
+  private over = 1; // how far the cloud has come in front of the sun
   private taps = 2; // until the weather changes
   private stayPut = false;
   private frozen = false;
@@ -72,8 +72,8 @@ export class Mountain implements Mover {
       this.sky = before.sky;
       this.skyAt = -999;
       this.taps = before.taps;
-      this.settle();
     }
+    this.settle();
     this.forget = keepPlace<Where>("mountain", () => ({ x: this.x * this.scale, goal: this.goal, up: 0, awake: this.awake, sky: this.sky, taps: this.taps, there: !this.sliding }));
     window.addEventListener("resize", this.resize);
     // A scrollbar that comes or goes changes the page's width without a resize of the window.
@@ -106,7 +106,7 @@ export class Mountain implements Mover {
     this.frozen = on;
   }
 
-  /** The "!" over his peak is enough: he stays peaceful until someone taps him. */
+  /** The "!" over his peak is enough. */
   news() {}
 
   talk() {}
@@ -115,7 +115,7 @@ export class Mountain implements Mover {
   tap() {
     const first = !this.awake;
     if (first) {
-      this.wake(true);
+      this.awake = true;
       this.taps = Math.random() < 0.5 ? 2 : 3;
     } else if (--this.taps <= 0) {
       this.weather(WEATHER[(WEATHER.indexOf(this.sky) + 1) % WEATHER.length]);
@@ -130,7 +130,7 @@ export class Mountain implements Mover {
 
   /** As he is once everything has come up, without the moving. */
   private settle() {
-    this.up = this.split = 1;
+    if (this.awake) this.split = 1;
     this.bow = this.sky === "bow" ? 1 : 0;
     this.over = this.sky === "cloudy" ? 1 : 0;
   }
@@ -142,16 +142,7 @@ export class Mountain implements Mover {
     this.bright = on;
   }
 
-  wake(on: boolean) {
-    if (on && !this.awake) this.weather("sun");
-    this.awake = on;
-  }
-
-  get isAwake() {
-    return this.awake;
-  }
-
-  /** Changes the weather around his head while he's awake. */
+  /** Changes the weather around his head. */
   weather(sky: Sky) {
     this.sky = sky;
     this.skyAt = this.t;
@@ -215,14 +206,12 @@ export class Mountain implements Mover {
     const far = this.end() - this.x;
     const going = far !== 0;
     if (going) this.left = far < 0;
-    if (!this.carried) this.ghost = toward(this.ghost, 0, 0.04);
-    // Before he sets off he ices over, and when he's there he thaws.
+    if (!this.carried) this.ghost = going ? toward(this.ghost, 0.45, 0.04) : 0; // it stays, fainter, until he's there
+    // He ices over as he sets off, slowly at first, and when he's there he thaws.
     this.ice = toward(this.ice, going ? 1 : 0, 0.02);
-    const head = this.awake || this.bright;
-    this.up = toward(this.up, head ? 1 : 0, 0.05);
-    this.split = toward(this.split, head || this.ice > 0 ? 1 : 0, 0.05);
-    if (going && this.ice >= 1 && !this.stayPut) this.x = toward(this.x, this.end(), SLIDE * this.speed);
-    this.bow = toward(this.bow, head && this.up === 1 && this.sky === "bow" ? 1 : 0, 0.06);
+    this.split = toward(this.split, this.awake || this.ice > 0 ? 1 : 0, 0.05);
+    if (going && !this.stayPut) this.x = toward(this.x, this.end(), SLIDE * this.speed * Math.max(0.3, this.ice));
+    this.bow = toward(this.bow, this.sky === "bow" ? 1 : 0, 0.06);
     this.over = toward(this.over, this.sky === "cloudy" ? 1 : 0, 0.05);
     this.pass();
     this.clouds = this.clouds.filter((c) => this.float(c));
@@ -328,26 +317,23 @@ export class Mountain implements Mover {
       g.globalAlpha = 1;
     }
     rainbow(g, x, 0, this.bow);
-    if (this.up > 0) {
-      const k = ease(this.up);
-      const glad = this.bright;
-      const sway = glad ? Math.sin(t / 5) * 4 : Math.sin(t / 14);
-      const o = ease(this.over);
-      const low = (1 - k) * 46;
-      bit(g, glad || this.sky === "bow" ? "bright" : "sun", x + PEAK.x + sway, 22 + low - (glad ? Math.abs(Math.sin(t / 5)) * 2 : 0), Math.floor(t / 3) % 8);
-      const drift = (i: number) => Math.sin(t / 17 + i * 2) * 1.5;
-      // Cloudy: the left one moves in front of the sun, and the right one sinks behind him.
-      const left = { x: x + PEAK.x + (-18 + o * 10) * (0.3 + 0.7 * k) + drift(0), y: 26 + o + low };
-      const right = { x: x + PEAK.x + 19 * (0.3 + 0.7 * k) * (1 - o * 0.6) + drift(1), y: 20 + low + o * 46 };
-      bit(g, "cloud", left.x, left.y);
-      bit(g, "cloud2", right.x, right.y);
-      mountain(g, x, 0, t / 2, this.split, this.ice);
-      if (this.up === 1 && this.sky === "snow") {
-        const since = Math.min(34, Math.max(4, (t - this.skyAt) * 1.6));
-        snowfall(g, left.x - 3, left.y + 5, 24, since, t);
-        snowfall(g, right.x + 3, right.y + 5, 21, since, t);
-      }
-    } else mountain(g, x, 0, t / 2, this.split, this.ice);
+    const glad = this.bright;
+    const sway = glad ? Math.sin(t / 5) * 4 : Math.sin(t / 14);
+    const o = ease(this.over);
+    bit(g, glad || this.sky === "bow" ? "bright" : "sun", x + PEAK.x + sway, 22 - (glad ? Math.abs(Math.sin(t / 5)) * 2 : 0), Math.floor(t / 3) % 8);
+    const drift = (i: number) => Math.sin(t / 17 + i * 2) * 1.5;
+    // Cloudy: the left one comes down in front of the sun and just covers the tip of his peak, and the right one sinks behind him.
+    const left = { x: x + PEAK.x - 18 + o * 15 + drift(0), y: 26 + o * 9 };
+    const right = { x: x + PEAK.x + 19 * (1 - o * 0.6) + drift(1), y: 20 + o * 46 };
+    bit(g, "cloud2", right.x, right.y);
+    if (o < 0.5) bit(g, "cloud", left.x, left.y);
+    mountain(g, x, 0, t / 2, this.split, this.ice);
+    if (o >= 0.5) bit(g, "cloud", left.x, left.y);
+    if (this.sky === "snow") {
+      const since = Math.min(34, Math.max(4, (t - this.skyAt) * 1.6));
+      snowfall(g, left.x - 3, left.y + 5, 24, since, t);
+      snowfall(g, right.x + 3, right.y + 5, 21, since, t);
+    }
     if (this.ice > 0) this.glacier(g);
   };
 
