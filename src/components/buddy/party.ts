@@ -5,16 +5,16 @@ import { bit, H, loadAll, mountain, PEAK, W } from "./mountain";
  * between them, while the sun shines brighter and sways as if it's dancing with joy. One show lasts about half a
  * minute and is drawn on a canvas of WIDE x TALL of their own pixels. Call step() STEPS times a second.
  */
-export const WIDE = 320;
-export const TALL = 184;
+export const WIDE = 270;
+export const TALL = 172;
 export const STEPS = 20;
 
 const GROUND = TALL - 1;
 const N = 80; // Dougy's picture, his feet on row FLOOR
 const FLOOR = 79;
 const HIS_X = (WIDE - W) / 2; // the mountain, in the middle
-const SPOTS = [{ x: 36, y: 152 }, { x: WIDE - 36, y: 152 }]; // where the middles of the two clouds stop, left and right
-const TOP = -13; // he stands this far over the middle of a cloud
+const SPOTS = [{ x: 33, y: 158 }, { x: WIDE - 33, y: 158 }]; // where the middles of the two clouds stop, left and right
+const TOP = -12; // he stands this far over the middle of a cloud
 const JUMPS = 9;
 const AIR = 15; // steps in the air
 const REST = 16; // steps on a cloud between jumps
@@ -73,13 +73,14 @@ export class Party {
     const y = TALL - H + (1 - ease(part(t, 0, RISE)) + ease(part(t, LEAVE + 14, 24))) * H;
     const up = ease(part(t, RISE - 6, 16));
     const glad = t >= HOP_ON && t < LEAVE;
+    const high = ease(part(t, HOP_ON - 10, 18)) * (1 - ease(part(t, LEAVE, 14))) * 34; // room for Dougy to jump under it
     const beat = ((t - FIRST) / (AIR + REST)) * Math.PI;
-    const sun = { x: HIS_X + PEAK.x + (glad ? Math.sin(beat) * 9 : 0), y: y + 24 + (1 - up) * 66 - (glad ? Math.abs(Math.sin(beat * 2)) * 4 : 0) };
+    const sun = { x: HIS_X + PEAK.x + (glad ? Math.sin(beat) * 9 : 0), y: y + 22 + (1 - up) * 46 - high - (glad ? Math.abs(Math.sin(beat * 2)) * 4 : 0) };
     if (up > 0) {
       bit(g, glad ? "bright" : "sun", sun.x, sun.y, Math.floor(t / 2) % 8);
       const lean = glad ? Math.sin(beat - 0.5) * 5 : 0;
-      bit(g, "cloud", HIS_X + PEAK.x - 30 + lean, y + 31 + (1 - up) * 66);
-      bit(g, "cloud2", HIS_X + PEAK.x + 31 + lean, y + 26 + (1 - up) * 66);
+      bit(g, "cloud", HIS_X + PEAK.x - 20 + lean, y + 26 + (1 - up) * 46 - high);
+      bit(g, "cloud2", HIS_X + PEAK.x + 21 + lean, y + 21 + (1 - up) * 46 - high);
     }
     mountain(g, HIS_X, y, t / 3, up, 0);
   }
@@ -88,7 +89,7 @@ export class Party {
     const born = CLOUD_AT[i];
     if (t < born) return null;
     const k = ease(part(t, born, OUT));
-    const from = { x: HIS_X + PEAK.x + (i ? 31 : -30), y: TALL - H + 29 };
+    const from = { x: HIS_X + PEAK.x + (i ? 21 : -20), y: TALL - H + 24 };
     return {
       x: from.x + (spot.x - from.x) * k,
       y: from.y + (spot.y - from.y) * k + Math.sin(Math.PI * k) * -8 + Math.sin((t + i * 20) / 9) * 1.5 * k + this.dip[i],
@@ -123,7 +124,7 @@ export class Party {
     const into = (t - FIRST) % (AIR + REST);
     const from = round % 2;
     const to = 1 - from;
-    if (into < AIR) return arc(stand(from), stand(to), part(into, 0, AIR - 1), 16, to);
+    if (into < AIR) return arc(stand(from), stand(to), part(into, 0, AIR - 1), 9, to);
     // Lands, bounces with the cloud, turns round and crouches for the next one.
     const s = stand(to);
     const crouch = into < AIR + 3 || into > AIR + REST - 4;

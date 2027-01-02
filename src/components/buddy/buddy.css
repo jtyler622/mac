@@ -30,18 +30,20 @@
 @keyframes buddy-alert { to { transform: translateY(-6px); } }
 
 .buddy-bubble {
-  position: absolute; bottom: calc(100% - 2px); width: min(300px, calc(100vw - 24px)); padding: 14px 16px 10px; pointer-events: auto;
+  position: absolute; bottom: calc(100% - 2px); width: min(250px, calc(100vw - 24px)); padding: 10px 12px 6px; pointer-events: auto;
   background: var(--white); color: var(--text); border: 3px solid #14100f; border-radius: 10px; box-shadow: 0 8px 24px rgba(47, 43, 24, 0.22);
-  text-align: left; line-height: 1.45; font-size: 0.95rem;
+  text-align: left; line-height: 1.4; font-size: 0.86rem;
 }
 .buddy-bubble.below { bottom: auto; top: calc(100% + 4px); }
 .buddy-bubble:focus { outline: none; }
-.buddy-bubble h2 { font-size: 0.95rem; color: var(--olive-dark); margin-bottom: 2px; padding-right: 36px; }
-.buddy-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
-.buddy-actions .button-primary { width: auto; min-height: 44px; padding: 8px 16px; font-size: 0.92rem; }
+.buddy-bubble h2 { font-size: 0.88rem; color: var(--olive-dark); margin-bottom: 2px; padding-right: 36px; }
+.buddy-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.buddy-actions:empty { display: none; }
+.buddy-note { font-size: 0.74rem; }
+.buddy-actions .button-primary { width: auto; min-height: 40px; padding: 6px 14px; font-size: 0.85rem; }
 .buddy-actions a:not(.button-primary) { color: var(--mauve); display: inline-block; padding: 10px 0; }
-.buddy-foot { display: flex; justify-content: space-between; gap: 14px; margin-top: 6px; border-top: 1px solid #ece3cf; font-size: 0.85rem; }
-.buddy-foot button { min-height: 40px; font-size: inherit; }
+.buddy-foot { display: flex; justify-content: space-between; gap: 14px; margin-top: 6px; border-top: 1px solid #ece3cf; font-size: 0.8rem; }
+.buddy-foot button { min-height: 36px; font-size: inherit; }
 .buddy-close { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 1.2rem; cursor: pointer; }
 .buddy-close:focus-visible { outline: 3px solid var(--orange); outline-offset: -4px; }
 .buddy-error { color: var(--error); font-size: 0.88rem; margin-top: 6px; }
@@ -51,10 +53,13 @@ body:has(.pkg-scan-camera) .buddy-layer { visibility: hidden; }
 /* Indica Mountain: he and his sky are drawn on one strip as wide as the window; his box is only there for taps, which
    land on the mountain itself (and on his sun while he's awake), never next to him. */
 .buddy-sky { position: absolute; left: 0; bottom: 0; max-width: none; image-rendering: pixelated; }
+/* Further away from him, the birds and the wind go behind the page: over its background, under every post and card. */
+.buddy-behind { position: fixed; left: 0; bottom: 0; z-index: -1; max-width: none; pointer-events: none; image-rendering: pixelated; }
+@media print { .buddy-behind { display: none; } }
 .buddy-cloud { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
-.buddy-body.mountain .buddy-tap { inset: 0; width: 100%; height: 100%; border-radius: 0; clip-path: polygon(49% 20%, 63% 40%, 95% 95%, 95% 100%, 4% 100%, 4% 94%, 35% 42%); }
-.buddy-body.mountain.awake .buddy-tap { clip-path: polygon(32% 3%, 68% 3%, 68% 45%, 95% 95%, 95% 100%, 4% 100%, 4% 94%, 32% 45%); }
+.buddy-body.mountain .buddy-tap { inset: 0; width: 100%; height: 100%; border-radius: 0; clip-path: polygon(49% 25%, 63% 43%, 95% 94%, 95% 100%, 4% 100%, 4% 94%, 35% 45%); }
+.buddy-body.mountain.awake .buddy-tap { clip-path: polygon(32% 3%, 68% 3%, 68% 48%, 95% 95%, 95% 100%, 4% 100%, 4% 94%, 32% 48%); }
 .buddy-body.mountain .buddy-tap:focus-visible { outline: none; background: rgba(255, 216, 77, 0.45); }
-.buddy-body.mountain .buddy-alert { top: 9%; margin-left: -14px; }
+.buddy-body.mountain .buddy-alert { top: 13%; margin-left: -14px; }
 .buddy-bubble.beside { bottom: 45%; }
-.buddy-actions .button-ghost { width: auto; min-height: 44px; padding: 8px 16px; font-size: 0.92rem; }
+.buddy-actions .button-ghost { width: auto; min-height: 40px; padding: 6px 14px; font-size: 0.85rem; }

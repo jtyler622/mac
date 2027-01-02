@@ -2,11 +2,11 @@
  * Indica Mountain's pictures, used by weather.ts (on the page) and party.ts (in a Sesh Room). They come from
  * scripts/buddies/mountain/sheets.py; the numbers below must match it.
  */
-export const W = 224; // his picture, in his own pixels
-export const H = 176; // with the sky over his peak; his foot is on the bottom row
-const TOP = 36; // where his pictures start below that sky
-const TALL = 142;
-export const PEAK = { x: 110, y: 40 };
+export const W = 148; // his picture, in his own pixels
+export const H = 125; // with the sky over his peak; his foot is on the bottom rows
+const TOP = 20; // where his pictures start below that sky
+const TALL = 105;
+export const PEAK = { x: 73, y: 34 };
 const CELL = 64;
 
 const load = (src: string) => {
@@ -59,8 +59,8 @@ export function mountain(g: G, x: number, y: number, tick: number, split: number
   };
   if (ice >= 1) return draw("ice");
   draw(split >= 1 ? "legs" : "rest");
-  if (split > 0 && split < 1) over("legs", split, 64);
-  if (ice > 0) over("ice", ice, 10);
+  if (split > 0 && split < 1) over("legs", split, 47);
+  if (ice > 0) over("ice", ice, 7);
 }
 /** The broken ice he pushes along, higher on the side he's going to. */
 export function iceEdge(g: G, x: number, y: number, tick: number, grown: number, left: boolean) {
@@ -70,7 +70,7 @@ export function iceEdge(g: G, x: number, y: number, tick: number, grown: number,
   g.beginPath();
   g.rect(Math.round(x), Math.round(y), W, H);
   g.clip();
-  g.translate(Math.round(x) + (left ? W : 0), Math.round(y) + TOP + Math.round((1 - grown) * 30));
+  g.translate(Math.round(x) + (left ? W : 0), Math.round(y) + TOP + Math.round((1 - grown) * 22));
   if (left) g.scale(-1, 1);
   g.drawImage(from, (Math.floor(tick) % 4) * W, 3 * TALL, W, TALL, 0, 0, W, TALL);
   g.restore();
@@ -79,22 +79,16 @@ export function iceEdge(g: G, x: number, y: number, tick: number, grown: number,
 export function rainbow(g: G, x: number, y: number, k: number) {
   const from = sheet();
   if (!ready(from) || k <= 0) return;
-  const w = Math.round(48 + k * 126);
-  g.drawImage(from, 4 * W, 3 * TALL, w, TALL, Math.round(x), Math.round(y) + 12, w, TALL);
+  const w = Math.round(30 + k * 88);
+  g.drawImage(from, 4 * W, 3 * TALL, w, TALL, Math.round(x), Math.round(y) + TOP, w, TALL);
 }
 
-/** Rain or snow under a cloud, in an area w wide and h high with its top middle at x, y. */
-export function falling(g: G, kind: "rain" | "snow", x: number, y: number, w: number, h: number, tick: number) {
+/** Snow under a cloud, in an area w wide and h high with its top middle at x, y. */
+export function snowfall(g: G, x: number, y: number, w: number, h: number, tick: number) {
   const n = Math.round(w / 3.4);
   for (let i = 0; i < n; i++) {
-    const speed = kind === "rain" ? 3.4 : 0.8 + (i % 3) * 0.2;
-    const d = (tick * speed + ((i * 47) % 31) * (h / 31)) % h;
-    const px = Math.round(x - w / 2 + ((i * 29) % n) * 3.4 + (kind === "snow" ? Math.sin(tick / 9 + i) * 2 : 0));
-    const py = Math.round(y + d);
-    if (kind === "rain") {
-      g.fillStyle = i % 3 ? "#49a6e6" : "#2f74c4";
-      g.fillRect(px, py, 1, 4);
-    } else flake(g, px, py);
+    const d = (tick * (0.8 + (i % 3) * 0.2) + ((i * 47) % 31) * (h / 31)) % h;
+    flake(g, Math.round(x - w / 2 + ((i * 29) % n) * 3.4 + Math.sin(tick / 9 + i) * 2), Math.round(y + d));
   }
 }
 export function flake(g: G, x: number, y: number) {
