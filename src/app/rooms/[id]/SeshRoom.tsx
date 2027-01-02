@@ -14,6 +14,7 @@ import Comments from "./Comments";
 import Floaters from "./Floaters";
 import InviteDialog from "./InviteDialog";
 import Duck from "./Duck";
+import SeshBuddies from "./SeshBuddies";
 import Sparkles from "@/components/Sparkles";
 import OnlineFriends from "./OnlineFriends";
 import VibeTicker from "./VibeTicker";
@@ -333,6 +334,7 @@ export default function SeshRoom(props: {
               viewer={pass.role === "viewer"}
             />
             <Duck roomId={room.id} startedAt={room.startedAt} onNotice={setNotice} />
+            <SeshBuddies />
             <RoomAudioRenderer />
             <StartAudio label="🔊 Tap to hear the room" className="sr-start-audio" />
           </LiveKitRoom>

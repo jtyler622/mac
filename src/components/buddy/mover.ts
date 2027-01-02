@@ -1,4 +1,4 @@
-/** What a buddy's moves have to offer. Dougy's are in motion.ts (Walker), Sheila's in swim.ts (Swimmer). */
+/** What a buddy's moves have to offer. Dougy's are in motion.ts (Walker), Sheila's in swim.ts (Swimmer), the mountain's in weather.ts (Mountain). */
 export interface Mover {
   start(): void;
   stop(): void;
@@ -16,4 +16,9 @@ export interface Mover {
   happy(on: boolean): void;
   /** Goes over to a like button and calls done when they're there (or straight away if they can't go). */
   visit(button: Element, done: () => void): void;
+  /** Their speech bubble closed. */
+  quiet?(): void;
+  /** For a buddy that stands on one side of the page: where that is, and sending them to the other one. */
+  side?(): "left" | "right";
+  slide?(to: "left" | "right"): void;
 }

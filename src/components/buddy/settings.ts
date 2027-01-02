@@ -44,13 +44,23 @@ export const useBuddyStay = () => useSyncExternalStore<boolean | null>(listen, (
 export const BUDDIES = {
   dougy: { name: "Dougy", animal: "orangutan", them: "him" },
   sheila: { name: "Sheila", animal: "turtle", them: "her" },
+  mountain: { name: "Indica Mountain", animal: "", them: "him" }, // only on JT's account for now (shop_items.private)
 } as const;
 export type BuddyName = keyof typeof BUDDIES;
 
-const SHEILA = "sesh-buddy-sheila"; // which one it was last time, so the right one is there straight away
-export const showBuddy = (who: BuddyName) => read(SHEILA) !== (who === "sheila") && write(SHEILA, who === "sheila");
+/** The buddy with this name in the database. None picked means Dougy. */
+export const buddyNamed = (name: string | null | undefined): BuddyName =>
+  (Object.keys(BUDDIES) as BuddyName[]).find((b) => BUDDIES[b].name === name) ?? "dougy";
+
+// Which one it was last time, so the right one is there straight away. Nothing is saved for Dougy.
+const keyFor = (who: BuddyName) => `sesh-buddy-${who}`;
+const OTHERS = (Object.keys(BUDDIES) as BuddyName[]).filter((b) => b !== "dougy");
+const shown = (): BuddyName => OTHERS.find((b) => read(keyFor(b))) ?? "dougy";
+export function showBuddy(who: BuddyName) {
+  for (const b of OTHERS) if (read(keyFor(b)) !== (b === who)) write(keyFor(b), b === who);
+}
 /** Which buddy is on the page. Null while the page is still loading. */
-export const useBuddy = () => useSyncExternalStore<BuddyName | null>(listen, () => (read(SHEILA) ? "sheila" : "dougy"), () => null);
+export const useBuddy = () => useSyncExternalStore<BuddyName | null>(listen, shown, () => null);
 
 let checkedFor: string | null | undefined;
 /** Looks up which buddy this member picked, once per visit. Visitors have Dougy. */
@@ -63,5 +73,5 @@ export async function checkBuddy() {
   if (!id) return void showBuddy("dougy");
   const { data, error } = await supabase.from("profiles").select("buddies (name)").eq("id", id).maybeSingle();
   if (error) checkedFor = undefined; // try again on the next page
-  else showBuddy((data as unknown as { buddies: { name: string } | null } | null)?.buddies?.name === "Sheila" ? "sheila" : "dougy");
+  else showBuddy(buddyNamed((data as unknown as { buddies: { name: string } | null } | null)?.buddies?.name));
 }
